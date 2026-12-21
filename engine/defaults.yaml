@@ -1,0 +1,135 @@
+# Every style key the engine reads, with its baseline value. A creator's profile (profiles/<name>/style.yaml) overrides any
+# of these; a project can override them again under `style:` in project.yaml. Paths are relative to the profile folder.
+# The baseline values are the Framing Reality house style (the reference the engine was validated against).
+
+name: Baseline
+handle: yourhandle              # shown in the phone mockup's DM header
+language: ro                    # engine/lang/<language>.yaml
+
+content_formats: ["9:16"]       # what the creator makes: ["9:16"], ["16:9"] or both (onboarding question 1). Each video's
+                                # format comes from its source (portrait -> 9:16 at 1080x1920, landscape -> 16:9 at 1920x1080),
+                                # or `format:` in project.yaml. Keys under `formats:` below override the rest for that format.
+
+fonts:
+  dir: fonts                    # folder with the font files (relative to the profile)
+  caption_regular: InstrumentSerif-Regular.ttf
+  caption_accent: InstrumentSerif-Italic.ttf
+  doodle_regular: InstrumentSerif-Regular.ttf
+  doodle_italic: InstrumentSerif-Italic.ttf
+  ui: PlusJakartaSans-{weight}.ttf   # phone / browser mockups; {weight} = Regular, Medium, Bold
+
+transcribe:
+  force_language: false         # true = tell Whisper the language instead of letting it detect it
+  backend: auto                 # auto = mlx-whisper on a Mac with Apple Silicon, faster-whisper elsewhere (Windows); or mlx | faster-whisper
+  faster_model: null            # faster-whisper model name; null = the language's model (large-v3)
+
+matte:
+  device: auto                  # cutout: auto = coreml on a Mac with Apple Silicon, else HyperFrames picks cuda or cpu
+
+captions:
+  mode: words                   # words = 1-2 words per caption (reels); phrase = subtitle lines (16:9 default)
+  size: 80                      # px
+  big_size: 112                 # the punch word
+  min_size: 60                  # long chunks shrink down to this
+  max_width: 760                # px, a chunk wider than this shrinks
+  color: [255, 255, 255]
+  accent_color: [255, 214, 0]   # accent words (project.yaml `accents`), in the accent font
+  shadow_opacity: 0.7
+  shadow_blur: 10
+  group_max_chars: 9            # two short words share one caption if together <= this many letters
+  group_max_gap: 0.28           # ... and the second starts within this many seconds
+  below_chin_faces: 0.47        # ONE fixed line for the whole video: glyph top = median chin + this x the face height ("a palm")
+  lowest_top: 1262              # never lower than this (social-app caption zone)
+  max_chars: 44                 # phrase mode: longest line
+  pause_break: 0.5              # phrase mode: a pause longer than this starts a new line (s)
+  bottom_margin: 96             # phrase mode: baseline this far above the frame bottom
+
+photos:                         # photos, screenshots and B-roll clips as cards above the head
+  top: 130                      # card top (px)
+  max_width: 860
+  min_width: 480
+  visible_above_hair: 0.7       # this share of the picture stays above the head; the rest may tuck behind the hair (cutout in front)
+  head_overlap_frames: 0.06     # the widest card whose visible part clears the head in all but this share of frames
+  corner_radius: 24
+  border_color: [255, 255, 255, 70]
+  border_width: 2
+  shadow_blur: 18
+  shadow_opacity: 0.55
+  shadow_dy: 10
+  enter: pop                    # entrance / exit of pictures: pop (cut in and out) · slide_blur · fade_blur · scale_blur
+  max_height: 640               # 16:9: tallest card
+  center_y: 480                 # 16:9: vertical centre of cards, mockups and doodles
+  side_margin: 96               # 16:9: distance from the frame edge
+  side_gap: 0.75                # 16:9: room kept for hair and shoulders beside the face box, in face widths
+
+marker:
+  color: [255, 214, 0]          # hand-drawn underline / circle on a photo
+
+backgrounds:                    # background layouts (X.background)
+  split_drop: 360               # split: how far the speaker's picture moves down (px)
+  split_cut_face: 0.18          # split: where the background ends, in face heights below the top of the face box
+  top_cut: 0.3333               # top: the background covers the frame above this share of the height
+  folder: backgrounds           # the creator's own background videos (relative to the profile)
+
+titles:                         # X.title: a title + subtitle, fade with a little blur, no graphics
+  size: 72
+  sub_size: 34
+  sub_color: [205, 200, 192]
+
+doodles:                        # hand-drawn marker graphics in the band above the head
+  ink: [248, 240, 226]
+  accent: [255, 208, 72]
+  stroke_width: 3.0
+  min_scale_16x9: 0.62           # 16:9: the smallest doodle scale (the 9:16 band = 1.0)
+
+ui:
+  dm_bubble: [88, 101, 222]     # the viewer's bubble in the phone mockup
+  browser_url: yourwebsite.com  # shown in the browser-window mockup
+
+sound:
+  sfx_dir: sfx                  # folder with the sound files (relative to the profile)
+  pop: pop.wav                  # the one pop under every new picture
+  pop_resample: [1059, 1000]    # pitch: resample ratio (1059/1000 = one semitone down)
+  pop_lowpass_hz: 4200
+  pop_db: -10                   # peak relative to the voice's typical peak
+  marker_db: -24
+  ticktock_db: -21
+  whoosh: null                  # optional sounds (only used by zoom transitions / whips)
+  whoosh_deep: null
+  zoom_tick: null
+
+music:
+  dir: music
+  file: null                    # the track (in music.dir); a project can set `music:` to its own file
+  lufs: -35                     # quiet bed under the untouched voice
+  start: 0.0
+  fade_out: 0.8
+
+master:
+  lufs: -14
+  ceiling_db: 1.3               # true-peak ceiling below 0 dBFS
+
+rhythm:                         # subtle zoom on the key ideas the assistant marks in edit.py (rhythm.idea); never a transition
+  key_zoom: none                # none | push_in | punch_in | push_return  (onboarding step C15; see engine/rhythm.py)
+  push_in: 0.03                 # slow push-in: +3 % over the idea
+  punch_in: 0.08                # short punch-in: +8 %, lands on the idea's cut
+  push_return: 0.06             # push-in to +6 % and back
+  snap: 0.3                     # an idea's start / end within this many seconds of a shot cut snaps to the cut
+  min_len: 0.6                  # ideas shorter than this get no zoom
+  min_gap: 1.5                  # at least this long between two zooms
+  punch_max: 5.0                # a punch-in is held at most this long
+  ease_back: 0.3                # a push-in that does not end on a cut eases back to 100 % over this long
+
+output:
+  suffix: _editat               # <video name><suffix>_final.mp4 / _final_no-captions.mp4 / .xml
+
+formats:                        # per-format overrides (a profile can have its own `formats:` block too)
+  "16:9":
+    captions:
+      mode: phrase
+      size: 58
+      big_size: 80
+      min_size: 46
+      max_width: 1600
+    photos:
+      max_width: 760

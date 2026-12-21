@@ -1,0 +1,32 @@
+# A creator's style profile. The onboarding (coming in a later stage) fills this in; every key not written here falls back
+# to engine/defaults.yaml. Paths are relative to this folder: put the creator's fonts in fonts/, their sounds in sfx/ and
+# their music in music/.
+name: Your Brand
+handle: yourhandle
+language: ro
+
+fonts:
+  dir: fonts
+  caption_regular: InstrumentSerif-Regular.ttf     # open-source (SIL OFL) starter fonts
+  caption_accent: InstrumentSerif-Italic.ttf
+  doodle_regular: InstrumentSerif-Regular.ttf
+  doodle_italic: InstrumentSerif-Italic.ttf
+  ui: PlusJakartaSans-{weight}.ttf
+
+transcribe:
+  force_language: true
+
+captions:
+  color: [255, 255, 255]
+  accent_color: [255, 214, 0]
+
+ui:
+  browser_url: yourwebsite.com
+
+sound:
+  sfx_dir: sfx
+  pop: pop.wav            # the creator's pop sound (put it in sfx/)
+
+music:
+  dir: music
+  file: null              # the creator's track (put it in music/)

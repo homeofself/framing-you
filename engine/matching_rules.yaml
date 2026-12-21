@@ -1,0 +1,219 @@
+# The matching table: from the creator's answers in phase B (who they are, who they talk to, tone, rhythm) to the card
+# marked "recommended for you" in every step of phase C. Edit freely: engine/matching.py reads this file, and
+# `.venv/bin/python setup/test_onboard.py` checks that every id used here exists in engine/onboard/steps.py.
+#
+# A rule fires when ALL its `when` conditions hold. Conditions (all optional):
+#   tone:          {energy|mood|visual|price|role: "<=-1" | ">=1" | ...}   the five B6 sliders, -2..2
+#                  (energy: calm -> energetic, mood: serious -> playful, visual: minimal -> rich,
+#                   price: premium -> accessible, role: expert -> friendly)
+#   length:        [s30, s60, m3, long]            B7 video length
+#   pace:          [calm, normal, fast]            B7 speaking pace
+#   density:       [key, every, always]            B7 visuals on screen
+#   content_any:   [educational, stories, opinion, behind, cases, news, sales]      B5
+#   platform_any:  [instagram, tiktok, shorts, youtube, linkedin, facebook]         B4
+#   domain_any:    [coaching, services, product, software, education, creative, health, realestate, other]   B1
+#   persona_any:   [words]                         any of them appears in the persona text (B3 who/problem/desire), accents ignored
+#   format_any:    ["9:16", "16:9"]                one of the formats chosen in A2
+# What a firing rule does (`weight` = how strongly, default 1; the pick with the highest total weight wins):
+#   pick:  {<step>: <option id>}                   one card per step ("C3@9:16" = only for that format; "C16.density" = a group of a groups step)
+#   vote:  {<step>: [<option id>, ...]}            for the da / poate / nu steps: these cards are marked recommended
+# `why` is the sentence shown on the card (ro / en). Brand book: if the creator has one, C1, C2 and C4 are not recommended
+# (the fonts and the accent come from the brand book). This holds only on the examples path: when the creator gives reference videos (C0 = refs), the references set the
+# look (visuals, motion graphics, fonts, captions) and the brand book gives only the colours.
+
+brand_priority: [C1, C2, C4]
+vote_min_weight: 1          # a card of a da / poate / nu step is marked when the rules that name it add up to at least this
+vote_max: 3                 # ... and at most this many cards per step (the highest totals)
+
+rules:
+  # ------------------------------------------------------------------ tone (B6)
+  - id: calm_premium_expert
+    weight: 3
+    when: {tone: {energy: "<=-1", price: "<=-1", role: "<=-1"}}
+    why: {ro: "Calm, premium, expert: litere elegante, puține efecte, intrări line.", en: "Calm, premium, expert: elegant letters, few effects, soft entrances."}
+    pick: {C1: serif, C2: instrument_serif, C3@9:16: serif_words, C4: italic, C6: fade_blur, C11: title_above, C15: push_in, C16.density: rare, C16.music: calm, C16.level: low}
+    vote: {C7: [split_dark, top], C9: [circle, hand_title]}
+  - id: calm_premium
+    weight: 2
+    when: {tone: {energy: "<=-1", price: "<=-1"}}
+    why: {ro: "Calm și premium: serif, accent italic, intrare fade.", en: "Calm and premium: serif, italic accent, fade entrance."}
+    pick: {C1: serif, C3@9:16: serif_words, C4: italic, C6: fade_blur, C15: push_in, C16.density: rare}
+  - id: calm
+    weight: 1
+    when: {tone: {energy: "<=-1"}}
+    why: {ro: "Vorbești calm: mișcări lente, fără zgomot.", en: "You speak calmly: slow movement, no noise."}
+    pick: {C6: fade_blur, C15: push_in, C16.density: rare, C16.level: low}
+  - id: premium
+    weight: 1
+    when: {tone: {price: "<=-1"}}
+    why: {ro: "Premium: spațiu liber și litere cu personalitate.", en: "Premium: open space and letters with character."}
+    pick: {C1: serif, C4: italic}
+  - id: expert
+    weight: 1
+    when: {tone: {role: "<=-1"}}
+    why: {ro: "Expert: cifre și grafice care susțin ce spui.", en: "Expert: figures and charts that back what you say."}
+    vote: {C12: [chart_dark], C10: [browser]}
+  - id: energetic_playful_accessible
+    weight: 3
+    when: {tone: {energy: ">=1", mood: ">=1", price: ">=1"}}
+    why: {ro: "Energic, jucăuș, accesibil: litere groase, cuvânt cu cuvânt, intrare cu pop.", en: "Energetic, playful, accessible: bold letters, word by word, pop entrance."}
+    pick: {C1: sans, C2: plus_jakarta, C3@9:16: sans_words, C4: highlight, C6: pop, C15: punch_in, C16.density: medium, C16.music: drive}
+    vote: {C9: [flow, spiral, icon_list, bubble, circle, vox], C7: [split_dark, split_light, green]}
+  - id: energetic_playful
+    weight: 2
+    when: {tone: {energy: ">=1", mood: ">=1"}}
+    why: {ro: "Energic și jucăuș: sans-serif, highlight pe cuvintele-cheie, pop-uri.", en: "Energetic and playful: sans-serif, highlight on key words, pops."}
+    pick: {C1: sans, C3@9:16: sans_words, C4: highlight, C6: pop, C15: punch_in}
+  - id: energetic
+    weight: 1
+    when: {tone: {energy: ">=1"}}
+    why: {ro: "Energic: ritm sprinten, zoom scurt pe idei.", en: "Energetic: a brisk rhythm, short zooms on ideas."}
+    pick: {C6: pop, C15: punch_in, C16.density: medium}
+  - id: playful
+    weight: 1
+    when: {tone: {mood: ">=1"}}
+    why: {ro: "Jucăuș: doodle-uri și bule de vorbire.", en: "Playful: doodles and speech bubbles."}
+    vote: {C9: [bubble, spiral, vox]}
+  - id: accessible
+    weight: 1
+    when: {tone: {price: ">=1"}}
+    why: {ro: "Accesibil: litere prietenoase, accent cu culoare.", en: "Accessible: friendly letters, colour accent."}
+    pick: {C4: color}
+  - id: friendly
+    weight: 1
+    when: {tone: {role: ">=1"}}
+    why: {ro: "Prietenos: mesaje reale și conversații.", en: "Friendly: real messages and conversations."}
+    vote: {C10: [client_msg, chat, comment_dm]}
+  - id: visually_minimal
+    weight: 1
+    when: {tone: {visual: "<=-1"}}
+    why: {ro: "Minimalist: un singur element pe ecran, fundal curat.", en: "Minimal: a single element on screen, a clean background."}
+    pick: {C16.density: rare}
+    vote: {C7: [split_dark, top], C9: [circle, hand_title]}
+  - id: visually_rich
+    weight: 2
+    when: {tone: {visual: ">=1"}}
+    why: {ro: "Bogat vizual: doodle-uri, mockup-uri și efecte cu textură.", en: "Visually rich: doodles, mockups and textured effects."}
+    pick: {C16.density: medium}
+    vote: {C9: [flow, icon_list, boxes, spiral, vox], C10: [browser, chat, notifications], C13: [couch_wall, ui_world, checklist], C7: [split_dark, split_light]}
+  # ------------------------------------------------------------------ rhythm (B7)
+  - id: very_short
+    weight: 2
+    when: {length: [s30]}
+    why: {ro: "Clipuri sub 30 s: 1–2 cuvinte pe ecran, o idee per vizual, fără efecte lungi.", en: "Videos under 30 s: 1–2 words on screen, one idea per visual, no long effects."}
+    pick: {C3@9:16: serif_words, C15: punch_in, C16.density: rare}
+  - id: busy_persona_short
+    weight: 3
+    when: {length: [s30, s60], persona_any: [antreprenor, manager, ocupat, busy, entrepreneur, executive, ceo, founder, fondator, freelancer]}
+    why: {ro: "Publicul tău e ocupat și clipul e scurt: 1–2 cuvinte, o idee per vizual.", en: "Your audience is busy and the video is short: 1–2 words, one idea per visual."}
+    pick: {C3@9:16: serif_words, C16.density: rare}
+  - id: long_form
+    weight: 2
+    when: {length: [long, m3]}
+    why: {ro: "Clipuri lungi: subtitrări mai line și vizualuri la idei, nu la fiecare frază.", en: "Longer videos: lighter captions and visuals on ideas, not every sentence."}
+    pick: {C3@16:9: lines_3_4, C15: push_in, C16.density: rare}
+  - id: fast_speaker
+    weight: 1
+    when: {pace: [fast]}
+    why: {ro: "Vorbești repede: subtitrări scurte, cuvânt cu cuvânt.", en: "You speak fast: short captions, word by word."}
+    pick: {C3@9:16: sans_words, C6: pop}
+  - id: slow_speaker
+    weight: 1
+    when: {pace: [calm]}
+    why: {ro: "Vorbești încet: există timp pentru poze și grafice.", en: "You speak slowly: there is room for photos and graphics."}
+    vote: {C5: [photo_above]}
+  - id: density_key
+    weight: 2
+    when: {density: [key]}
+    why: {ro: "Vizualuri doar pe ideile-cheie: pop-uri rare.", en: "Visuals only on key ideas: rare pops."}
+    pick: {C16.density: rare}
+  - id: density_every
+    weight: 1
+    when: {density: [every]}
+    why: {ro: "Vizual la fiecare idee: pop-uri mai dese.", en: "A visual on every idea: more frequent pops."}
+    pick: {C16.density: medium}
+  - id: density_always
+    weight: 2
+    when: {density: [always]}
+    why: {ro: "Aproape continuu: pop-uri mai dese și mișcare.", en: "Almost constantly: more frequent pops and movement."}
+    pick: {C16.density: medium, C6: pop}
+  # ------------------------------------------------------------------ content (B5)
+  - id: educational
+    weight: 2
+    when: {content_any: [educational]}
+    why: {ro: "Conținut educativ: liste cu bife, scheme cu cutii, interfețe.", en: "Educational content: checklists, box diagrams, interfaces."}
+    vote: {C9: [icon_list, boxes, flow], C13: [checklist], C10: [browser], C8: [glass_search, google_card, searchbar]}
+  - id: stories
+    weight: 2
+    when: {content_any: [stories]}
+    why: {ro: "Povești personale: poze, titluri simple, puține grafice.", en: "Personal stories: photos, plain titles, few graphics."}
+    pick: {C11: title_above}
+    vote: {C5: [photo_above], C9: [hand_title]}
+  - id: opinion
+    weight: 1
+    when: {content_any: [opinion]}
+    why: {ro: "Opinie: cuvântul-cheie iese în față.", en: "Opinion: the key word stands out."}
+    pick: {C3@9:16: serif_highlight}
+    vote: {C9: [circle, vox]}
+  - id: behind_the_scenes
+    weight: 1
+    when: {content_any: [behind]}
+    why: {ro: "Din culise: poze și b-roll.", en: "Behind the scenes: photos and B-roll."}
+    vote: {C5: [broll_card, broll_full]}
+  - id: case_studies
+    weight: 2
+    when: {content_any: [cases]}
+    why: {ro: "Studii de caz: grafice, cifre, mesaje de la clienți.", en: "Case studies: charts, figures, client messages."}
+    vote: {C12: [chart_dark], C10: [client_msg, notifications], C9: [icon_list], C8: [glass_widget]}
+  - id: news
+    weight: 1
+    when: {content_any: [news]}
+    why: {ro: "Știri din domeniu: hărți, grafice, postări.", en: "Industry news: maps, charts, posts."}
+    vote: {C12: [map_route, chart_dark], C10: [x_post]}
+  - id: sales
+    weight: 1
+    when: {content_any: [sales]}
+    why: {ro: "Vânzare: dovezi sociale și pașii către ofertă.", en: "Sales: social proof and the steps to the offer."}
+    vote: {C10: [client_msg, comment_dm, notifications], C9: [icon_list, circle], C8: [glass_notification, material_card]}
+  # ------------------------------------------------------------------ platform (B4) and domain (B1)
+  - id: tiktok_shorts
+    weight: 1
+    when: {platform_any: [tiktok, shorts]}
+    why: {ro: "TikTok și Shorts: ritm rapid, intrare cu pop.", en: "TikTok and Shorts: a fast rhythm, pop entrance."}
+    pick: {C6: pop}
+  - id: linkedin
+    weight: 1
+    when: {platform_any: [linkedin]}
+    why: {ro: "LinkedIn: sobru, cu cifre și interfețe.", en: "LinkedIn: sober, with figures and interfaces."}
+    vote: {C12: [chart_dark], C10: [browser], C8: [google_card, glass_widget]}
+  - id: youtube_wide
+    weight: 1
+    when: {platform_any: [youtube], format_any: ["16:9"]}
+    why: {ro: "YouTube lat: subtitrări de 3–4 cuvinte, jos.", en: "Wide YouTube: 3–4 word captions at the bottom."}
+    pick: {C3@16:9: lines_3_4}
+  - id: software_domain
+    weight: 1
+    when: {domain_any: [software]}
+    why: {ro: "Software: interfețe și bare de search.", en: "Software: interfaces and search bars."}
+    vote: {C8: [glass_search, glass_notification, ios_alert], C10: [browser], C13: [ui_world]}
+  - id: creative_domain
+    weight: 1
+    when: {domain_any: [creative]}
+    why: {ro: "Domeniu creativ: titluri scrise de mână.", en: "Creative field: handwritten titles."}
+    vote: {C9: [hand_title, spiral]}
+  - id: health_domain
+    weight: 1
+    when: {domain_any: [health]}
+    why: {ro: "Sănătate: liniștit, cald, cu schițe simple.", en: "Health: calm, warm, with simple sketches."}
+    pick: {C1: serif}
+    vote: {C9: [flow, circle]}
+  - id: education_domain
+    weight: 1
+    when: {domain_any: [education, coaching]}
+    why: {ro: "Educație și coaching: pași, liste, titluri clare.", en: "Education and coaching: steps, lists, clear titles."}
+    vote: {C9: [flow, icon_list], C13: [checklist]}
+  - id: realestate_domain
+    weight: 1
+    when: {domain_any: [realestate]}
+    why: {ro: "Imobiliare: poze mari deasupra capului, hărți.", en: "Real estate: large photos above the head, maps."}
+    vote: {C5: [photo_above], C12: [map_route]}

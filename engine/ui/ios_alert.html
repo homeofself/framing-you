@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ro" data-composition-variables='[{"id": "background", "type": "string", "label": "Footage under the panel", "default": "assets/bg.mp4"}, {"id": "title", "type": "string", "label": "Title", "default": "Ești sigur?"}, {"id": "text", "type": "string", "label": "Text", "default": "Renunți la tot ce ai construit până acum?"}, {"id": "no", "type": "string", "label": "Left button", "default": "Anulează"}, {"id": "yes", "type": "string", "label": "Right button", "default": "Da, renunț"}]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Jakarta"; font-weight: 400; src: url(assets/fonts/PlusJakartaSans-Regular.ttf); }
+@font-face { font-family: "Jakarta"; font-weight: 500; src: url(assets/fonts/PlusJakartaSans-Medium.ttf); }
+@font-face { font-family: "Jakarta"; font-weight: 700; src: url(assets/fonts/PlusJakartaSans-Bold.ttf); }
+@font-face { font-family: "Jakarta"; font-weight: 800; src: url(assets/fonts/PlusJakartaSans-ExtraBold.ttf); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+body { font-family: "Jakarta", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+#root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+#bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* frosted glass: the footage under the panel blurred and brightened, a light rim on top, a soft shadow under */
+.glass { position: absolute; backdrop-filter: blur(28px) saturate(170%) brightness(1.08); -webkit-backdrop-filter: blur(28px) saturate(170%) brightness(1.08);
+  background: linear-gradient(145deg, rgba(255,255,255,.30), rgba(255,255,255,.10) 55%, rgba(255,255,255,.18));
+  border: 1.5px solid rgba(255,255,255,.42);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.7), inset 0 -12px 34px rgba(255,255,255,.07), 0 24px 60px rgba(0,0,0,.32); }
+.shine { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.28) 46%, rgba(255,255,255,0) 60%); background-size: 260% 100%; background-position: 120% 0; }
+.t-shadow { text-shadow: 0 1px 10px rgba(0,0,0,.25); }
+#a { left: 250px; top: 112px; width: 580px; border-radius: 48px; overflow: hidden; text-align: center; }
+#a .body { padding: 38px 40px 30px; } #a .title { font-weight: 800; font-size: 38px; } #a .text { font-weight: 500; font-size: 29px; line-height: 1.3; margin-top: 10px; opacity: .92; }
+#a .btns { display: flex; border-top: 1.5px solid rgba(255,255,255,.35); } #a .btn { flex: 1; padding: 26px 0; font-size: 32px; font-weight: 700; }
+#a .btn + .btn { border-left: 1.5px solid rgba(255,255,255,.35); } #a .yes { color: #ff8a80; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ios_alert" data-start="0" data-width="1080" data-height="1920" data-duration="3.6">
+<video id="bg" class="clip" src="assets/bg.mp4" data-var-src="background" muted playsinline data-start="0" data-duration="3.6" data-track-index="0"></video>
+<div id="a" class="glass"><div class="shine"></div><div class="body t-shadow"><div class="title" data-var-text="title">Ești sigur?</div>
+<div class="text" data-var-text="text">Renunți la tot ce ai construit până acum?</div></div>
+<div class="btns t-shadow"><div id="no" class="btn" data-var-text="no">Anulează</div><div class="btn yes" data-var-text="yes">Da, renunț</div></div></div>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+var tl = gsap.timeline({ paused: true });
+gsap.set("#a", { scale: 1.14, opacity: 0 });
+tl.to("#a", { scale: 1, opacity: 1, duration: 0.38, ease: "power2.out" }, 0.2);
+tl.fromTo("#a .shine", { backgroundPosition: "120% 0" }, { backgroundPosition: "-40% 0", duration: 1.1, ease: "power2.inOut" }, 0.7);
+tl.to("#no", { backgroundColor: "rgba(255,255,255,.28)", duration: 0.12 }, 2.3).to("#no", { backgroundColor: "rgba(255,255,255,0)", duration: 0.3 }, 2.5);
+tl.to("#a", { scale: 0.94, opacity: 0, duration: 0.3, ease: "power2.in" }, 2.75);
+window.__timelines["ios_alert"] = tl;
+</script>
+</body>
+</html>

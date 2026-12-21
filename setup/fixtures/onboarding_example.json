@@ -1,0 +1,124 @@
+{
+ "answers": {
+  "A1": "ro",
+  "D1": {
+   "all": {
+    "multi": [
+     "mp4_captions",
+     "xml"
+    ]
+   }
+  },
+  "A2": "both",
+  "A5": {
+   "name": "Ana Popescu",
+   "handle": "@anapopescu",
+   "language": "ro",
+   "website": "anapopescu.ro",
+   "color_text": "#ffffff",
+   "color_accent": "#ff5a36"
+  },
+  "B1": {
+   "business": "Ajut antreprenorii să-și structureze oferta",
+   "domain": "coaching"
+  },
+  "B2": "Vreau ca oamenii să își vândă munca fără frică.",
+  "B3": {
+   "who": "Antreprenori la început, 28-40 ani",
+   "problem": "Nu știu cum să-și prezinte oferta",
+   "desire": "Clienți constanți",
+   "objection": "Nu am timp"
+  },
+  "B4": [
+   "instagram",
+   "linkedin"
+  ],
+  "B5": [
+   "educational",
+   "stories"
+  ],
+  "B6": {
+   "energy": -1,
+   "mood": 0,
+   "visual": -2,
+   "price": -1,
+   "role": 1
+  },
+  "B7": {
+   "length": "s60",
+   "pace": "normal",
+   "density": "key"
+  },
+  "B8": "dm",
+  "B9": "https://instagram.com/x",
+  "C1": {
+   "all": {
+    "pick": "sans"
+   }
+  },
+  "C2": {
+   "all": {
+    "pick": "plus_jakarta"
+   }
+  },
+  "C3": {
+   "9:16": {
+    "pick": "serif_highlight",
+    "extra": "l"
+   },
+   "16:9": {
+    "pick": "lines_3_4",
+    "extra": "m"
+   }
+  },
+  "C4": {
+   "all": {
+    "pick": "highlight"
+   }
+  },
+  "C5": {
+   "9:16": {
+    "pick": "photo_above"
+   },
+   "16:9": {
+    "pick": "photo_beside"
+   }
+  },
+  "C6": {
+   "all": {
+    "pick": "fade_blur"
+   }
+  },
+  "C7": {
+   "all": {
+    "votes": {
+     "split_dark": "da",
+     "top": "poate",
+     "green": "nu"
+    }
+   }
+  },
+  "C9": {
+   "all": {
+    "votes": {
+     "flow": "da",
+     "spiral": "da"
+    },
+    "extra": "still"
+   }
+  },
+  "C15": {
+   "all": {
+    "pick": "push_in"
+   }
+  },
+  "C16": {
+   "pop": "a",
+   "density": "rare",
+   "music": "calm",
+   "level": "mid"
+  }
+ },
+ "current": "C2",
+ "done": true
+}

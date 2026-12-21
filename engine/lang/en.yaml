@@ -1,0 +1,23 @@
+# English (en). Same keys as ro.yaml.
+code: en
+name: English
+transcribe:
+  model: mlx-community/whisper-large-v3-mlx
+  normalise: {}
+  verbatim_prompt: Um, uh, so, okay, wait, let me start again, no, wait. Um... so, uh, okay.
+ui:
+  comments: Comments
+  you: you
+  you_initial: Y
+  you_now: you  ·  now
+  comment_placeholder: Add a comment...
+  post: Post
+  active_now: Active now
+  seen: Seen
+  message_placeholder: Message...
+spoken:
+  '10': ten
+  '3': three
+  '8': eight
+  '100': one hundred
+  ok: okay

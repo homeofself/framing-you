@@ -1,0 +1,8 @@
+{
+  "name": "framing-you-editing-machine",
+  "private": true,
+  "description": "Node side of the engine: HyperFrames (subject cutout, motion-graphics renders). Pinned for reproducible output.",
+  "scripts": {
+    "remove-background": "npx --yes hyperframes@0.9.10 remove-background"
+  }
+}

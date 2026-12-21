@@ -1,0 +1,65 @@
+# How the engine works
+
+## Three layers of settings
+
+1. `engine/defaults.yaml`: every style key the engine reads, with its baseline value.
+2. `<profile>/style.yaml`: the creator's style. Paths in it are relative to the profile folder.
+3. `<project>/project.yaml`: one video. The `style:` key in it overrides the profile for that video only.
+
+Each step reads these through `engine/config.py`, using `config.S("captions.size")`, `config.col(...)` and `config.font(...)`.
+
+## A project folder
+
+```
+project.yaml      source, assets, output, profile, language, accents, fixes, spoken, faces
+<video>_1080x1920_25fps.mov   only when the source isn't 1080x1920 / 1920x1080 at 25 fps: the copy `new` makes (engine/conform.py)
+edit.py           what appears when (written per video, see docs/example_edit_procesul.py)
+work/             intermediate files (transcript, words, cuts, faces, mattes, graphics frames, captions), logs/
+stems/            voice (untouched), sfx, riser, music
+Media/            layer clips for the XML (graphics, captions, audio)
+<output>/         <name>_final.mp4, <name>_final_no-captions.mp4, <name>.xml, <name>.srt
+```
+
+## The steps (`./fyem steps`)
+
+| step | script(s) | makes |
+|---|---|---|
+| audio | prep_audio.py | work/clean48.wav, clean16.wav |
+| transcribe | transcribe.py, asr.py | tx_clean.json (Whisper large-v3: mlx-whisper on Apple Silicon, faster-whisper on Windows) |
+| align | align_auto.py | words_src.json: every word timed by CTC alignment, with `fixes` and spoken forms applied |
+| cuts | detect_cuts.py, union_cuts.py | cuts_final.json: the creator's own picture cuts |
+| edl | make_edl.py, voice_stem.py | edl.json (identity EDL, one segment per shot), words_final.json, stems/voice.wav |
+| faces | faces_src.py (+ fix_faces.py, fix_faces_global.py) | faces.json: face box + landmarks for every frame |
+| plan | edit.py --dry | matte_runs.txt: the shots that carry graphics and need a cutout |
+| matte-inputs | make_matte_inputs.py | matte/<RID>_in.mov |
+| matte | run_mattes.py | matte/<RID>_alpha.mov (HyperFrames remove-background: CoreML on Apple Silicon, else CUDA or the processor) |
+| refine | refine_matte.py | matte/<RID>_alpha.npy: the matte limited to a head shape from the face boxes |
+| graphics | edit.py (→ layers.render) | gfx/<RID>_back/*.png, sfx_events.json |
+| captions | captions.py | cap/*.png, captions.json, <name>.srt |
+| music | music_lib.py | stems/music.wav |
+| sfx | sfx.py | stems/sfx.wav, riser.wav |
+| master | master.py, aac_peaks.py | master.wav (−14 LUFS, true-peak safe after AAC) |
+| render | compose.py | the two MP4s (16-bit float pipeline, BT.709, TPDF dither, x264 CRF 16) |
+| export | export_layers.py, export_xml.py | Media/ + FCP7 XML (V1 footage, V3 graphics, V4 captions; A1 voice, A3 sfx, A5 music) |
+| qa | qa.py | qa/ contact and safe-zone sheets, frame count, loudness |
+
+## Building blocks for edit.py
+
+| block | use |
+|---|---|
+| `S.shot(t0, t1, name, left=None, marks=())` | a photo card above the head, cut in on a word with one pop. `left=(x, y_centre, w)` puts it beside the head instead. |
+| `S.clip_shot(t0, t1, file, name, start=, crop=, left=)` | a B-roll clip as a card (anamorphic files are unsqueezed). |
+| `X.browser(t0, t1, file, name, start=)` | a screen recording in a browser window. |
+| `X.round_clip(...)` | a clip cut out as a circle (e.g. a clock). |
+| `X.phone(t0, t1, script)` | a phone mockup: a comment typed and posted, then a DM conversation. |
+| `X.alpha_clip(t0, t1, mov, name, x, y)` | a transparent clip rendered elsewhere (e.g. a HyperFrames message card, ProRes 4444). |
+| `gx.flow(t_end, [(icon, label, t_spoken), ...])` | hand-drawn icons with curved arrows in the band above the head. |
+| `gx.scene / gx._line / gx._text / gx._draw_icon` | custom doodle scenes; `boil=1` makes a scene boil; `col=1` draws it in the accent ink. |
+| `gx.snd(t, "ticktock", note, d=)` | extra sound events: pop, click, marker, ticks, ticktock, whoosh, zoom, chime. |
+| `rhythm.idea(t0, t1, note)` | marks a key idea for the zoom (style `rhythm.key_zoom`: none / push_in / punch_in / push_return). A handful per video, chosen from the transcript. Dropped where a picture or doodle is on screen. See `engine/rhythm.py`. |
+| `T("word", after=s)`, `T(..., end=True)` | the time of a spoken word. |
+
+## Validation
+
+The engine was checked against "procesul de lucru" (4 Nov 2026), re-rendered from the source with the framing-reality
+profile. Every intermediate file and the final frames were compared with the original edit (see `docs/VALIDATION.md`).

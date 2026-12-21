@@ -1,0 +1,4 @@
+#!/bin/zsh
+# Framing You Editing Machine launcher: ./fyem steps | ./fyem new <project> --source <video> | ./fyem run <project>
+D="$(cd "$(dirname "$0")" && pwd)"
+exec "$D/.venv/bin/python" "$D/engine/cli.py" "$@"

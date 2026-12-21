@@ -1,0 +1,14 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+# creator projects and their media never go into the repo
+projects/*
+!projects/.gitkeep
+# local profiles (only the template ships)
+profiles/*
+!profiles/_template/
+setup/pip_install.log
+setup/.fonts_download/
+engine/ui/assets/bg*.mp4

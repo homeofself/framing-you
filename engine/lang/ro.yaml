@@ -1,0 +1,75 @@
+# Romanian (ro). Used by transcribe.py, align_auto.py and the phone mockup (extras.phone).
+# spoken: how a written word is pronounced, so the aligner (romanised letters) can find it: digits, English words said
+#         with a Romanian accent. A project adds its own under `spoken:` in project.yaml.
+code: ro
+name: Română
+transcribe:
+  model: mlx-community/whisper-large-v3-mlx
+  normalise:
+    ş: ș
+    ţ: ț
+    Ş: Ș
+    Ţ: Ț
+  verbatim_prompt: Ăăă, îîî, deci, bine, gata, ok, stai, stai că o iau de la capăt, nu, stai. Ăăă... deci, îîî, bine.
+ui:
+  comments: Comentarii
+  you: tu
+  you_initial: T
+  you_now: tu  ·  acum
+  comment_placeholder: Comentează...
+  post: Postează
+  active_now: Activ acum
+  seen: Văzut
+  message_placeholder: Mesaj...
+spoken:
+  '10': zece
+  3-4: trei patru
+  '3': trei
+  '30': treizeci
+  '60': șaizeci
+  '100.000': o sută de mii
+  2-3: două trei
+  10-20%: zece douăzeci la sută
+  '8': opt
+  kg: chile
+  like-uri: laicuri
+  setup-ul: setapul
+  business-ul: biznisul
+  business-ului: biznisului
+  framing: freiming
+  skill: schil
+  content: content
+  setup: setap
+  'no': nou
+  matter: mater
+  what: uat
+  you: iu
+  over: ouver
+  and: end
+  again: egen
+  that's: dats
+  ok: okei
+  the: di
+  burnout: bernaut
+  don't: dont
+  all: ol
+  i'm: aim
+  gonna: gana
+  get: ghet
+  there: der
+  i: ai
+  of: of
+  '100': o sută
+  '7': șapte
+  only: onli
+  trait: treit
+  need: nid
+  succeed: sacsid
+  that: det
+  service: servis
+  followers: folouers
+  online: onlain
+  batch: bec
+  link-ul: linkul
+  like-urile: laicurile
+  ok.: okei

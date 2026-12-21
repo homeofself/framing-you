@@ -1,0 +1,83 @@
+"""The end of every edit.py: writes matte_runs.txt (the shots that need the creator's cutout), sfx_events.json (one pop per new
+picture + the doodle / clock sounds) and, unless --dry, the graphics frames gfx/<RID>_back/NNNN.png: doodles, then photos /
+clips / mockups, then the few doodles marked top=True (over a mockup). compose.py cuts this layer with the matte, so the head
+always stays in front."""
+import json, os, shutil, sys
+from PIL import Image
+import timeline as TL
+import shots_lib as S
+import gx
+import rhythm
+import config
+
+# ---- head guard: the face must never be covered (graphics below the chin may be in front) ---------------------------------
+import numpy as np
+_FACES = None
+def _head_rect(rid, i):
+    global _FACES
+    if _FACES is None: _FACES = json.load(open("faces.json"))
+    x, y, w, h = _FACES[rid][i][:4]; y += TL.shift(next(r["f0"] for r in TL.RUNS if r["id"] == rid) + i)
+    return max(0, int(x - 0.2 * w)), max(0, int(y - 0.5 * h)), int(x + 1.2 * w), int(y + h)      # head + hair, down to the chin
+
+def head_check(rid, i, back, front, A):
+    """problems on this frame: front graphics on the head, back graphics on the head with no cutout, or a cutout that
+    misses the face (an object taken for the face, e.g. a pillow on a chair)"""
+    x0, y0, x1, y1 = _head_rect(rid, i); out = []
+    def cover(im):
+        if im is None: return 0.0
+        a = np.asarray(im.split()[3])[y0:y1, x0:x1]; return float((a > 40).mean()) if a.size else 0.0
+    if cover(front) > 0.005: out.append("front graphics over the head")
+    if back is not None and cover(back) > 0.005:
+        if A is None: out.append("no cutout in this shot: graphics behind the speaker cover the head")
+        else:
+            fx, fy, fw, fh = _FACES[rid][i][:4]; m = A[i, int(fy + 0.25 * fh):int(fy + 0.85 * fh), int(fx + 0.2 * fw):int(fx + 0.8 * fw)]
+            if m.size and (m > 128).mean() < 0.6: out.append("the cutout misses the face (check faces.json / the matte)")
+    return out
+
+def runs_with_front():
+    return [r for r in TL.RUNS if any(TL.f(a) < r["f1"] and TL.f(b) > r["f0"] for a, b, _ in S.FRONT)]
+
+def runs_with_layer():
+    ts = [(t0, t1) for t0, t1, _ in S.POPS] + [(s["t_in"], s["t_out"] + 0.45) for s in gx.SC]
+    return [r for r in TL.RUNS if any(TL.f(a) < r["f1"] and TL.f(b) > r["f0"] for a, b in ts)]
+
+def render():
+    json.dump(TL.WIN, open("windows.json", "w"), indent=0)           # background layouts + full-screen B-roll, for captions / render
+    busy = [(t0, t1) for t0, t1, _ in S.POPS] + [(sc["t_in"], sc["t_out"] + 0.45) for sc in gx.SC]
+    for i, why in rhythm.save(busy):                                  # key ideas for the zoom (rhythm.py): none where a picture or doodle is on screen
+        if config.S("rhythm.key_zoom") != "none": print(f"  note: no zoom on the idea {i['t0']:.1f}-{i['t1']:.1f} s ({why})")
+    bgw = [(w["t0"], w["t1"]) for w in TL.WIN.get("bg", [])]
+    photo_runs = [r["id"] for r in TL.RUNS if r in runs_with_layer() or any(TL.f(a) < r["f1"] and TL.f(b) > r["f0"] for a, b in bgw)]   # every shot with graphics behind the speaker (head rule) or a background layout gets a cutout
+    open("matte_runs.txt", "w").write(" ".join(photo_runs))
+    ev = [dict(t=round(e["t"], 3), type=e["type"], note=e["note"], **({"d": e["d"]} if "d" in e else {})) for e in S.SOUNDS if e["type"] in ("pop", "marker")] + gx.SND
+    json.dump(sorted(ev, key=lambda e: e["t"]), open("sfx_events.json", "w"), ensure_ascii=False, indent=0)
+    print(len(S.POPS), "pictures,", len(gx.SCENES), "doodle scenes,", len(ev), "sounds; pictures in shots", photo_runs)
+    for a0, a1, _f in S.POPS:                    # pictures and doodles never at the same time
+        for b0, b1, sn in gx.SCENES:
+            if a0 < b1 - 0.05 and b0 < a1 - 0.05: print("  WARNING overlap picture / doodle:", _f.__qualname__, sn)
+    if "--dry" in sys.argv: return
+    blank = Image.new("RGBA", (TL.W, TL.H), (0, 0, 0, 0)); runs = runs_with_layer(); problems = {}
+    for r in TL.RUNS:
+        for d in (f"gfx/{r['id']}", f"gfx/{r['id']}_back", f"gfx/{r['id']}_front"): shutil.rmtree(d, ignore_errors=True)
+        FR = {}
+        if r in runs_with_front():
+            os.makedirs(f"gfx/{r['id']}_front")
+            for i, k in enumerate(range(r["f0"], r["f1"])):
+                FR[i] = S.frame_rgba(k, front=True); (FR[i] or blank).save(f"gfx/{r['id']}_front/{i + 1:04d}.png", compress_level=1)
+        A = np.load(f"matte/{r['id']}_alpha.npy", mmap_mode="r") if os.path.exists(f"matte/{r['id']}_alpha.npy") else None
+        if r not in runs:
+            for i, f_ in FR.items():
+                for p in head_check(r["id"], i, None, f_, A): problems.setdefault(p, []).append(round((r["f0"] + i) / TL.FPS, 2))
+        if r not in runs: continue
+        os.makedirs(f"gfx/{r['id']}_back")
+        for i, k in enumerate(range(r["f0"], r["f1"])):
+            im = None
+            for L in (gx.frame_layer(k), S.frame_rgba(k), gx.frame_layer(k, top=True)):
+                if L is not None: im = L if im is None else Image.alpha_composite(im, L)
+            (im or blank).save(f"gfx/{r['id']}_back/{i + 1:04d}.png", compress_level=1)
+            for p in head_check(r["id"], i, im, FR.get(i), A): problems.setdefault(p, []).append(round(k / TL.FPS, 2))
+        print(r["id"], "frames", r["f1"] - r["f0"], flush=True)
+    json.dump(problems, open("head_check.json", "w"), indent=0)
+    if problems:
+        for p, ts in problems.items(): print(f"HEAD CHECK: {p}: {len(ts)} frames, {ts[0]:.2f}-{ts[-1]:.2f} s", flush=True)
+    else: print("HEAD CHECK: the face is clear in every frame", flush=True)
