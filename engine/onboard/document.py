@@ -5,13 +5,63 @@ it as a personal-brand strategist and write the video identity and the scripting
 The creator downloads it at the end of the onboarding (Markdown, or a .zip with the reference images) and can give it to any AI assistant.
 The assistant of this repo reads the same text through `./fyem strategy` (with the local file paths added).
 
+Onboarding v4 (a profile with taste/): the taste constitution comes right after the brief (signature, rules, never list, look and sound),
+then what the creator showed (their writing, the images they love and dislike, the screenshots) and the mirror, then the rest as in v3.
+
     build(profile, lang="ro", local=False) -> markdown text
-    zip_bytes(profile, lang) -> a .zip with the document + the reference and viral sheets"""
+    zip_bytes(profile, lang) -> a .zip with the document + the reference and viral sheets (+ the taste files and evidence sheets)"""
 import os, io, json, time, zipfile
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 import steps as ST
+import taste as TS
+
+TASTE_NOTE = {"ro": """**Onboarding v4.** Stilul meu nu e o listă de preferințe: e citit din ce am arătat (texte, imagini, capturi, clipul meu), verificat
+în oglindă și în testul ochiului, și scris ca reguli „când X, fă Y, pentru că Z”. Aplică-le la fiecare video, spune ce regulă ai folosit la
+fiecare decizie, iar o regulă „în test” încerc-o și întreabă-mă. Nu face nimic din lista „Niciodată”.
+""", "en": """**Onboarding v4.** My style is not a list of preferences: it was read from what I showed (texts, images, screenshots, my clip), checked
+in the mirror and the eye test, and written as rules “when X, do Y, because Z”. Apply them to every video, say which rule each decision
+comes from, and try a “testing” rule and ask me. Never do anything on the “Never” list.
+"""}
+
+
+def _taste(profile, lang, local, a):
+    """the v4 sections: the constitution, what I showed, the mirror"""
+    import compile as CP
+    ro = lang == "ro"; L = [TASTE_NOTE[lang]]
+    r = TS.rules(profile)
+    if r and not TS.validate_rules(r, profile):
+        L += TS.constitution(profile, lang, CP.compile_all(profile, a)[0])
+    idx = TS.index(profile, False).get("items", [])
+    ev = [x for x in idx if x["kind"] in TS.KINDS]
+    if ev:
+        L += ["## " + ("Ce am arătat" if ro else "What I showed"), ""]
+        for x in [x for x in ev if x["kind"] == "writing"]:
+            txt = ""
+            if x.get("text_file") and os.path.exists(os.path.join(profile, x["text_file"])):
+                with open(os.path.join(profile, x["text_file"]), encoding="utf-8") as f: txt = f.read().strip()
+            L += [f"### {x['id']} · {x['name']}", "", "> " + "\n> ".join(txt[:2500].splitlines()) + (" […]" if len(txt) > 2500 else ""), ""]
+        lab = {"love": "Iubesc" if ro else "I love", "dislike": "Nu suport" if ro else "I can't stand", "screenshot": "Grafice care îmi plac" if ro else "Graphics I like"}
+        for kind in ("love", "dislike", "screenshot"):
+            xs = [x for x in ev if x["kind"] == kind]
+            if not xs: continue
+            L += [f"**{lab[kind]}:**", ""]
+            for x in xs:
+                m = x.get("measures") or {}
+                where = os.path.join(profile, x["file"]) if local else (f"evidence/{TS.FOLDER[kind]}/{os.path.basename(x['thumb'])}" if x.get("thumb") else x["name"])
+                L.append(f"- {x['id']} `{where}`" + (f" — {' '.join(h for h, _ in m.get('palette', []))}" if m else ""))
+            L.append("")
+        sh = TS.index(profile, False).get("sheets") or {}
+        if sh: L += [("_Foile de contact sunt în arhiva .zip (folderul evidence/)._" if ro else "_The contact sheets are in the .zip (folder evidence/)._") if not local
+                     else " · ".join(f"`{os.path.join(profile, v['file'])}`" for v in sh.values()), ""]
+    h = TS.load(TS.tfile(profile, "hypotheses.yaml"), {}) or {}
+    st = [x for x in h.get("statements") or [] if isinstance(x, dict) and x.get("answer")]
+    if st:
+        word = {"true": "adevărat" if ro else "true", "false": "fals" if ro else "false", "change": "adevărat, dar vreau să schimb" if ro else "true, but I want to change it"}
+        L += ["## " + ("Oglinda (ce a văzut asistentul la mine)" if ro else "The mirror (what the assistant saw in me)"), ""]
+        L += [f"- **{word.get(x['answer'], x['answer'])}** — {TS._t(x.get('text'), lang)}" + (f" _({x['note']})_" if x.get("note") else "") for x in st] + [""]
+    return L
 
 VOTE = {"ro": {"da": "da", "poate": "poate", "nu": "niciodată"}, "en": {"da": "yes", "poate": "maybe", "nu": "never"}}
 SCOPE = {"all": "", "9:16": "9:16: ", "16:9": "16:9: "}
@@ -187,6 +237,7 @@ def build(profile, lang="ro", local=False):
     name = (a.get("A5") or {}).get("name") or os.path.basename(profile.rstrip("/"))
     ro = lang == "ro"
     L = [f"# {'Identitatea mea video' if ro else 'My video identity'}: {name}", f"_{time.strftime('%Y-%m-%d')} · Framing You Editing Machine_", "", BRIEF[lang]]
+    if TS.has_evidence(profile): L += _taste(profile, lang, local, a)
     path = (a.get("C0") or {}).get("path") if isinstance(a.get("C0"), dict) else a.get("C0")
     def section(title, ids):
         rows = []
@@ -229,7 +280,7 @@ def build(profile, lang="ro", local=False):
         L += ["## " + ("Clipurile altor creatori care îmi plac" if ro else "Videos by other creators that I like"), "", GUIDE[lang], ""]
         sj = os.path.join(profile, "refs", "summary.json")
         if os.path.exists(sj):
-            sm = json.load(open(sj)); L += [f"**{'Media lor' if ro else 'Across them'}:** {sm['mean_shot_s']} s/{'plan' if ro else 'shot'}, {sm['cuts_per_minute']} {'schimbări de cadru/min' if ro else 'scene changes/min'}, "
+            sm = json.load(open(sj, encoding="utf-8")); L += [f"**{'Media lor' if ro else 'Across them'}:** {sm['mean_shot_s']} s/{'plan' if ro else 'shot'}, {sm['cuts_per_minute']} {'schimbări de cadru/min' if ro else 'scene changes/min'}, "
                                             f"{'paleta comună' if ro else 'shared palette'} {' '.join(sm['palette'])}", ""]
         for i, x in enumerate(refs, 1):
             m, st = x.get("metrics") or {}, x.get("stats") or {}
@@ -271,4 +322,13 @@ def zip_bytes(profile, lang="ro"):
         bd = os.path.join(profile, "brand")
         for f in sorted(os.listdir(bd)) if os.path.isdir(bd) else []:
             if not f.startswith("."): z.write(os.path.join(bd, f), f"brand/{f}")
+        td = os.path.join(profile, "taste")                                # v4: the taste files and the evidence sheets
+        for f in sorted(os.listdir(td)) if os.path.isdir(td) else []:
+            if f.endswith(".yaml"): z.write(os.path.join(td, f), f"taste/{f}")
+        ed = os.path.join(td, "evidence")
+        for f in sorted(os.listdir(ed)) if os.path.isdir(ed) else []:
+            if f.endswith("_sheet.jpg"): z.write(os.path.join(ed, f), f"evidence/{f}")
+        for kind in TS.KINDS:
+            th = os.path.join(TS.kind_dir(profile, kind), ".thumbs")
+            for f in sorted(os.listdir(th)) if os.path.isdir(th) else []: z.write(os.path.join(th, f), f"evidence/{TS.FOLDER[kind]}/{f}")
     return buf.getvalue()

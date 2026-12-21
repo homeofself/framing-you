@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy.interpolate import CubicSpline
 import timeline as TL
 import config
+import handmade.motion as HM                                  # the handmade motion layer (style handmade:), off unless strength > 0
 W, H = config.W, config.H
 import config
 INK = np.array(config.S("doodles.ink"), np.float32)          # the marker colour (baseline: a warm white)
@@ -73,6 +74,7 @@ def scene(t0, t1, name, boil=0, top=False):
     SCENES.append((t0, t1, name)); print(f"  {name:30s} {t0:6.2f} -> {t1:6.2f}"); return _scene(t0, t1, boil, top)
 def _line(sc, pts, t0, d, w=STROKE_W, j=2.0, smooth=True, dash=False, col=0):
     pts = np.asarray(pts, np.float32); xf = SC[sc].get("xf")
+    if HM.on("marks"): j = j * HM.wobble()                     # handmade: a livelier boil with the strength
     if xf: pts = pts * np.float32(xf[0]) + np.array([xf[1], xf[2]], np.float32); w = max(2.0, w * xf[0]); j = j * xf[0]
     dense = _catmull(pts) if smooth and len(pts) > 2 else _dense(pts)
     v = [dense] + [_jitter(dense, 1000 * len(SC[sc]["strokes"]) + i, j) for i in range(3)]
@@ -105,16 +107,20 @@ def _ease(x): x = min(1.0, max(0.0, x)); return 1 - (1 - x) ** 3
 def frame_layer(k, top=False):
     """still doodles (v fixed); a scene made with boil=1 is redrawn by hand ~6 times a second (gentle doodle boil, 4 Nov)"""
     t = k / TL.FPS; A = None; Y = None
+    hm = HM.on("marks")                                         # handmade: every scene boils every step_frames, drawn on held frames
+    if hm: t = HM.held(k) / TL.FPS
     for sc in SC:
         if not (sc["t_in"] <= t < sc["t_out"] + 0.45) or bool(sc.get("top")) != top: continue
-        v = 1 + (k // 4) % 3 if sc.get("boil") else 1
+        boil = sc.get("boil") or hm
+        v = HM.variant(k) if hm else (1 + (k // 4) % 3 if sc.get("boil") else 1)
         cvs = [np.zeros((H, W), np.uint8), None]; any_ = False
         for s in sc["strokes"]:
             if t < s["t0"]: continue
             any_ = True; u = (t - s["t0"]) / s["d"]; c = s.get("col", 0)
+            if hm: u = HM.pen(u, int(s["t0"] * 1000))
             if cvs[c] is None: cvs[c] = np.zeros((H, W), np.uint8)
             cv = cvs[c]
-            if s["kind"] == "text": _ptext(cv, s, t, (v - 1) if sc.get("boil") else 0); continue
+            if s["kind"] == "text": _ptext(cv, s, t, (v - 1) if boil else 0); continue
             pts = s["v"][v]; m = max(2, int(len(pts) * min(u, 1.0))); q = np.round(pts[:m] * 16).astype(np.int32)
             if s["dash"]:
                 for i in range(0, m - 1, 11): cv2.polylines(cv, [q[i:min(m, i + 6)].reshape(-1, 1, 2)], False, 255, int(round(s["w"])), cv2.LINE_AA, 4)

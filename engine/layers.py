@@ -9,6 +9,7 @@ import shots_lib as S
 import gx
 import rhythm
 import config
+import handmade.motion as HM          # the handmade motion layer (style handmade:), off unless strength > 0
 
 # ---- head guard: the face must never be covered (graphics below the chin may be in front) ---------------------------------
 import numpy as np
@@ -34,6 +35,11 @@ def head_check(rid, i, back, front, A):
             if m.size and (m > 128).mean() < 0.6: out.append("the cutout misses the face (check faces.json / the matte)")
     return out
 
+def cards_layer(k, front=False):
+    """photos, clips, mockups and titles at frame k; with handmade titles / cards they move on held frames with a seeded jitter"""
+    if HM.on("titles") or HM.on("cards"): return HM.frame_rgba(S, TL, k, front)
+    return S.frame_rgba(k, front=front)
+
 def runs_with_front():
     return [r for r in TL.RUNS if any(TL.f(a) < r["f1"] and TL.f(b) > r["f0"] for a, b, _ in S.FRONT)]
 
@@ -42,7 +48,7 @@ def runs_with_layer():
     return [r for r in TL.RUNS if any(TL.f(a) < r["f1"] and TL.f(b) > r["f0"] for a, b in ts)]
 
 def render():
-    json.dump(TL.WIN, open("windows.json", "w"), indent=0)           # background layouts + full-screen B-roll, for captions / render
+    with open("windows.json", "w", encoding="utf-8") as fh: json.dump(TL.WIN, fh, indent=0)   # background layouts + full-screen B-roll, for captions / render
     busy = [(t0, t1) for t0, t1, _ in S.POPS] + [(sc["t_in"], sc["t_out"] + 0.45) for sc in gx.SC]
     for i, why in rhythm.save(busy):                                  # key ideas for the zoom (rhythm.py): none where a picture or doodle is on screen
         if config.S("rhythm.key_zoom") != "none": print(f"  note: no zoom on the idea {i['t0']:.1f}-{i['t1']:.1f} s ({why})")
@@ -51,6 +57,7 @@ def render():
     open("matte_runs.txt", "w").write(" ".join(photo_runs))
     ev = [dict(t=round(e["t"], 3), type=e["type"], note=e["note"], **({"d": e["d"]} if "d" in e else {})) for e in S.SOUNDS if e["type"] in ("pop", "marker")] + gx.SND
     json.dump(sorted(ev, key=lambda e: e["t"]), open("sfx_events.json", "w"), ensure_ascii=False, indent=0)
+    json.dump([dict(t0=round(a, 3), t1=round(b, 3), name=n) for a, b, n in gx.SCENES], open("scenes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)   # the review page names what is drawn at a moment
     print(len(S.POPS), "pictures,", len(gx.SCENES), "doodle scenes,", len(ev), "sounds; pictures in shots", photo_runs)
     for a0, a1, _f in S.POPS:                    # pictures and doodles never at the same time
         for b0, b1, sn in gx.SCENES:
@@ -63,7 +70,7 @@ def render():
         if r in runs_with_front():
             os.makedirs(f"gfx/{r['id']}_front")
             for i, k in enumerate(range(r["f0"], r["f1"])):
-                FR[i] = S.frame_rgba(k, front=True); (FR[i] or blank).save(f"gfx/{r['id']}_front/{i + 1:04d}.png", compress_level=1)
+                FR[i] = cards_layer(k, front=True); (FR[i] or blank).save(f"gfx/{r['id']}_front/{i + 1:04d}.png", compress_level=1)
         A = np.load(f"matte/{r['id']}_alpha.npy", mmap_mode="r") if os.path.exists(f"matte/{r['id']}_alpha.npy") else None
         if r not in runs:
             for i, f_ in FR.items():
@@ -72,7 +79,7 @@ def render():
         os.makedirs(f"gfx/{r['id']}_back")
         for i, k in enumerate(range(r["f0"], r["f1"])):
             im = None
-            for L in (gx.frame_layer(k), S.frame_rgba(k), gx.frame_layer(k, top=True)):
+            for L in (gx.frame_layer(k), cards_layer(k), gx.frame_layer(k, top=True)):
                 if L is not None: im = L if im is None else Image.alpha_composite(im, L)
             (im or blank).save(f"gfx/{r['id']}_back/{i + 1:04d}.png", compress_level=1)
             for p in head_check(r["id"], i, im, FR.get(i), A): problems.setdefault(p, []).append(round(k / TL.FPS, 2))

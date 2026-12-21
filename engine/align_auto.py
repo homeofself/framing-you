@@ -4,6 +4,7 @@ tx_clean.json (+ fixes.json [[old, new], ...] applied per segment); spoken forms
 Writes words_src.json (take L<i>, w, s, e, c) in the format make_edl.py reads."""
 import json, re, unicodedata, numpy as np, soundfile as sf, torch, torchaudio
 import config
+from roughcut import say_number
 SPOKEN = config.SPOKEN   # spoken forms: engine/lang/<language>.yaml + project.yaml `spoken`
 def key(w): return re.sub(r"[.,;:?!\"]+$", "", w.lower()).strip()
 def spoken(w):
@@ -24,6 +25,11 @@ bounds = [0.0] + [snap((segs[i][1] + segs[i + 1][0]) / 2) for i in range(len(seg
 B = torchaudio.pipelines.MMS_FA; model = B.get_model(with_star=False).eval(); labels = B.get_labels(star=None); d = {c: i for i, c in enumerate(labels)}
 def roman(w):
     w = unicodedata.normalize("NFD", w.lower().replace("-", " ")); return "".join(c for c in w if c in d)
+def letters(w):
+    """what the aligner hears for a word; a number in digits with no spoken form is read out ("23.08" -> "douazeci si trei zero opt")"""
+    r = roman(spoken(w))
+    if not r and re.search(r"\d", w): r = roman(say_number(key(w), config.LANG.get("code", "ro")))
+    return r
 out = []
 for i, (s, e, text) in enumerate(segs):
     t0, t1 = bounds[i], bounds[i + 1]; words = text.split()
@@ -31,11 +37,17 @@ for i, (s, e, text) in enumerate(segs):
     with torch.inference_mode(): em, _ = model(torch.from_numpy(y[a:b])[None])
     em = torch.log_softmax(em, -1); toks, owner = [], []
     for j, w in enumerate(words):
-        for c in roman(spoken(w)): toks.append(d[c]); owner.append(j)
-    ali, sc = torchaudio.functional.forced_align(em, torch.tensor([toks], dtype=torch.int32), blank=0)
-    spans = torchaudio.functional.merge_tokens(ali[0], sc[0].exp()); ratio = (b - a) / sr / em.shape[1]
+        for c in letters(w): toks.append(d[c]); owner.append(j)
+    spans = []
+    if toks:
+        ali, sc = torchaudio.functional.forced_align(em, torch.tensor([toks], dtype=torch.int32), blank=0)
+        spans = torchaudio.functional.merge_tokens(ali[0], sc[0].exp())
+    ratio = (b - a) / sr / em.shape[1]
     for j, w in enumerate(words):
         ss = [sp for sp, o in zip(spans, owner) if o == j]
+        if not ss:                                   # nothing to pronounce (a symbol on its own): where the last word ended
+            prev = out[-1]["e"] if out else round(t0, 3)
+            out.append(dict(take=f"L{i + 1}", w=w, s=prev, e=prev, c=0.0)); continue
         out.append(dict(take=f"L{i + 1}", w=w, s=round(t0 + ss[0].start * ratio, 3), e=round(t0 + ss[-1].end * ratio, 3), c=round(float(np.mean([x.score for x in ss])), 2)))
     print(f"L{i + 1} {t0:.2f}-{t1:.2f}", " ".join(f'{o["w"]}@{o["s"]:.2f}' for o in out if o["take"] == f"L{i + 1}")[:200])
 json.dump(out, open("words_src.json", "w"), ensure_ascii=False, indent=0)

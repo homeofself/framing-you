@@ -1,5 +1,6 @@
-"""The onboarding steps (docs/ONBOARDING.md v3), as data: the page draws them, the server saves the answers and compile.py
-turns them into style.yaml + brief.yaml.
+"""The onboarding steps, as data: the page draws them, the server saves the answers and compile.py turns them into style.yaml + brief.yaml.
+STEPS / PHASES: v3 (the page at /v3). V4_STEPS / SESSIONS: v4, the default (docs/ONBOARDING.md): three sessions that reuse the v3 steps
+they need (same ids, same answers) and add their own (V1 ...).
 
 A step: id, phase (A prep, B brief, C style, D confirm), type, title/help ({ro, en}), and by type:
   language / choice : options [{id, label, desc?}]            -> value "<option id>"
@@ -11,10 +12,29 @@ A step: id, phase (A prep, B brief, C style, D confirm), type, title/help ({ro, 
   cards             : options with an example video, optional per_format (asked per chosen format), vote (da / poate / nu per card)
   summary / final   : read-only screens
 A choice with "default" is preselected; "recommend" is filled by matching.py (stage 2).
-Example videos: engine/onboard/examples/<step id>/<option id>.mp4 (a card without one shows a placeholder)."""
+Example videos: engine/onboard/examples/<step id>/<option id>.mp4 (a card without one shows a placeholder).
+C13 lists the textured effects of engine/effects/effects.yaml ({id, label {ro, en}, preview}) and is hidden when that file is missing."""
+import os, copy
+import yaml
+
+ENGINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EFFECTS = os.path.join(ENGINE, "effects", "effects.yaml")
 
 
 def t(ro, en): return {"ro": ro, "en": en}
+
+
+def effect_options(path=EFFECTS):
+    """the textured effects the engine renders (engine/effects/effects.yaml), as C13 cards; [] when the file is missing"""
+    if not os.path.exists(path): return []
+    with open(path, encoding="utf-8") as f: y = yaml.safe_load(f) or {}
+    out = []
+    for e in (y if isinstance(y, list) else (y.get("effects") or [])):
+        if not isinstance(e, dict) or not e.get("id"): continue
+        lab = e.get("label") or e["id"]; lab = lab if isinstance(lab, dict) else {"ro": str(lab), "en": str(lab)}
+        out.append({"id": str(e["id"]), "label": {"ro": lab.get("ro") or lab.get("en") or e["id"], "en": lab.get("en") or lab.get("ro") or e["id"]},
+                    **({"preview": e["preview"]} if e.get("preview") else {})})
+    return out
 
 
 def o(id, ro, en, dro=None, den=None, **kw):
@@ -121,12 +141,12 @@ STEPS = [
     # ---------------------------------------------------------------- C
     dict(id="C0", phase="C", type="stylepath", title=t("Cum îți alegem stilul?", "How do we choose your style?"),
          question=t("Alege cum vrei să stabilim identitatea vizuală.", "Choose how we set your visual identity."),
-         options=[o("refs", "Din clipurile care îmi plac", "From videos I like", "Lipești 20–30 de clipuri ale altor creatori (minimum 5). Asistentul le studiază și îți propune stilul complet, pe clipul tău. Sari peste pașii cu exemple.",
-                    "Paste 20–30 videos by other creators (at least 5). The assistant studies them and proposes your whole style, on your own clip. You skip the example steps.", default=True),
+         options=[o("refs", "Din graficele și clipurile care îmi plac", "From graphics and videos I like", "Pui capturi de ecran cu grafice care îți plac (subtitrări, titluri, carduri) și, dacă vrei, linkuri la clipuri ale altor creatori. Asistentul le studiază și îți propune stilul complet, pe clipul tău. Sari peste pașii cu exemple.",
+                    "Add screenshots of graphics you like (captions, titles, cards) and, if you want, links to videos by other creators. The assistant studies them and proposes your whole style, on your own clip. You skip the example steps.", default=True),
                   o("examples", "Aleg eu din exemple", "I pick from examples", "Treci prin fiecare efect (fonturi, subtitrări, poze, interfață, grafice) și alegi.",
                     "Go through every effect (fonts, captions, photos, interface, graphics) and choose.")],
-         help=t("Clipurile se descarcă doar pe calculatorul tău și sunt studiate ca piese de design: litere, culori, ferestre și elemente de interfață, animații, ritmul tăieturilor. Elementele propuse sunt inspirate din ele, nu copiate.",
-                "The videos are downloaded only onto your computer and studied as design pieces: type, colours, windows and interface elements, animations, the rhythm of the cuts. The proposed elements are inspired by them, not copied.")),
+         help=t("Capturile și clipurile rămân pe calculatorul tău și sunt studiate ca piese de design: litere, culori, ferestre și elemente de interfață, animații, ritmul tăieturilor. Elementele propuse sunt inspirate din ele, nu copiate.",
+                "The screenshots and videos stay on your computer and are studied as design pieces: type, colours, windows and interface elements, animations, the rhythm of the cuts. The proposed elements are inspired by them, not copied.")),
     dict(id="C1", phase="C", only_path="examples", type="cards", title=t("Familia de font", "Font family"),
          question=t("Ce familie de litere ți se potrivește?", "Which kind of letters suits you?"),
          options=[o("serif", "Serif", "Serif", "elegant, editorial", "elegant, editorial", default=True), o("sans", "Sans-serif", "Sans-serif", "curat, modern", "clean, modern"),
@@ -169,11 +189,12 @@ STEPS = [
     dict(id="C7", phase="C", only_path="examples", type="cards", vote=True, title=t("Fundaluri și layout", "Backgrounds and layout"),
          question=t("Ce layouturi poate folosi asistentul?", "Which layouts may the assistant use?"),
          help=t("Poți pune fundaluri video proprii în folderul backgrounds/ al profilului.", "You can put your own background videos in the profile's backgrounds/ folder."),
-         options=[o("split_dark", "Cadrul coborât + fundal negru animat", "Footage moved down + animated black background"),
-                  o("split_light", "Cadrul coborât + fundal alb animat", "Footage moved down + animated white background"),
-                  o("split_video", "Cadrul coborât + video-ul tău", "Footage moved down + your own video"),
-                  o("top", "Fundal pe treimea de sus", "Background on the top third"),
-                  o("green", "Green screen", "Green screen"), o("broll_full", "B-roll pe tot ecranul", "Full-screen B-roll")]),
+         options=[o("split_dark", "Cadrul coborât + fundal negru animat", "Footage moved down + animated black background", engine='X.background(mode="split", bg="dark")'),
+                  o("split_light", "Cadrul coborât + fundal alb animat", "Footage moved down + animated white background", engine='X.background(mode="split", bg="light")'),
+                  o("split_video", "Cadrul coborât + video-ul tău", "Footage moved down + your own video", "un video din folderul backgrounds/", "a video from the backgrounds/ folder", engine='X.background(mode="split", bg="<file>")'),
+                  o("top", "Fundal pe treimea de sus", "Background on the top third", engine='X.background(mode="top")'),
+                  o("green", "Fundal în spatele tău (decupaj)", "Background behind you (cutout)", "ca un green screen, fără green screen", "like a green screen, without one", engine='X.background(mode="green")'),
+                  o("broll_full", "B-roll pe tot ecranul", "Full-screen B-roll", engine="X.broll_full(...)")]),
     dict(id="C8", phase="C", only_path="examples", type="cards", vote=True, title=t("Grafice tip interfață", "Interface graphics"),
          question=t("Ferestre, notificări și texte în stil de interfață.", "Windows, notifications and text in an interface style."),
          help=t("Inspirate din designul Apple (sticlă), Android și Google, nu copiate. Toate textele se schimbă pentru fiecare video.",
@@ -199,12 +220,10 @@ STEPS = [
     dict(id="C11", phase="C", only_path="examples", type="cards", title=t("Titluri", "Titles"),
          question=t("Titlu și subtitlu, fără elemente grafice.", "A title and subtitle, no graphics."),
          options=[o("title_above", "Titlu + subtitlu deasupra capului (fade + blur)", "Title + subtitle above the head (fade + blur)", default=True)]),
-    dict(id="C12", phase="C", only_path="examples", type="cards", vote=True, title=t("Grafice și hărți", "Charts and maps"),
-         question=t("Hărți și grafice.", "Maps and charts."),
-         options=[o("map_route", "Hartă cu traseu", "Map with a route"), o("chart_dark", "Grafic pe fundal negru", "Chart on a black background")]),
-    dict(id="C13", phase="C", only_path="examples", type="cards", vote=True, title=t("Efecte custom", "Custom effects"),
-         question=t("Efecte cu textură și motion blur.", "Effects with texture and motion blur."),
-         options=[o("couch_wall", "Couch wall", "Couch wall"), o("ui_world", "UI world", "UI world"), o("checklist", "Checklist", "Checklist")]),
+    # C12 (maps and charts) was removed on 21 Dec 2026: the onboarding offers only what the engine renders for every client.
+    dict(id="C13", phase="C", only_path="examples", type="cards", vote=True, title=t("Efecte cu textură", "Textured effects"),
+         question=t("Ce efecte cu textură poate folosi asistentul?", "Which textured effects may the assistant use?"),
+         options=effect_options(), effects=True),
     dict(id="C14", phase="C", only_path="examples", type="cards", title=t("Decupajul", "Cutout"),
          question=t("Unde stă cardul față de tine?", "Where does the card sit relative to you?"),
          options=[o("behind_head", "În spatele capului", "Behind the head", default=True), o("beside_head", "Lângă cap", "Beside the head")]),
@@ -216,11 +235,12 @@ STEPS = [
                   o("punch_in", "Punch-in scurt (6–10 %)", "Short punch-in (6–10 %)"), o("push_return", "Push-in + revenire (6 %)", "Push-in + return (6 %)")]),
     dict(id="C16", phase="C", type="groups", title=t("Sunetul", "Sound"),
          question=t("Pop-uri și muzică.", "Pops and music."),
-         help=t("Apasă ▶ ca să auzi fiecare pop. La „Al meu” încarci un fișier .wav sau .mp3.", "Press ▶ to hear each pop. With “My own” you upload a .wav or .mp3."),
+         help=t("Apasă ▶ ca să auzi fiecare pop. La „Al meu” încarci un fișier .wav sau .mp3. Muzica e doar a ta: pune piesele în folderul music/ al profilului (nu există muzică inclusă).",
+                "Press ▶ to hear each pop. With “My own” you upload a .wav or .mp3. Music is only your own: put your tracks in the profile's music/ folder (there is no built-in music)."),
          groups=[dict(id="pop", label=t("Pop-ul", "The pop sound"), sounds={"a": "pop_a.wav", "b": "pop_b.wav", "c": "pop_c.wav"},
                       options=[o("a", "Moale", "Soft", default=True), o("b", "Bulă", "Bubble"), o("c", "Lemn", "Wood tick"), o("own", "Al meu", "My own")]),
                  dict(id="density", label=t("Cât de des", "How often"), options=[o("rare", "rar", "rarely"), o("medium", "mediu", "sometimes")]),
-                 dict(id="music", label=t("Muzica", "Music"), options=[o("none", "fără muzică", "no music"), o("own", "folderul meu", "my own folder"), o("calm", "calmă", "calm"), o("warm", "caldă", "warm"), o("drive", "energică", "driving")]),
+                 dict(id="music", label=t("Muzica", "Music"), options=[o("none", "fără muzică", "no music", default=True), o("own", "folderul meu (music/)", "my own folder (music/)")]),
                  dict(id="level", label=t("Volumul muzicii sub voce", "Music level under the voice"), options=[o("low", "foarte încet", "very quiet", default=True), o("mid", "încet", "quiet")])]),
     dict(id="C17", phase="C", type="proposal", only_path="refs", title=t("Propunerea asistentului", "Your assistant's proposal"),
          question=t("Stilul propus din clipurile care îți plac, pe clipul tău.", "The style proposed from the videos you like, on your own clip."),
@@ -241,3 +261,135 @@ STEPS = [
 ]
 
 BY_ID = {s["id"]: s for s in STEPS}
+
+
+# ==================================================================================================================================
+# Onboarding v4 (docs/ONBOARDING.md, docs/PLAN_V4.md §4): "understands your style better than you". Three sessions. Session 1 collects
+# evidence (no style questions); the AI reads it (hand-off 1) and writes hypotheses + three directions; session 2 is the mirror, the
+# directions on the client's own clip and the eye test (pairs written in hand-off 2, rules in hand-off 3); session 3 is the pilot video.
+# v3 steps reused here keep their id and their answers (A1 ... B9); the facts of phase B are asked compactly in V5 and saved under
+# their v3 ids, so compile.py, matching.py, strategy.py and document.py read them as before.
+
+SESSIONS = [
+    {"id": "S1", "title": t("Ce îmi arăți", "What you show me"), "minutes": 15,
+     "intro": t("Nu te întreb ce stil vrei: îmi arăți ce iubești, ce scrii și cum vorbești. Din asta îți citesc gustul.",
+                "I don't ask which style you want: you show me what you love, what you write and how you speak. I read your taste from that.")},
+    {"id": "S2", "title": t("Oglinda și ochiul tău", "The mirror and your eye"), "minutes": 20,
+     "intro": t("Îți spun ce am văzut la tine, îți arăt trei direcții pe clipul tău, apoi alegi între perechi. Prezic fiecare alegere înainte s-o faci.",
+                "I tell you what I saw in you, show you three directions on your own clip, then you choose between pairs. I predict each choice before you make it.")},
+    {"id": "S3", "title": t("Primul video", "The first video"), "minutes": 5,
+     "intro": t("Primul tău video real, cu fiecare decizie explicată.", "Your first real video, with every decision explained.")},
+]
+
+
+def _v4(step_id, session, **over):
+    s = copy.deepcopy(BY_ID[step_id]); s.pop("phase", None); s.pop("only_path", None); s["session"] = session; s.update(over); return s
+
+
+FACTS = [   # compact questions, each saved under its v3 step (and field): {ask, step, field?, kind, choices?}
+    dict(step="B1", field="business", kind="text", label=t("Ce faci, într-o frază", "What you do, in one sentence")),
+    dict(step="B1", field="domain", kind="select", label=t("Domeniul", "Field"), choices_from=("B1", "domain")),
+    dict(step="B2", kind="text", label=t("De ce o faci (1–2 fraze)", "Why you do it (1–2 sentences)")),
+    dict(step="B3", field="who", kind="text", label=t("Cui îi vorbești", "Who you talk to")),
+    dict(step="B3", field="problem", kind="text", label=t("Ce problemă are omul acela", "Their problem")),
+    dict(step="B3", field="objection", kind="text", label=t("Ce îl oprește să cumpere", "What stops them from buying")),
+    dict(step="B4", kind="multi", label=t("Unde publici", "Where you publish"), options_from="B4"),
+    dict(step="B5", kind="multi", label=t("Ce fel de clipuri faci", "What kind of videos you make"), options_from="B5"),
+    dict(step="B7", field="length", kind="choice", label=t("Cât de lungi sunt", "How long they are"), options_from=("B7", "length")),
+    dict(step="B8", kind="choice", label=t("Ce vrei să facă omul la final", "What people should do at the end"), options_from="B8"),
+]
+
+
+def _facts():
+    out = []
+    for f in FACTS:
+        f = dict(f)
+        src = f.pop("options_from", None); ch = f.pop("choices_from", None)
+        if isinstance(src, tuple): f["options"] = copy.deepcopy(next(g for g in BY_ID[src[0]]["groups"] if g["id"] == src[1])["options"])
+        elif src: f["options"] = copy.deepcopy(BY_ID[src]["options"])
+        if ch: f["choices"] = copy.deepcopy(next(x for x in BY_ID[ch[0]]["fields"] if x["id"] == ch[1])["choices"])
+        out.append(f)
+    return out
+
+
+V4_STEPS = [
+    # ---------------------------------------------------------------- S1: the evidence
+    _v4("A1", "S1", help=t("Motorul îți editează videoclipurile. În loc să te întreb ce stil vrei, îți citesc gustul din ce îmi arăți: clipul tău, ce scrii, imaginile pe care le iubești și pe cele pe care nu le suporți, capturi cu grafice care îți plac. Trei sesiuni scurte. Poți închide oricând și reluăm de unde ai rămas.",
+                           "The engine edits your videos. Instead of asking which style you want, I read your taste from what you show me: your clip, what you write, the images you love and the ones you can't stand, screenshots of graphics you like. Three short sessions. You can close the page at any time and pick up where you left off.")),
+    _v4("A2", "S1"),
+    _v4("A3", "S1", optional=False, title=t("Clipul tău", "Your clip"),
+        question=t("Încarcă 20–60 s în care vorbești la cameră, cum vorbești de obicei.", "Upload 20–60 s of you talking to camera, the way you usually talk."),
+        help=t("Din el îți măsor ritmul, pauzele și cuvintele, și pe el îți arăt direcțiile și perechile din sesiunea 2. Rămâne pe calculatorul tău. Dacă faci ambele formate, încarcă câte un clip pentru fiecare.",
+               "From it I measure your pace, your pauses and your words, and on it I show you the directions and the pairs of session 2. It stays on your computer. If you make both formats, upload one clip for each."),
+        skip=None),
+    dict(id="V1", session="S1", type="writing", kind="writing", accept=".txt,.md,.pdf,.docx", min=2,
+         title=t("Ce ai scris", "What you wrote"),
+         question=t("Lipește sau încarcă 2–5 texte scrise de tine: postări, newslettere, descrierea ofertei, un email către clienți.", "Paste or upload 2–5 texts you wrote: posts, newsletters, your offer page, an email to clients."),
+         help=t("Din ele îți citesc vocea: cuvintele tale, cât de direct ești, ce repeți. Nu le corecta, le vreau așa cum sunt.",
+                "From them I read your voice: your words, how direct you are, what you repeat. Don't polish them, I want them as they are.")),
+    dict(id="V2", session="S1", type="images", kind="love", accept="image/*", min=5, max=10,
+         title=t("Imagini pe care le iubești", "Images you love"),
+         question=t("5–10 imagini pe care le iubești. Orice: o copertă, un afiș, o cameră, un ambalaj, o fotografie.", "5–10 images you love. Anything: a book cover, a poster, a room, packaging, a photograph."),
+         help=t("Nu trebuie să aibă legătură cu video. Le măsor culorile, lumina, cât de aglomerate sunt, și caut ce au în comun.",
+                "They don't need to be about video. I measure their colours, light and how busy they are, and look for what they share.")),
+    dict(id="V3", session="S1", type="images", kind="dislike", accept="image/*", min=2, max=3,
+         title=t("Ce nu suporți", "What you can't stand"),
+         question=t("2–3 imagini sau capturi pe care nu le suporți.", "2–3 images or screenshots you can't stand."),
+         help=t("De aici începe lista ta „niciodată”: ce nu va apărea în clipurile tale.", "Your “never” list starts here: what will not appear in your videos.")),
+    dict(id="V4", session="S1", type="screens", kind="screenshot", accept="image/*", min=1, max=30, links=True,
+         title=t("Grafice care îți plac", "Graphics you like"),
+         question=t("Capturi de ecran cu grafice din clipuri care îți plac: subtitrări, titluri, carduri, ferestre, tranziții.", "Screenshots of graphics from videos you like: captions, titles, cards, windows, transitions."),
+         help=t("E calea principală spre stilul tău: 3–30 de capturi. Dacă vrei, lipește și linkuri la clipurile din care sunt (opțional). Le studiez ca piese de design: elementele propuse sunt inspirate din ele, nu copiate.",
+                "This is the main path to your style: 3–30 screenshots. If you want, also paste links to the videos they come from (optional). I study them as design pieces: what I propose is inspired by them, never copied.")),
+    _v4("A4", "S1", title=t("Logo și brand book (opțional)", "Logo and brand book (optional)"),
+        question=t("Ai un logo sau un brand book?", "Do you have a logo or a brand book?"),
+        help=t("PDF, imagini sau un link. Din el iau culorile; restul vine din ce îmi arăți.", "A PDF, images or a link. I take the colours from it; the rest comes from what you show me.")),
+    _v4("A5", "S1"),
+    _v4("B9", "S1"),
+    dict(id="V5", session="S1", type="facts", title=t("Câteva fapte", "A few facts"),
+         question=t("Câteva răspunsuri scurte despre ce faci și pentru cine.", "A few short answers about what you do and for whom."),
+         help=t("Doar fapte. Nu te întreb ce stil vrei.", "Facts only. I don't ask which style you want."), asks=_facts()),
+    dict(id="V6", session="S1", type="handoff", stage="handoff1", title=t("Gata pentru azi", "Done for today"),
+         question=t("Asistentul tău îți citește acum gustul.", "Your assistant is now reading your taste."),
+         help=t("Spune-i asistentului tău AI (în chat): „Am terminat sesiunea 1.” El citește tot ce ai dat și scrie ce a văzut la tine și trei direcții. Când e gata, pagina trece singură la sesiunea 2 (sau închide și redeschide-o mai târziu).",
+                "Tell your AI assistant (in chat): “I finished session 1.” It reads everything you gave and writes what it saw in you and three directions. When it's ready the page moves on to session 2 by itself (or close it and reopen it later)."),
+         tell=t("Am terminat sesiunea 1 a onboarding-ului. Rulează ./fyem strategy --profile {profile} și scrie ce cere.", "I finished session 1 of the onboarding. Run ./fyem strategy --profile {profile} and write what it asks for.")),
+    # ---------------------------------------------------------------- S2: the mirror, the directions, the eye test
+    dict(id="V7", session="S2", type="mirror", title=t("Oglinda", "The mirror"),
+         question=t("Ce am văzut la tine. E adevărat?", "What I saw in you. Is it true?"),
+         help=t("Fiecare afirmație vine cu dovada ei. Răspunde „adevărat”, „fals” sau „adevărat, dar vreau să schimb asta”. Între timp, cele trei direcții se randează pe clipul tău.",
+                "Each statement comes with its evidence. Answer “true”, “false” or “true, but I want to change it”. Meanwhile the three directions render on your clip.")),
+    dict(id="V8", session="S2", type="directions", title=t("Trei direcții", "Three directions"),
+         question=t("Trei direcții, pe clipul tău. Alege una, sau ia părți din două.", "Three directions, on your own clip. Pick one, or take parts of two."),
+         help=t("Diferă în litere, densitate, mișcare, sunet și culoare. Poți păstra o direcție și lua de la alta, de exemplu, doar sunetul.",
+                "They differ in type, density, motion, sound and colour. You can keep one direction and take, for example, only the sound from another.")),
+    dict(id="V9", session="S2", type="handoff", stage="handoff2", title=t("Pregătesc testul", "Preparing the test"),
+         question=t("Asistentul pregătește perechile din direcția ta.", "Your assistant is preparing the pairs inside your direction."),
+         help=t("Spune-i asistentului: „Am ales direcția.” El scrie 15–20 de perechi și, pentru fiecare, ce crede că vei alege. Nu vezi predicțiile înainte să alegi.",
+                "Tell your assistant: “I picked the direction.” It writes 15–20 pairs and, for each, what it thinks you will pick. You don't see the predictions before you choose."),
+         tell=t("Am ales direcția în onboarding. Rulează ./fyem strategy --profile {profile} și scrie perechile.", "I picked the direction in the onboarding. Run ./fyem strategy --profile {profile} and write the pairs.")),
+    dict(id="V10", session="S2", type="eyetest", title=t("Testul ochiului", "The eye test"),        # each pair has its own question
+         help=t("Alege repede, după instinct: care e mai mult tu? Apasă pe video pentru sunet. Când nu ghicesc, te întreb de ce, într-o frază.",
+                "Pick fast, by instinct: which one is more you? Turn the sound on in the video. When I guess wrong, I ask you why, in one sentence.")),
+    dict(id="V11", session="S2", type="handoff", stage="handoff3", title=t("Constituția ta", "Your constitution"),
+         question=t("Asistentul scrie regulile gustului tău.", "Your assistant is writing the rules of your taste."),
+         help=t("Spune-i asistentului: „Am terminat testul.” El scrie regulile (când, ce, de ce), semnătura ta și lista „niciodată”.",
+                "Tell your assistant: “I finished the test.” It writes the rules (when, what, why), your signature and the “never” list."),
+         tell=t("Am terminat testul ochiului. Rulează ./fyem strategy --profile {profile} și scrie regulile.", "I finished the eye test. Run ./fyem strategy --profile {profile} and write the rules.")),
+    dict(id="V12", session="S2", type="constitution", title=t("Constituția gustului tău", "Your taste constitution"),
+         question=t("Asta e gustul tău, în reguli pe care orice asistent le poate aplica.", "This is your taste, in rules any assistant can apply."),
+         help=t("Apasă „Finalizează”: se scriu stilul, documentul tău și constituția. Le poți descărca și da oricărui asistent AI.",
+                "Press “Finish”: your style, your document and the constitution are written. You can download them and give them to any AI assistant.")),
+    # ---------------------------------------------------------------- S3: the pilot video
+    dict(id="V13", session="S3", type="pilot", title=t("Primul tău video", "Your first video"),
+         question=t("Următorul pas: primul video real.", "Next: your first real video."),
+         help=t("Dă-i asistentului primul tău clip filmat. Îl editează cu gustul tău și scrie lângă el `decisions.md`: fiecare decizie, cu regula din care vine. Apoi îl vezi în pagina de revizuire (`./fyem review <proiect>`): aprobi, sau spui ce nu e tu, și regula se corectează.",
+                "Give your assistant your first filmed clip. It edits it with your taste and writes `decisions.md` next to it: every decision, with the rule it comes from. Then you watch it on the review page (`./fyem review <project>`): approve it, or say what isn't you, and the rule gets corrected.")),
+]
+
+V4_BY_ID = {s["id"]: s for s in V4_STEPS}
+
+
+def steps_v4():
+    """the v4 steps as the page gets them (C13 and the effects are v3-only)"""
+    return copy.deepcopy(V4_STEPS)

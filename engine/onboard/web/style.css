@@ -78,3 +78,39 @@ label.ck { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; c
 .chip .play { margin-left: 6px; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.12); cursor: pointer; }
 
 .sum.conf { border-color: var(--acc); margin-top: 18px; } .sum.conf .dir code { font-size: 12px; color: var(--mute); word-break: break-all; } .sum.conf .warn { color: #e5b65e; }
+
+/* ---- onboarding v4 */
+.intro { font: 400 22px/1.35 "Instrument Serif", Georgia, serif; max-width: 720px; margin: 0 0 14px; }
+.help.warn, p.warn { color: #e5b65e; } .help.ok { color: var(--acc); }
+nav button:disabled { cursor: not-allowed; }
+.file .ex { display: block; color: var(--mute); font-size: 12px; margin-top: 4px; } .file small.err { color: #e58a7e; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+.thumb { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.thumb img, .thumb .ph { width: 100%; aspect-ratio: 1; object-fit: cover; display: grid; place-items: center; color: var(--mute); font-size: 12px; background: var(--card2); }
+.thumb.no { border-color: var(--no); } .thumb .tm { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; font-size: 12px; }
+.thumb .x { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,.55); color: #fff; border: 0; border-radius: 999px; width: 26px; height: 26px; cursor: pointer; }
+details.links { margin-top: 22px; } details.links summary { cursor: pointer; color: var(--mute); }
+.facts label.f { margin-bottom: 20px; } .facts textarea { min-height: 56px; }
+.tell { background: var(--card); border: 1px solid var(--acc); border-radius: 16px; padding: 16px 20px; margin: 0 0 18px; }
+.tell blockquote { margin: 8px 0 12px; font-size: 18px; } .tell small { color: var(--mute); }
+.stmt { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin: 0 0 14px; }
+.stmt.true { border-color: var(--ok); } .stmt.false { border-color: var(--no); } .stmt.change { border-color: var(--maybe); }
+.stmt .st { font-size: 18px; margin: 0 0 8px; } .stmt details summary { color: var(--mute); cursor: pointer; font-size: 13px; }
+.evs { display: grid; gap: 8px; margin: 10px 0; } .ev { display: flex; gap: 10px; align-items: center; } .ev img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; }
+.ev q { font-style: italic; } .ev small { color: var(--mute); } .ev a { color: var(--acc); }
+.tfc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.tfc button { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px; font: inherit; font-size: 14px; cursor: pointer; }
+.tfc button.on.true { background: var(--ok); } .tfc button.on.false { background: var(--no); } .tfc button.on.change { background: var(--maybe); }
+.stmt textarea { margin-top: 10px; } .conflict { border-color: var(--acc); margin-bottom: 14px; } .conflict input { margin-top: 10px; }
+.dirs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; } .card.dir { cursor: default; }
+.card.dir .media video { object-fit: contain; } .axes { list-style: none; padding: 0; margin: 10px 0 0; font-size: 13px; } .axes span { color: var(--mute); display: inline-block; min-width: 82px; }
+table.mix { width: 100%; border-collapse: collapse; font-size: 14px; } table.mix th, table.mix td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.mixv { max-width: 300px; margin-top: 14px; } .sum .lead { color: var(--ink); }
+.ab { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .card.side { cursor: default; } .card.side .big { margin: 0 14px 14px; }
+.card.side .media video { object-fit: contain; } .words { display: flex; flex-wrap: wrap; gap: 8px; }
+.score p.big { font: 400 40px/1.15 "Instrument Serif", Georgia, serif; border: 0; padding: 0; cursor: default; background: none; }
+.cons h2, .cons h3, .cons h4 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; } .cons h3 { font-size: 30px; margin: 0 0 8px; } .cons h4 { font-size: 22px; margin: 18px 0 6px; }
+.cons ul { padding-left: 20px; } .cons li { margin: 0 0 6px; }
+.drop a { color: var(--acc); font-weight: 600; }
+
+.ab .media { aspect-ratio: auto; height: min(44vh, 520px); } .dirs .media { aspect-ratio: auto; height: min(52vh, 560px); }

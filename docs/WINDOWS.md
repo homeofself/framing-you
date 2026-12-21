@@ -7,8 +7,8 @@ the checklist below passes on a real Windows PC, the client guide calls Windows 
 
 | Part | macOS (unchanged) | Windows |
 |---|---|---|
-| Launcher | `./fyem` (zsh) | `fyem.cmd` (re-reads the saved PATH, so tools installed after the assistant's terminal opened are found); double-click `Start Onboarding Process.cmd` |
-| Install | `setup/install.sh` | `setup/install.ps1` (checks the tools, builds `.venv`, HyperFrames, self-checks). Python 3.11, Node LTS, ffmpeg and Git come from one winget line that the **creator** runs (licence terms and the Windows "Yes" are theirs to accept) |
+| Launcher | `./fyem` | `fyem.cmd` in PowerShell or cmd, `./fyem` in Git Bash; double-click `Start Onboarding Process.cmd`. All of them re-read the saved PATH (`engine/winpath.py`), so tools installed after the assistant's terminal opened are found |
+| Install | `setup/install.sh`, then `setup/install.py` | `setup/install.ps1` (checks the tools, makes `.venv`, warns about OneDrive and long paths), then the same `setup/install.py` (packages, HyperFrames, self-checks). Python 3.11, Node LTS, ffmpeg and Git come from one winget line that the **creator** runs (licence terms and the Windows "Yes" are theirs to accept) |
 | Transcription | mlx-whisper, exactly the same call as before | faster-whisper (`engine/asr.py`): CUDA float16 only when an NVIDIA card **and** its cuBLAS 12 / cuDNN 9 libraries are found (the package ships neither, and without them CTranslate2 can stop the program at the first sentence), else the processor in int8; a card that fails mid-way starts again on the processor. Model `large-v3` from Hugging Face, no account. Style keys `transcribe.backend` (auto / mlx / faster-whisper) and `transcribe.faster_model` |
 | Word timing | the CTC aligner (`align_auto.py`, torchaudio MMS_FA) | the same |
 | Cutout | HyperFrames remove-background on CoreML | the same tool with `--device auto` (CUDA or the processor); style key `matte.device`; `npx` is found as `npx.cmd` |
@@ -19,7 +19,8 @@ the checklist below passes on a real Windows PC, the client guide calls Windows 
 
 Checked from the Mac: the whole lock resolves for `win_amd64` / Python 3.11 with Windows builds of every package and no pinned version
 changed; the Mac install is unchanged (pip dry run: nothing to install); no Unix-only calls, no file paths inside ffmpeg filters, no
-file names Windows forbids, format names already written as `9x16`.
+file names Windows forbids, format names already written as `9x16`. The rough cut, its review page, `doctor` and the handmade layer
+were added later: their code was read for Mac-only calls (none found), and the lock file only lost packages since it was resolved.
 
 ## Not supported
 
@@ -36,10 +37,12 @@ Use a mid-range laptop **without** an NVIDIA card first (the common case), then 
    `AGENTS.md`, hand the winget line to the creator instead of running it, and repair errors itself ("When something fails") with
    one plain sentence to the creator, never switching off a security check?
 2. `install.ps1`: every line OK? How long? Disk used (`.venv`, `%USERPROFILE%\.cache\huggingface`, the npm cache)?
-3. `.\fyem.cmd steps` prints the steps.
-4. `.\fyem.cmd onboard`: the page opens; A3 upload of a 30–60 s clip in Romanian with diacritics in what is said; "see it on my clip"
-   renders (this runs transcribe, align, cuts, edl, faces); the B9 reference download works; "open the folder" opens Explorer;
-   "Finalizează" writes `style.yaml`, `brief.yaml` and the document with correct ă, â, î, ș, ț.
+3. `.\fyem.cmd steps` prints the steps, and `./fyem steps` in Git Bash does too. In a terminal opened **before** the winget line,
+   `.\fyem.cmd doctor` still finds ffmpeg, node and git.
+4. `.\fyem.cmd onboard`: the v4 page opens; upload a 30–60 s clip in Romanian with diacritics in what is said, a .docx and a .pdf
+   text, images and screenshots; the three hand-offs through `.\fyem.cmd strategy`; the full previews render with sound and play in
+   the browser; the eye test; "Finalizează" writes `style.yaml`, `brief.yaml` and the document with correct ă, â, î, ș, ț. Then
+   `/v3`: "see it on my clip", the reference download, "open the folder" (Explorer).
 5. A full video: `.\fyem.cmd new` + `run` on a 60 s phone clip (4K or 30 fps, to see the 25 fps copy made) with one photo card
    (so the cutout runs). Time each step from the log;
    compare captions and the cutout with the same clip done on the Mac.
@@ -47,5 +50,7 @@ Use a mid-range laptop **without** an NVIDIA card first (the common case), then 
    on the processor, try `transcribe.faster_model: large-v3-turbo` and compare the words again.
 7. A user name with a diacritic or a space (`C:\Users\Ștefan Pop`).
 8. The same flow with Claude Code, Codex and Gemini CLI on Windows.
+9. The rough cut from raw footage (`new --raw`, `cut --render`, `review`: the page opens, approve) and `.venv\Scripts\python
+   setup\test_roughcut.py`, `test_handmade.py`, `test_windows.py`.
 
 Then set the minimum spec (`docs/PLAN_V4.md`, section 13) and drop "beta" from `client/README.md` and `client/AGENTS.md`.

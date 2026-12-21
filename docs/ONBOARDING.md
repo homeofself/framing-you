@@ -1,115 +1,139 @@
-# Onboarding: procesul (propunere v3, 6 nov. 2026)
+# Onboarding v4: "understands your style better than you"
 
-v3 include răspunsurile lui Cristi la v2:
-1. ordinea e bună;
-2. toate exemplele sunt pe clipurile lui Cristi, iar clientul poate încărca un clip ca să le vadă pe el;
-3. ritmul înseamnă zoom-uri foarte subtile, doar pe ideile-cheie, cu previzualizare, fără tranziții;
-4. fonturile propuse sunt bune pentru început;
-5. clipul clientului e opțional, iar încărcarea lui e oferită de la început;
-6. a fost adăugată o fază nouă despre misiune, public și ritm, din care se potrivesc vizualurile.
+`./fyem onboard` opens the v4 page; the v3 page with the example cards stays at `/v3` on the same server. Everything runs on the
+creator's computer (the server listens on 127.0.0.1 only, no account, nothing is uploaded). Every answer is saved at once, so the page can
+be closed and reopened at any step.
 
-Onboarding-ul se face o singură dată și durează aproximativ 30 de minute. Rezultatul e profilul creatorului: `profiles/<creator>/style.yaml` (stilul) plus `brief.yaml` (cine e, cui vorbește, cum sună), alături de `fonts/`, `sfx/`, `music/`, `backgrounds/` și `brand/`. Motorul folosește ambele fișiere la fiecare video.
+v3 asked people to describe themselves. v4 asks them to **show** (their clip, their writing, images they love and hate, screenshots of
+graphics), reads their taste from that, checks the reading with them, predicts their choices before they make them, and writes the taste as
+rules any AI can apply.
 
-## Cum funcționează (tehnic)
-
-1. **Pornirea.** Clientul îi scrie asistentului „pornește onboarding-ul”. Asistentul rulează `./fyem onboard`, care pornește un server local și deschide pagina în browser.
-2. **Salvarea.** Fiecare click se salvează imediat în `profiles/<creator>/onboarding.json`. Clientul se poate opri și relua oricând.
-3. **Exemplele.** Toate exemplele sunt gata randate pe clipurile lui Cristi și vin cu repo-ul, deci pagina e rapidă.
-   - Dacă clientul a încărcat un clip, fiecare card are butonul **„vezi pe clipul meu”**. Motorul randează 3–5 secunde din clipul lui cu varianta aleasă, iar rezultatul apare în card după câteva secunde.
-4. **Finalizarea.** La „Finalizează”, serverul scrie `style.yaml` și `brief.yaml`, iar comanda afișează rezumatul. Asistentul îl vede în chat și continuă.
-5. **Asistenți fără acces la comenzi.** Ultima pagină are și butonul „Copiază răspunsurile”.
-6. **Refacerea unui pas.** `./fyem onboard --step <pas>` redeschide doar pasul respectiv.
-
-**Sistem:** doar macOS cu Apple Silicon.
-
-**Limba paginii:** română sau engleză.
-
-**Regulă pentru toate exemplele:** fața și capul nu sunt acoperite niciodată. Sub bărbie, elementele pot sta în față.
-
----
-
-## Faza A: pregătirea (≈ 5 min)
-
-| Pas | Ce vede clientul | Ce alege sau încarcă | Se salvează în |
-|---|---|---|---|
-| A1. Bun venit | Ce face motorul și cât durează onboarding-ul | Limba (RO / EN) | `onboarding.json` |
-| A2. Formatul | Un telefon vertical și un ecran lat | **9:16 · 16:9 · ambele** | `content_formats` |
-| A3. Clipul tău (opțional) | O zonă de încărcare, cu mesajul: *„Încarcă 20–60 s în care vorbești la cameră și vei vedea fiecare efect pe tine. Dacă sari peste, vezi exemplele pe clipurile mele. Îl poți încărca și mai târziu, din orice pas.”* | Un clip pentru fiecare format ales, sau „mai târziu” | `profiles/<c>/test/` |
-| A4. Brand book (opțional) | Încărcare: PDF, imagini sau link | Brand book-ul, sau „nu am” | `brand/` → pre-completează A5, C1, C2, C4 |
-| A5. Brandul | Formular scurt, pre-completat | Nume, handle, limba clipurilor, site, logo. Din logo se propun 2–3 culori. | `name`, `handle`, `language`, `ui.browser_url`, culori |
-
-## Faza B: tu, mesajul și publicul (≈ 7 min) *(nouă)*
-
-Faza B nu are exemple video: are întrebări scurte, cu opțiuni de bifat și un câmp liber unde e nevoie. Din răspunsuri, motorul face **potrivirea** (explicată la sfârșitul fazei), iar în faza C fiecare pas are deja marcată varianta „recomandat pentru tine”, cu motivul într-o frază.
-
-| Pas | Întrebarea | Cum răspunde clientul | Se salvează în `brief.yaml` |
-|---|---|---|---|
-| B1. Ce faci | „Ce faci, într-o frază? Ce vinzi sau oferi?” | Text liber + domeniul, dintr-o listă (coaching, servicii, produs fizic, software, educație, creativ, sănătate, imobiliare, altul) | `business`, `domain` |
-| B2. Misiunea | „De ce faci asta? Ce schimbare vrei să aduci oamenilor?” | Text liber, 1–2 fraze | `mission` |
-| B3. Publicul (persona) | „Cine e omul căruia îi vorbești?” | Cine e (rol, etapă, vârstă aproximativă), ce problemă are, ce își dorește, ce obiecție are înainte să cumpere | `persona.*` |
-| B4. Unde publici | Platformele | Instagram · TikTok · YouTube Shorts · YouTube · LinkedIn · Facebook | `platforms` |
-| B5. Ce fel de conținut | Tipurile de clipuri (poate bifa mai multe) | educativ / tutoriale · povești personale · opinie / poziționare · din culise · studii de caz / rezultate · știri din domeniu · vânzare / ofertă | `content_types` |
-| B6. Cum vrei să fii perceput | 5 glisoare, fiecare între doi poli | calm ↔ energic · serios ↔ jucăuș · minimalist ↔ bogat vizual · premium ↔ accesibil · expert ↔ prietenos | `tone.*` (−2…+2) |
-| B7. Ritmul | Cât de lungi sunt clipurile, cât de repede vorbești, cât de des apare ceva pe ecran | sub 30 s · 30–60 s · 1–3 min · long form (16:9); vorbesc calm / normal / repede (dacă există clipul de la A3, se măsoară singur); vizualuri doar pe ideile-cheie · la fiecare idee · aproape continuu | `rhythm.*` |
-| B8. Acțiunea de la final | „Ce vrei să facă omul după ce vede clipul?” | să te urmărească · să-ți scrie în DM · să se înscrie pe email · să intre pe site · să cumpere · niciuna | `cta` |
-| B9. Clipurile tale care au mers cel mai bine (opțional) | „Lipește până la 5 linkuri spre clipurile tale care au mers cel mai bine” | Link-uri sau fișiere. Se descarcă local, se transcriu (whisper) și scripturile intră în document: hook, script, vizualizări, cuvinte/minut. Din ele asistentul face ghidul de scriptare (`docs/STRATEGY.md` §7). | `best_videos`, `viral/` |
-
-**Potrivirea (ce face motorul cu răspunsurile).**
-- **Recomandarea din fiecare pas din faza C.** Motorul combină tonul, ritmul, persona și tipul de conținut. Câteva exemple de reguli:
-
-  | Răspunsuri | Recomandare |
-  |---|---|
-  | calm + premium + expert | serif, accent în italic, puține grafice, intrare fade + blur, zoom doar push-in lent, pop-uri rare, muzică liniștită |
-  | energic + jucăuș + accesibil | sans bold cuvânt cu cuvânt, highlight pe cuvintele-cheie, doodle-uri, intrare pop, zoom punch-in pe ideile-cheie |
-  | persona ocupată (antreprenori, manageri) + clipuri sub 30 s | 1–2 cuvinte pe ecran, o idee per vizual, fără efecte lungi |
-  | educativ / tutoriale | liste cu bife, schițe cu cutii, mockup-uri de interfață |
-  | povești personale | poze, titluri simple, puține grafice |
-  | studii de caz | grafice, cifre, mesaje de la clienți |
-
-  Brand book-ul are prioritate la culori și fonturi **doar când nu există clipuri de referință**. Dacă antreprenorul dă link-uri la clipuri care îi plac (C0 = referințe), **ele conduc**: felul în care arată vizualurile și motion graphics-ul, fonturile, subtitrările și ritmul se iau din ele (inspirat, nu copiat); din brand book se împrumută **doar culorile**.
-- **La fiecare video nou.** Asistentul citește `brief.yaml`. Alege cuvintele-cheie de subliniat, ideile care primesc vizual și zoom, efectele potrivite publicului și cardul de la final (acțiunea de la B8).
-- **Ecranul de rezumat de la sfârșitul fazei B.** Arată ce a înțeles motorul, într-o frază de felul: *„Vorbești calm, ca expert, cu antreprenori ocupați, pe Instagram, în clipuri de 30–60 s → stil curat, serif, vizualuri doar pe ideile-cheie.”* Clientul poate corecta înainte de faza C.
-
-## Faza C: stilul (≈ 15 min, sau 3 min pe drumul cu referințe)
-
-**C0. Cum îți alegem stilul?** (bifurcația)
-- **Din clipurile care îmi plac (implicit):** lipești 5–20 de linkuri (Instagram, YouTube, TikTok) sau fișiere; se descarcă local și se măsoară. Sari peste C1–C15. După „Finalizează”, asistentul studiază clipurile ca piese de design și face o propunere completă de stil plus 3–5 elemente originale, inspirate (nu copiate), randate pe clipul tău. Le vezi la **C17. Propunerea asistentului**: „îmi place” sau „altceva” cu o notă; asistentul reface ce ai respins.
-- **Aleg eu din exemple:** pașii C1–C15 de mai jos.
-
-## Faza C, drumul cu exemple
-
-Fiecare pas are 3–6 carduri cu video în buclă, pe clipurile lui Cristi, plus butoanele „vezi pe clipul meu” (când există clip) și „vezi mai multe”. Cardul marcat **„recomandat pentru tine”** vine din potrivirea de la faza B; dacă există brand book, vine din brand book. Pașii marcați „×format” se întreabă separat pentru 9:16 și pentru 16:9.
-
-| Pas | Opțiunile principale | Cheie |
+| Session | What the creator does | What the AI does |
 |---|---|---|
-| C1. Familia de font | Aceeași frază în: **serif**, **sans-serif**, display, scris de mână | `fonts.caption_*` |
-| C2. Fontul exact | Instrument Serif, Fraunces, Plus Jakarta Sans, Inter, Manrope, Caveat, Geist Mono, sau „încarcă fontul tău” | `fonts.caption_regular` |
-| C3. Subtitrări ×format | 9:16: **serif 1–2 cuvinte sub bărbie**, **serif + highlight**, **sans-serif cuvânt cu cuvânt**, **o linie mai lungă**. 16:9: **3–4 cuvinte jos**, frază întreagă. Apoi mărimea și culorile. | `captions.*` |
-| C4. Accentul | italic · bold · culoare · highlight (casetă) · marker: subliniere, evidențiere, cerc, chenar, linie ondulată. Imagini statice, nu video. | `captions.accent_style` |
-| C5. Pozele și b-roll-ul ×format | da / poate / nu, toate pe „da” la început (un video le folosește pe toate): poză cu pop deasupra capului · poză lângă cap · b-roll în card · clip rotund · b-roll pe tot ecranul | `preferences.photos` |
-| C6. Intrarea elementelor | pop direct · slide + blur · fade + blur · zoom + blur | `photos.enter` |
-| C7. Fundaluri și layout | cadrul coborât + fundal negru / alb animat / video-ul tău · fundal pe treimea de sus · green screen · b-roll pe tot ecranul | `backgrounds.*` |
-| C8. Grafice tip interfață | notificare din sticlă, căutare cu sugestii, widget cu cifră, alertă cu două butoane, card Android, rezultat Google (kitul `engine/ui`, inspirat din Apple, Android, Google), bară de search; „vezi mai multe”: iconițe macOS | da / poate / nu |
-| C9. Doodle-uri și adnotări | cele 8 variante votate; statice sau „boil”, grosimea liniei, culoarea | `doodles.*` |
-| C10. Mockup-uri și social | browser, mesaj de la client, telefon: comentariu → DM, conversație, notificări, comentarii YouTube, postare X; „vezi mai multe”: buton de follow | da / poate / nu |
-| C11. Titluri | titlu + subtitlu deasupra capului (fade + blur) | `titles.*` |
-| C12. Grafice și hărți | hartă cu traseu, grafic pe fundal negru | da / poate / nu |
-| C13. Efecte custom | Couch wall, UI world, Checklist | da / poate / nu |
-| C14. Decupajul | card în spatele capului vs. lângă cap | `photos.placement` |
-| C15. Zoom pe ideile-cheie | Toate subtile, fiecare cu previzualizare: **fără zoom** · **push-in lent (2–4 %)** pe toată fraza · **punch-in scurt (6–10 %)** pe tăietura ideii · **push-in + revenire** (6 %). Se aplică doar pe tăieturile care pun accent pe o idee, alese de asistent din text. **Fără tranziții.** | `rhythm.key_zoom` |
-| C16. Sunetul | pop-ul (3 variante sau al lui), cât de des (rar / mediu), muzica (folderul lui sau 3 stări), volumul sub voce | `sound.*`, `music.*` |
+| 1 | gives evidence (no style questions) | hand-off 1: hypotheses + three directions |
+| 2 | the mirror, the directions, the eye test | hand-off 2: the pairs; hand-off 3: the rules |
+| 3 | the pilot video, then the review page | edits it, writes `decisions.md`, learns from corrections |
 
-## Faza D: confirmarea (≈ 4 min)
+The AI never needs a new command: `./fyem strategy --profile <p>` prints the bundle for the hand-off that is due (it says which), and
+`./fyem strategy --check --profile <p>` validates every file it wrote. At each hand-off the page shows the sentence to say to the assistant
+and moves on by itself when the files are valid.
 
-| Pas | Ce vede clientul | Cheie |
+## Session 1: the evidence
+
+| Step | What is asked | Saved in |
 |---|---|---|
-| D1. Livrarea | MP4 cu și fără subtitrări, XML (Premiere, DaVinci, Final Cut), SRT. Fișierele se pun lângă clipul original. | `output.*` |
-| D2. Testul final | 15 s randate cu tot stilul ales: pe clipul lui dacă l-a încărcat, altfel pe clipul lui Cristi. Pune clientului oferta de a încărca un clip aici, dacă n-a făcut-o. Butoane: „perfect” sau „schimbă pasul X”. | — |
-| D3. Gata | Rezumatul și **documentul**: tot ce a completat antreprenorul (răspunsurile în cuvinte, cum vorbește, scripturile clipurilor virale, referințele, stilul), cu instrucțiunile pentru asistentul AI deasupra. Butoane: „Descarcă documentul (.md)” și „cu imaginile (.zip)”, ca să-l încarce asistentului lui pentru identitatea video și ghidul de scriptare (hook-uri, cuvintele lui). Apoi asistentul face strategia (`docs/STRATEGY.md`). | `style.yaml`, `brief.yaml`, `identitatea-mea-video.md` |
+| A1–A2 | language, format (9:16, 16:9, both) | `onboarding.json` |
+| A3 | a 20–60 s clip per format (**required**: every preview runs on it) | `test/` |
+| V1 | 2–5 texts they wrote: pasted, or .txt .md .pdf .docx | `taste/evidence/writing/` |
+| V2 | 5–10 images of anything they love | `taste/evidence/love/` |
+| V3 | 2–3 images or screenshots they can't stand (the never list starts here) | `taste/evidence/dislike/` |
+| V4 | 3–30 screenshots of graphics they like (**the main reference path**); video links optional | `taste/evidence/screenshots/`, `refs/` |
+| A4 | logo and brand book (optional; colours come from here) | `brand/` |
+| A5 | name, handle, language, website, text and accent colour | `onboarding.json` |
+| B9 | their own best videos (optional) | `viral/` |
+| V5 | short business facts (business, domain, mission, audience, problem, objection, platforms, content types, length, final action), saved under their v3 ids B1–B8 | `onboarding.json` |
+| V6 | hand-off 1 | |
 
-## Ce trebuie construit în motor pentru v3
+While the creator goes on, the clip is prepared in the background (transcript, faces) and a 10–15 s window that starts and ends on a pause
+is picked and cut out as its own project, with its cutout computed once (about 10 minutes on an M-series Mac for a 3-minute 4K clip).
 
-- `fyem onboard`: serverul local, pagina, salvarea, „vezi pe clipul meu”, scrierea fișierelor.
-- `brief.yaml`, plus regulile de potrivire (`engine/matching.py`, un tabel editabil).
-- Zoom-ul pe ideile-cheie: `rhythm.key_zoom`, aplicat doar pe tăieturile marcate ca idee-cheie. Pentru profilul Framing Reality rămâne oprit, ca stilul lui Cristi să rămână neschimbat.
-- Exemplele lipsă, pe clipurile lui Cristi: variantele de zoom (C15), cele de font (C1–C2) și cele de accent (C4).
+`taste/evidence/index.json` gives every item a stable id (`C01` clip, `W01` writing, `L01` loved, `D01` disliked, `S01` screenshot, `B01`
+brand file, `V01` own video, `R01` reference video). A removed file's id is never reused. Images get a palette and plain measures
+(brightness, saturation, contrast, warmth, busy), and two contact sheets (`screenshots_sheet.jpg`, `images_sheet.jpg`) the AI reads.
+
+## Hand-off 1
+
+The bundle holds the v3 document (every answer with its question, the transcript, the pace), then the evidence with ids, the pauses, the
+words of the preview window, the fonts and music in the profile, the schemas below and a **draft** of three directions compiled from the
+recipes in [`engine/matching_rules.yaml`](../engine/matching_rules.yaml) (`axes:`, `recipes:`).
+
+- `taste/hypotheses.yaml`: 10–15 statements about the creator, specific and checkable, each with evidence (a quote and its source, a
+  clip timestamp, an image id, a fact). `contradicts: [H07]` flags two statements the page asks the creator to settle.
+- `taste/directions.yaml`: exactly 3 directions that differ on at least 3 of the 5 axes (type, density, motion, sound, colour), in the
+  labels **and** in the style. Each has `built_from` (one line), `style` keyed by axis (real keys of `engine/defaults.yaml`;
+  `preferences:` is free) and one `graphic` (`none | banner | title | bigstat | flow | icon_list | search | layout`).
+
+## Session 2
+
+**The mirror (V7).** One card per statement with its evidence (the image, the quote, the second in the clip). The creator answers *true*,
+*false* or *true, but I want to change it* (with a note), then settles the contradictions. Answers are written into `hypotheses.yaml`.
+
+**The directions (V8).** The three directions render on the creator's own window in the background while they answer the mirror: captions,
+the graphic, cutout, pops, their own music. They pick one, or take parts of two (by axis) and preview the mix. The choice is written to
+`directions.yaml`.
+
+**Hand-off 2** writes `taste/pairs.yaml`: 15–20 pairs inside the chosen direction, mostly testing judgment (this accent or that one, a
+graphic here or nothing, pop or silence, tap the word that matters). Each has `predict` (and may have `because`).
+
+**The eye test (V10).** The page never receives a prediction before the pick. It asks *why?* only when the pick differs from the
+prediction. After 3 correct predictions in a row on one axis it stops asking about that axis (those pairs are recorded as skipped). It ends
+with "I predicted N of your M choices". Everything goes to `taste/choices.yaml`: pick, prediction, hit, seconds, reason, score.
+
+**Hand-off 3** writes `taste/rules.yaml`: 2–3 `signature` moves, the `never` list and `rules` (`when` / `do` / `because`, `status:
+confirmed | inferred | testing`, `evidence: [eye_test:P07, mirror:H03, image:L02, quote:W01, ...]`). A rule is `confirmed` only when the
+creator's own confirmation is in its evidence. Optional `style:` holds plain values.
+
+**The constitution (V12).** The page shows it and "Finish" writes the style.
+
+## What gets written
+
+`style.yaml`, in this order (later wins): the cards' defaults, the chosen direction (or the mix), the style of the sides picked in the eye
+test, the `style:` of `confirmed` and `inferred` rules. A `testing` rule never changes the style. `brief.yaml` gets `taste:` (direction,
+mirror counts, score, signature, never, rule statuses) and `style_priority: taste_first`. `identitatea-mea-video.md` /
+`my-video-identity.md` gets the constitution right after the AI brief, then the writing, the images, and the mirror; the .zip also holds
+the taste files and the contact sheets.
+
+A profile without a `taste/` folder is a v3 profile: none of the above runs, and `compile.py` writes what it wrote before.
+
+## Session 3: the pilot video
+
+The AI edits the creator's first real video with the taste and writes `<project>/decisions.md` (every choice with the rule it comes from),
+then the creator reviews it with `./fyem review <project>`. That page saves each reaction to `taste/log.yaml` as a candidate, and
+`./fyem strategy` shows the candidates to the AI: one repeated 3 times, or accepted by the creator, becomes a `confirmed` rule in
+`rules.yaml` (evidence `review:<project>@<seconds>`); a `testing` rule becomes `confirmed` or is dropped. Pressing Finalize again writes
+the new rules into `style.yaml` and the document.
+
+## Changes to the v3 cards (21 Dec 2026)
+
+- **C7** lists only layouts the engine draws; each card has an `engine:` note (the "green screen" card is now *Background behind you
+  (cutout)*).
+- **C12** (maps and charts) is removed.
+- **C13** lists the textured effects of `engine/effects/effects.yaml` (`id`, `label: {ro, en}`, `preview:` a path relative to
+  `engine/effects/`); it is hidden while that file is missing. The chosen ones go to `preferences.effects`.
+- **C16** music is *none* or *my own folder* (`<profile>/music/`); there is no built-in music. Old answers (`calm`, `warm`, `drive`)
+  become *own* when the folder has tracks, else *none*, with a warning.
+- **C0** and the reference path take screenshots.
+
+## How it is built
+
+| File | Holds |
+|---|---|
+| `engine/onboard/taste.py` | the evidence index, the schemas and their checks, the mirror, the directions, the eye test, what goes into style and brief, the hand-off bundle |
+| `engine/onboard/previews.py` | the clip preparation, the light v3 previews, the full v4 previews |
+| `engine/onboard/steps.py` | `STEPS` (v3) and `V4_STEPS` / `SESSIONS` (v4) |
+| `engine/onboard/server.py`, `web/` | the page and its API (`/api/taste/*`, `/api/full`) |
+| `engine/matching_rules.yaml` | `rules:` (v3 recommendations), `axes:` and `recipes:` (the direction starting points) |
+
+**Full previews.** The window is its own project in `test/.prep/<clip>/full/`; the mattes are computed once. Each variant writes an
+`edit.py` with its one graphic, runs `cli.py run --from graphics` (or `--from captions` when only captions or sound changed) with the
+style in `FYEM_STYLE`, composes, and saves a 540×960 MP4 with sound in `test/.previews/<hash>.mp4`. Nothing renders twice. One worker
+renders one job at a time.
+
+## Test
+
+```bash
+.venv/bin/python setup/test_onboard.py
+```
+
+It walks v4 end to end on a copy of `profiles/me-test1` (without it, on a generated clip); previews are only queued. To render one
+direction's full preview for real on a profile whose clip was prepared by the page:
+
+```bash
+.venv/bin/python engine/onboard/previews.py profiles/me-test1 D1
+```
+
+## Not built
+
+- Pairs about two takes of one line or keeping / cutting a pause: they need the raw-footage cut (PLAN_V4 §9).
+- Windows: the code uses the portable paths, but the v4 page has not run on a Windows computer.
+- 16:9 full previews: the window and graphics work the same way; only 9:16 has been rendered.

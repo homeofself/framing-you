@@ -1,4 +1,7 @@
-#!/bin/zsh
+#!/bin/sh
 # Framing You Editing Machine launcher: ./fyem steps | ./fyem new <project> --source <video> | ./fyem run <project>
+# macOS; also Git Bash on Windows (the shell Claude Code uses there). In cmd or PowerShell use fyem.cmd.
 D="$(cd "$(dirname "$0")" && pwd)"
-exec "$D/.venv/bin/python" "$D/engine/cli.py" "$@"
+PY="$D/.venv/bin/python"
+[ -x "$PY" ] || { PY="$D/.venv/Scripts/python.exe"; export PYTHONUTF8=1; }      # Windows
+exec "$PY" "$D/engine/cli.py" "$@"

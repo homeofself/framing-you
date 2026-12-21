@@ -11,6 +11,22 @@ transcribe:
     Ş: Ș
     Ţ: Ț
   verbatim_prompt: Ăăă, îîî, deci, bine, gata, ok, stai, stai că o iau de la capăt, nu, stai. Ăăă... deci, îîî, bine.
+# rough cut (engine/roughcut.py): a word that is only a filler sound (regular expressions on the word's letters, lower case);
+# talk between takes: a phrase made only of these words, holding one of them whole, is cut;
+# abandon: a phrase that ENDS with one of these, with more speech after it, was dropped by the speaker
+fillers: ["ă+", "î+", "â+", "ă+m+", "î+m+", "e{2,}", "m{2,}", "h+m+"]
+restarts:
+  - stai
+  - stai că o iau de la capăt
+  - o iau de la capăt
+  - iau de la capăt
+  - de la capăt
+  - încă o dată
+  - mai fac o dată
+  - scuze
+  - pardon
+  - gata
+abandon: [stai, stai puțin, o iau de la capăt, iau de la capăt, de la capăt, încă o dată, mai fac o dată]
 ui:
   comments: Comentarii
   you: tu

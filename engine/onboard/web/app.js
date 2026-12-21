@@ -1,4 +1,6 @@
 // The onboarding page: draws the steps from /api/steps, saves each answer to /api/answer at once.
+// `/` is onboarding v4 (three sessions, the taste: engine/onboard/taste.py), `/v3` the v3 page with the example cards. Same script.
+const MODE = location.pathname.startsWith("/v3") ? 3 : 4;
 const UI = {
   ro: { back: "Înapoi", next: "Continuă", finish: "Finalizează", saved: "salvat ✓", saving: "se salvează…", skip: "Sari peste", more: "vezi mai multe", less: "mai puține",
         da: "da", poate: "poate", nu: "niciodată", rec: "recomandat pentru tine", soon: "exemplu în pregătire", drop: "Trage fișierele aici sau",
@@ -37,7 +39,8 @@ const UI = {
 };
 const VOTE = ["da", "poate", "nu"];
 const clipRo = n => n === 1 ? "un clip" : (n % 100 >= 20 || n % 100 === 0 ? `${n} de clipuri` : `${n} clipuri`);   // 1 clip, 2–19 clipuri, 20+ de clipuri
-let PVS = { steps: [], clips: [] }, PV = {}, REC = { rec: {}, brand: [], sentence: {} }, DATA, S = { answers: {}, current: "A1", files: {} }, idx = 0, lang = "ro", timer;
+let PVS = { steps: [], clips: [] }, PV = {}, REC = { rec: {}, brand: [], sentence: {} }, DATA, S = { answers: {}, current: "A1", files: {} }, idx = 0, lang = "ro";
+const timers = {};
 const $ = (q, el = document) => el.querySelector(q);
 const L = o => (o && (o[lang] || o.ro)) || "";
 const tr = k => UI[lang][k];
@@ -70,9 +73,9 @@ async function api(path, body, method = "POST") {
   const r = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   return r.json();
 }
-function save(id, value) {
+function save(id, value) {        // one timer per answer: a step that saves several answers (v4 facts) loses none
   S.answers[id] = value; $("#saved").textContent = tr("saving");
-  clearTimeout(timer); timer = setTimeout(async () => { await api("/api/answer", { id, value, current: DATA.steps[idx].id }); $("#saved").textContent = tr("saved"); }, 250);
+  clearTimeout(timers[id]); timers[id] = setTimeout(async () => { await api("/api/answer", { id, value: S.answers[id], current: steps()[idx].id, v: MODE }); $("#saved").textContent = tr("saved"); }, 250);
 }
 const formats = () => ({ "9:16": ["9:16"], "16:9": ["16:9"], both: ["9:16", "16:9"] }[ans("A2") || "9:16"]);
 const steps = () => DATA.steps.filter(s => !s.only_path || s.only_path === stylePath());      // the reference path skips the example steps
@@ -84,11 +87,13 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 // ---------------------------------------------------------------- the rail and the progress
+const groups = () => DATA.phases || DATA.sessions;            // v3: phases A-D; v4: sessions S1-S3
+const groupOf = s => s.phase || s.session;
 function rail() {
   const r = $("#rail"); r.innerHTML = ""; r.append(h("h1", {}, tr("title")));
-  for (const ph of DATA.phases) {
+  for (const ph of groups()) {
     const box = h("div", { class: "ph" }, h("h2", {}, `${ph.id} · ${L(ph.title)}`));
-    steps().forEach((s, i) => { if (s.phase === ph.id) box.append(h("a", { class: (i === idx ? "on " : "") + (answered(s) ? "done" : ""), onclick: () => go(i) }, `${s.id}  ${L(s.title)}`)); });
+    steps().forEach((s, i) => { if (groupOf(s) === ph.id) box.append(h("a", { class: (i === idx ? "on " : "") + (answered(s) ? "done" : ""), onclick: () => go(i) }, MODE === 4 ? L(s.title) : `${s.id}  ${L(s.title)}`)); });
     r.append(box);
   }
 }
@@ -96,15 +101,20 @@ const answered = s => ans(s.id) !== undefined && ans(s.id) !== null && ans(s.id)
 
 // ---------------------------------------------------------------- step renderers
 function render() {
-  const s = steps()[idx]; const root = $("#step"); root.innerHTML = "";
-  const ph = DATA.phases.find(p => p.id === s.phase);
+  const s = steps()[idx]; const root = $("#step"); root.innerHTML = ""; stopPolls();
+  const ph = groups().find(p => p.id === groupOf(s));
   root.append(h("p", { class: "kicker" }, `${ph.id} · ${L(ph.title)}`), h("h2", { class: "t" }, L(s.title)));
+  if (MODE === 4 && ph.intro && steps().findIndex(x => groupOf(x) === ph.id) === idx) root.append(h("p", { class: "intro" }, L(ph.intro)));
   if (s.help) root.append(h("p", { class: "help" }, L(s.help)));
   if (s.question) root.append(h("div", { class: "q" }, L(s.question)));
+  setNext(true);
   ({ language: rChoice, choice: rChoice, multi: rMulti, text: rText, textarea: rText, fields: rFields, sliders: rSliders, groups: rGroups,
-     upload: rUpload, cards: rCards, viral: rViral, stylepath: rStylePath, proposal: rProposal, summary: rSummary, info: () => {}, final: rFinal }[s.type] || (() => {}))(s, root);
+     upload: rUpload, cards: rCards, viral: rViral, stylepath: rStylePath, proposal: rProposal, summary: rSummary, info: () => {}, final: rFinal,
+     writing: rWriting, images: rImages, screens: rImages, facts: rFacts, handoff: rHandoff, mirror: rMirror, directions: rDirections,
+     eyetest: rEyeTest, constitution: rConstitution, pilot: rPilot }[s.type] || (() => {}))(s, root);
   $("#back").style.visibility = idx ? "visible" : "hidden";
-  $("#next").textContent = idx === steps().length - 1 ? "" : tr("next"); $("#next").style.display = idx === steps().length - 1 ? "none" : "";
+  const last = idx === steps().length - 1 || s.type === "constitution";
+  $("#next").textContent = last ? "" : tr("next"); $("#next").style.display = last ? "none" : "";
   $("#back").textContent = tr("back"); $("#barfill").style.width = `${(idx / (steps().length - 1)) * 100}%`;
   rail(); window.scrollTo(0, 0);
 }
@@ -257,7 +267,7 @@ async function rProposal(s, root) {
   root.append(grid);
 }
 function cardMedia(s, o, fmt) {
-  const path = `/ex/${s.id}/${fmt && fmt !== "all" ? fmt.replace(":", "x") + "_" : ""}${o.id}.mp4`;
+  const path = o.fx ? "/fx/" + o.fx : `/ex/${s.id}/${fmt && fmt !== "all" ? fmt.replace(":", "x") + "_" : ""}${o.id}.mp4`;     // C13: the effect's own preview
   if (s.id === "C1" || s.id === "C2") {   // the font steps show the phrase in the font itself
     const fam = { serif: "'Instrument Serif', Georgia, serif", sans: "'Plus Jakarta Sans', system-ui, sans-serif", mono: "'Geist Mono', ui-monospace, monospace", hand: "'Caveat', cursive",
                   instrument_serif: "'Instrument Serif', serif", plus_jakarta: "'Plus Jakarta Sans', sans-serif", fraunces: "'Fraunces', serif", inter: "'Inter', sans-serif", manrope: "'Manrope', sans-serif", caveat: "'Caveat', cursive", geist_mono: "'Geist Mono', monospace", own: "inherit" }[o.id];
@@ -332,10 +342,278 @@ function rFinal(s, root) {
     h("div", { class: "sum", style: "margin-top:26px" }, h("h3", {}, tr("docH")), h("p", {}, tr("docP")),
       h("div", { style: "display:flex;gap:12px;flex-wrap:wrap;margin-top:12px" }, h("a", { class: "big", href: "/api/document", download: "" }, tr("docMd")), h("a", { class: "big", href: "/api/document.zip", download: "" }, tr("docZip")))));
 }
-async function go(i) { idx = Math.max(0, Math.min(steps().length - 1, i)); S.current = steps()[idx].id; api("/api/current", { id: S.current }); if (steps()[idx].phase === "C" || steps()[idx].type === "summary") await refreshRec(); render(); }
+// ================================================================ onboarding v4: the taste (engine/onboard/taste.py)
+const U4 = {
+  ro: { paste: "Lipește un text scris de tine", ptitle: "Titlu (opțional): ex. newsletter martie", add: "Adaugă textul", words: "cuvinte", have: (n, a, b) => `Ai ${n}. ${b ? `Pune între ${a} și ${b}.` : `Pune cel puțin ${a}.`}`,
+        enough: n => `${n} ✓`, links: "Ai și linkuri la clipurile din care sunt? (opțional)", tell: "Spune-i asistentului:", copyTell: "Copiază", copied: "Copiat ✓",
+        waiting: "Aștept asistentul…", ready: "Gata ✓ Poți continua.", stage: "Unde suntem:", missing: "Lipsește încă:", kinds: { clip: "clipul", writing: "texte", love: "imagini iubite", dislike: "imagini nesuferite", screenshot: "capturi" },
+        prepClip: "Clipul tău se pregătește pentru previzualizări (transcriere, decupaj). Durează câteva minute; poți continua.",
+        t: "adevărat", f: "fals", c: "adevărat, dar vreau să schimb", why: "Ce ai vrea să schimbi?", ev: "Dovada", conflict: "Astea două se bat cap în cap. Care ești mai mult tu?", both: "amândouă", note: "De ce? (opțional)",
+        answered: (a, b) => `${a} din ${b}`, rendering: "se randează pe clipul tău…", queued: "în așteptare…", err: "nu s-a putut randa", noClip: "Încarcă un clip (pasul „Clipul tău”) ca să vezi direcțiile pe tine.",
+        pick: "Aleg asta", mix: "Sau ia părți din două:", axis: { type: "Litere", density: "Densitate", motion: "Mișcare", sound: "Sunet", colour: "Culoare" }, seeMix: "Vezi amestecul", confirm: "Confirm direcția",
+        chosen: "Direcția aleasă ✓", builtFrom: "Construită din:", more: "Care e mai mult tu?", tap: "Atinge cuvântul care contează", whyQ: "N-am ghicit. De ce ai ales asta? (o frază)", send: "Trimite", skipWhy: "Sari",
+        hit: "Am ghicit ✓", miss: "N-am ghicit", pairOf: (i, n) => `Perechea ${i} din ${n}`, settled: "Am înțeles deja:", doneEye: "Gata testul.",
+        consWait: "Constituția apare aici după ce asistentul scrie regulile.", finish: "Finalizează", finishing: "Se scrie…", dl: "Descarcă documentul (.md)", written: "Scris în:",
+        pilotDone: "Onboarding-ul e gata. Poți închide pagina." },
+  en: { paste: "Paste a text you wrote", ptitle: "Title (optional): e.g. March newsletter", add: "Add the text", words: "words", have: (n, a, b) => `You have ${n}. ${b ? `Add ${a} to ${b}.` : `Add at least ${a}.`}`,
+        enough: n => `${n} ✓`, links: "Do you also have links to the videos they come from? (optional)", tell: "Tell your assistant:", copyTell: "Copy", copied: "Copied ✓",
+        waiting: "Waiting for the assistant…", ready: "Done ✓ You can continue.", stage: "Where we are:", missing: "Still missing:", kinds: { clip: "your clip", writing: "texts", love: "loved images", dislike: "disliked images", screenshot: "screenshots" },
+        prepClip: "Your clip is being prepared for the previews (transcript, cutout). It takes a few minutes; you can go on.",
+        t: "true", f: "false", c: "true, but I want to change it", why: "What would you change?", ev: "Evidence", conflict: "These two contradict each other. Which is more you?", both: "both", note: "Why? (optional)",
+        answered: (a, b) => `${a} of ${b}`, rendering: "rendering on your clip…", queued: "waiting…", err: "could not render", noClip: "Upload a clip (the “Your clip” step) to see the directions on yourself.",
+        pick: "I pick this", mix: "Or take parts of two:", axis: { type: "Type", density: "Density", motion: "Motion", sound: "Sound", colour: "Colour" }, seeMix: "See the mix", confirm: "Confirm the direction",
+        chosen: "Direction chosen ✓", builtFrom: "Built from:", more: "Which one is more you?", tap: "Tap the word that matters", whyQ: "I guessed wrong. Why did you pick this? (one sentence)", send: "Send", skipWhy: "Skip",
+        hit: "I guessed it ✓", miss: "I guessed wrong", pairOf: (i, n) => `Pair ${i} of ${n}`, settled: "Already understood:", doneEye: "The test is done.",
+        consWait: "The constitution appears here once your assistant writes the rules.", finish: "Finish", finishing: "Writing…", dl: "Download the document (.md)", written: "Written to:",
+        pilotDone: "The onboarding is done. You can close this page." },
+};
+const t4 = k => U4[lang][k];
+const T = { ev: null, polls: [], done: false, doc: null, file: null, mix: null, eye: null };
+function stopPolls() { T.polls.forEach(clearTimeout); T.polls = []; }
+function poll(fn, ms = 3000) { const here = idx; const tick = async () => { if (idx !== here) return; const again = await fn(); if (again && idx === here) T.polls.push(setTimeout(tick, ms)); }; tick(); }
+function setNext(ok) { const b = $("#next"); if (b) { b.disabled = !ok; b.style.opacity = ok ? "" : ".45"; } }
+async function evidence() { T.ev = await (await fetch("/api/taste/evidence")).json(); return T.ev; }
+const evOf = kind => ((T.ev || {}).items || []).filter(x => x.kind === kind);
+const swatches = pal => h("div", { class: "pal" }, (pal || []).map(([hx]) => h("i", { class: "sw", style: `background:${hx}` })));
+function dropZone(accept, onFiles, label) {
+  const inp = h("input", { type: "file", accept, multiple: true, hidden: true, onchange: () => onFiles(inp.files) });
+  const d = h("div", { class: "drop" }, (label || tr("drop")) + " ", h("a", { href: "#", onclick: e => { e.preventDefault(); inp.click(); } }, tr("choose")), inp);
+  ["dragover", "dragenter"].forEach(ev => d.addEventListener(ev, e => { e.preventDefault(); d.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => d.addEventListener(ev, e => { e.preventDefault(); d.classList.remove("over"); }));
+  d.addEventListener("drop", e => onFiles(e.dataTransfer.files)); return d;
+}
+async function uploadAll(kind, fl, prog) {
+  const errs = [];
+  for (const f of fl) {
+    if (prog) prog.textContent = `${f.name}…`;
+    const r = await (await fetch(`/api/upload?kind=${kind}&name=${encodeURIComponent(f.name)}`, { method: "POST", body: f })).json();
+    if (r.error) errs.push(`${f.name}: ${r.error === "type" ? (r.accept || []).join(" ") : r.error}`);
+  }
+  if (prog) prog.textContent = errs.join(" · "); return errs;
+}
+async function delEvidence(kind, name) { await fetch(`/api/upload?kind=${kind}&name=${encodeURIComponent(name)}`, { method: "DELETE" }); }
+function countNote(s, n) {
+  const ok = n >= (s.min || 0) && (!s.max || n <= s.max);
+  return h("p", { class: ok ? "help ok" : "help warn" }, ok ? t4("enough")(n) : t4("have")(n, s.min, s.max));
+}
+function mark(s, n) { if ((ans(s.id) || {}).n !== n) save(s.id, { n }); }
+async function rWriting(s, root) {
+  const title = h("input", { type: "text", placeholder: t4("ptitle") }), ta = h("textarea", { rows: 8, placeholder: t4("paste") }), msg = h("p", { class: "help" });
+  const add = h("button", { class: "big primary", style: "margin-top:12px", onclick: async () => {
+    if (!ta.value.trim()) return; await api("/api/taste/text", { text: ta.value, title: title.value }); ta.value = ""; title.value = ""; paint(); } }, t4("add"));
+  const list = h("div", { class: "files" }), note = h("div");
+  const paint = async () => {
+    await evidence(); const xs = evOf("writing"); list.innerHTML = ""; note.innerHTML = ""; note.append(countNote(s, xs.length)); mark(s, xs.length);
+    xs.forEach(x => list.append(h("div", { class: "file" + (x.error ? " bad" : "") }, h("span", {}, h("b", {}, x.id + " "), x.name, " · ", `${x.words || 0} ${t4("words")}`, x.error ? h("small", { class: "err" }, " " + x.error) : null,
+      x.excerpt ? h("small", { class: "ex" }, x.excerpt.slice(0, 140) + "…") : null),
+      h("button", { onclick: async () => { await delEvidence("writing", x.name); paint(); } }, "✕"))));
+  };
+  root.append(title, ta, add, h("div", { style: "margin-top:18px" }, dropZone(s.accept, async fl => { await uploadAll("writing", fl, msg); paint(); })), msg, note, list); paint();
+}
+async function rImages(s, root) {
+  const grid = h("div", { class: "thumbs" }), note = h("div"), msg = h("p", { class: "help" });
+  const paint = async () => {
+    await evidence(); const xs = evOf(s.kind); grid.innerHTML = ""; note.innerHTML = ""; note.append(countNote(s, xs.length)); mark(s, xs.length);
+    xs.forEach(x => grid.append(h("div", { class: "thumb" + (s.kind === "dislike" ? " no" : "") }, x.thumb ? h("img", { src: "/" + encodeURI(x.thumb), loading: "lazy" }) : h("div", { class: "ph" }, x.error || "?"),
+      h("div", { class: "tm" }, h("b", {}, x.id), swatches((x.measures || {}).palette)), h("button", { class: "x", onclick: async () => { await delEvidence(s.kind, x.name); paint(); } }, "×"))));
+  };
+  root.append(dropZone(s.accept, async fl => { await uploadAll(s.kind, fl, msg); paint(); }), msg, note, grid); paint();
+  if (s.links) {
+    const box = h("details", { class: "links" }, h("summary", {}, t4("links"))); root.append(box);
+    const v = typeof ans("C0") === "object" && ans("C0") ? ans("C0") : { path: "refs" };
+    rVideos("refs", box, v.links || "", (txt, sent) => { v.links = txt; if (!sent) save("C0", { ...v }); else S.answers.C0 = { ...v }; });
+  }
+}
+function rFacts(s, root) {
+  const g = h("div", { class: "facts" });
+  s.asks.forEach(f => {
+    const get = () => f.field ? ((ans(f.step) || {})[f.field]) : ans(f.step);
+    const put = x => { if (f.field) save(f.step, { ...(ans(f.step) || {}), [f.field]: x }); else save(f.step, x); };
+    let el;
+    if (f.kind === "text") { el = h("textarea", { rows: 2 }); el.value = get() || ""; el.addEventListener("input", () => put(el.value)); }
+    else if (f.kind === "select") { el = h("select"); f.choices.forEach(([k, lab]) => el.append(h("option", { value: k }, lab))); el.value = get() || ""; if (!get()) el.selectedIndex = -1; el.addEventListener("change", () => put(el.value)); }
+    else {
+      el = h("div", { class: "opts" }); const multi = f.kind === "multi";
+      const paint = () => { el.innerHTML = ""; const cur = get() ?? (multi ? [] : null);
+        f.options.forEach(o => el.append(h("button", { class: "chip" + ((multi ? cur.includes(o.id) : cur === o.id) ? " on" : ""), onclick: () => {
+          if (multi) put(cur.includes(o.id) ? cur.filter(x => x !== o.id) : [...cur, o.id]);
+          else if (f.field) put(o.id); else put(o.id);
+          paint(); } }, L(o.label)))); };
+      paint();
+    }
+    g.append(h("label", { class: "f" }, h("span", {}, L(f.label)), el));
+  });
+  root.append(g);
+}
+const ORDER = ["v3", "session1", "handoff1", "session2", "handoff2", "eyetest", "handoff3", "finish", "done"];
+const AFTER = { handoff1: "session2", handoff2: "eyetest", handoff3: "finish" };
+const past = (stage, step) => ORDER.indexOf(stage) >= ORDER.indexOf(AFTER[step]);
+function rHandoff(s, root) {
+  const said = L(s.tell).replace("{profile}", S.profile || "profiles/<name>");
+  const cp = h("button", { class: "chip", onclick: async () => { try { await navigator.clipboard.writeText(said); cp.textContent = t4("copied"); } catch (e) {} } }, t4("copyTell"));
+  const st = h("div", { class: "sum" }), extra = h("div");
+  root.append(h("div", { class: "tell" }, h("small", {}, t4("tell")), h("blockquote", {}, said), cp), st, extra);
+  setNext(false);
+  poll(async () => {
+    const r = await (await fetch("/api/taste/state")).json(); const ok = past(r.stage.id, s.stage);
+    st.innerHTML = ""; st.append(h("p", { class: "lead" }, ok ? t4("ready") : t4("waiting")));
+    if (s.stage === "handoff1" && (r.stage.missing || []).length) st.append(h("p", { class: "warn" }, t4("missing") + " " + r.stage.missing.map(([k, n, w]) => `${t4("kinds")[k] || k} ${n}/${w}`).join(", ")));
+    extra.innerHTML = ""; if ((r.clips || []).some(c => c.state !== "ready" || (c.window || {}).state !== "ready")) extra.append(h("p", { class: "help" }, t4("prepClip")));
+    setNext(ok); return !ok;
+  }, 4000);
+}
+function evView(e) {
+  if (e.kind === "image") return h("div", { class: "ev img" }, e.url ? h("img", { src: e.url }) : null, h("small", {}, [e.id, e.note].filter(Boolean).join(" · ")));
+  if (e.kind === "quote") return h("div", { class: "ev quote" }, h("q", {}, e.text), h("small", {}, [e.source, e.note].filter(Boolean).join(" · ")));
+  if (e.kind === "time") return h("div", { class: "ev time" }, e.url ? h("a", { href: e.url, target: "_blank" }, "▶ " + e.label) : h("b", {}, e.label), h("small", {}, " " + (e.note || "")));
+  return h("div", { class: "ev fact" }, h("small", {}, e.text || ""));
+}
+async function rMirror(s, root) {
+  const box = h("div", { class: "mirror" }), foot = h("div"); root.append(box, foot); setNext(false);
+  const paint = m => {
+    box.innerHTML = "";
+    if (!m.ready) { box.append(h("p", { class: "sum" }, t4("waiting"))); return; }
+    m.statements.forEach(x => {
+      const note = h("textarea", { rows: 2, placeholder: t4("why"), hidden: x.answer !== "change" }); note.value = x.note || "";
+      const send = async a => { const r = await api("/api/taste/answer", { id: x.id, answer: a, note: a === "change" ? note.value : "" }); paint(r); };
+      note.addEventListener("change", () => send("change"));
+      box.append(h("div", { class: "stmt" + (x.answer ? " " + x.answer : "") }, h("p", { class: "st" }, x.text),
+        h("details", {}, h("summary", {}, t4("ev") + ` (${x.evidence.length})`), h("div", { class: "evs" }, x.evidence.map(evView))),
+        h("div", { class: "tfc" }, [["true", t4("t")], ["false", t4("f")], ["change", t4("c")]].map(([k, lab]) =>
+          h("button", { class: k + (x.answer === k ? " on" : ""), onclick: () => { if (k === "change") note.hidden = false; send(k); } }, lab))), note));
+    });
+    m.conflicts.forEach(c => {
+      const nt = h("input", { type: "text", placeholder: t4("note") });
+      const keep = async k => paint(await api("/api/taste/settle", { pair: c.pair, keep: k, note: nt.value }));
+      box.append(h("div", { class: "sum conflict" }, h("p", { class: "lead" }, t4("conflict")),
+        h("div", { class: "opts" }, h("button", { class: "chip", onclick: () => keep(c.pair[0]) }, c.texts[0]), h("button", { class: "chip", onclick: () => keep(c.pair[1]) }, c.texts[1]),
+          h("button", { class: "chip", onclick: () => keep("both") }, t4("both"))), nt));
+    });
+    foot.innerHTML = ""; foot.append(h("p", { class: "help" }, t4("answered")(m.answered, m.total)));
+    setNext(m.answered === m.total && !m.conflicts.length);
+  };
+  poll(async () => { const m = await (await fetch("/api/taste/mirror")).json(); if (!box.querySelector("textarea:focus")) paint(m); return !m.ready; }, 4000);
+}
+function videoOf(job) {
+  if (!job) return h("div", { class: "media" }, t4("noClip"));
+  if (job.state === "done") {       // plays at once, silent; the controls turn the sound on
+    const v = h("video", { src: job.url, controls: true, loop: true, playsinline: true, autoplay: true, preload: "metadata" }); v.muted = true;
+    return h("div", { class: "media" }, v);
+  }
+  return h("div", { class: "media" }, job.state === "error" ? t4("err") : job.state === "queued" ? t4("queued") : t4("rendering"));
+}
+async function rDirections(s, root) {
+  const box = h("div"); root.append(box); setNext(false);
+  let base = null, take = {}, D = null;
+  const paint = () => {
+    box.innerHTML = "";
+    if (!D.ready) { box.append(h("p", { class: "sum" }, t4("waiting"))); return; }
+    if (D.choice && base === null) { base = D.choice.base; take = { ...(D.choice.take || {}) }; }
+    const cols = h("div", { class: "dirs" });
+    D.directions.forEach(x => cols.append(h("div", { class: "card dir" + (base === x.id ? " on" : "") }, videoOf(x.preview),
+      h("div", { class: "m" }, h("b", {}, x.name), h("small", {}, t4("builtFrom") + " " + x.built_from),
+        h("ul", { class: "axes" }, D.axes.map(a => h("li", {}, h("span", {}, t4("axis")[a]), " ", x.axes[a])))),
+      h("button", { class: "pv", onclick: () => { base = x.id; take = {}; T.mix = null; paint(); } }, base === x.id ? "✓ " + t4("pick") : t4("pick")))));
+    box.append(cols);
+    if (base) {
+      const tbl = h("table", { class: "mix" }, h("tr", {}, h("th", {}), D.directions.map(x => h("th", {}, x.name))));
+      D.axes.forEach(a => tbl.append(h("tr", {}, h("td", {}, t4("axis")[a]), D.directions.map(x => h("td", {}, h("input", { type: "radio", name: "ax_" + a, checked: (take[a] || base) === x.id,
+        onchange: () => { if (x.id === base) delete take[a]; else take[a] = x.id; T.mix = null; paint(); } }), " ", x.axes[a])))));
+      const mixed = Object.keys(take).length > 0;
+      const btns = h("div", { style: "margin-top:14px" });
+      if (mixed) btns.append(h("button", { class: "big", onclick: async () => { T.mix = await api("/api/taste/mix", { base, take }); paint(); pollMix(); } }, t4("seeMix")));
+      btns.append(h("button", { class: "big primary", onclick: async () => { const r = await api("/api/taste/choose", { base, take }); if (r.ok) { D.choice = { base, take }; paint(); } } }, D.choice && D.choice.base === base && JSON.stringify(D.choice.take || {}) === JSON.stringify(take) ? t4("chosen") : t4("confirm")));
+      box.append(h("div", { class: "sum" }, h("p", { class: "lead" }, t4("mix")), tbl, T.mix && mixed ? h("div", { class: "mixv" }, videoOf(T.mix)) : null, btns));
+    }
+    setNext(!!D.choice);
+  };
+  const pollMix = () => poll(async () => { if (!T.mix || !T.mix.key) return false; T.mix = { ...T.mix, ...(await (await fetch("/api/full?key=" + T.mix.key)).json()) }; paint(); return T.mix.state !== "done" && T.mix.state !== "error"; });
+  let seen = "";      // redraw only when something changed, so a playing video is not restarted every few seconds
+  poll(async () => { D = await (await fetch("/api/taste/directions")).json(); const sig = JSON.stringify(D); if (sig !== seen) { seen = sig; paint(); }
+    return !D.ready || D.directions.some(x => !x.preview || !["done", "error"].includes(x.preview.state)); }, 4000);
+}
+async function rEyeTest(s, root) {
+  const box = h("div", { class: "eye" }); root.append(box); setNext(false);
+  let E = null, shown = 0, shownId = null, after = null;
+  const send = async (p, choice) => {
+    const r = await api("/api/taste/pick", { id: p.id, pick: choice, seconds: (performance.now() - shown) / 1000 });
+    if (r.error) return; after = { id: p.id, ...r }; E = await (await fetch("/api/taste/eye")).json(); paint();
+  };
+  const paint = () => {
+    box.innerHTML = "";
+    if (!E || !E.ready) { box.append(h("p", { class: "sum" }, t4("waiting"))); return; }
+    if (after && after.ask_why) {
+      const ta = h("textarea", { rows: 2 });
+      box.append(h("div", { class: "sum" }, h("p", { class: "lead" }, t4("whyQ")), ta, h("div", { style: "margin-top:10px" },
+        h("button", { class: "big primary", onclick: async () => { await api("/api/taste/why", { id: after.id, text: ta.value }); after = null; paint(); } }, t4("send")),
+        h("button", { class: "big", onclick: () => { after = null; paint(); } }, t4("skipWhy"))))); return;
+    }
+    if (E.done) { box.append(h("div", { class: "score" }, h("p", { class: "big" }, E.score.text[lang] || E.score.text.ro), h("p", { class: "help" }, t4("doneEye")))); setNext(true); return; }
+    const p = E.pairs.find(x => x.id === E.current); if (!p) return;
+    if (shownId !== p.id) { shownId = p.id; shown = performance.now(); }
+    const n = E.picked.length + E.skipped.length + 1;
+    box.append(h("p", { class: "kicker" }, t4("pairOf")(n, E.pairs.length) + (after ? " · " + (after.hit ? t4("hit") : t4("miss")) : "")));
+    if (p.question) box.append(h("p", { class: "q" }, p.question));
+    if (p.kind === "word") {
+      box.append(h("p", { class: "help" }, t4("tap")), h("div", { class: "words" }, p.words.map(w => h("button", { class: "chip", onclick: () => send(p, w) }, w))));
+    } else {
+      const ab = h("div", { class: "ab" });
+      ["a", "b"].forEach(k => ab.append(h("div", { class: "card side" }, videoOf((p.preview || {})[k]), h("div", { class: "m" }, h("b", {}, p[k].label)),
+        h("button", { class: "big primary", onclick: () => send(p, k) }, k.toUpperCase()))));
+      box.append(ab);
+    }
+    if (E.settled.length) box.append(h("p", { class: "help" }, t4("settled") + " " + E.settled.join(", ")));
+  };
+  let seen = "";
+  poll(async () => { if (after && after.ask_why) return true; E = await (await fetch("/api/taste/eye")).json();
+    const p = E.ready && !E.done ? E.pairs.find(x => x.id === E.current) : null;
+    const sig = JSON.stringify([E.ready, E.done, E.current, p && p.preview]); if (sig !== seen) { seen = sig; paint(); }
+    return !E.ready || (p && p.kind !== "word" && ["a", "b"].some(k => !((p.preview || {})[k]) || !["done", "error"].includes(p.preview[k].state))); }, 3000);
+}
+function md(text) {      // the little markdown the constitution uses: headings, lists, bold, italics
+  const esc = x => x.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const inline = x => esc(x).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(?<![\p{L}\p{N}])_(.+?)_(?![\p{L}\p{N}])/gu, "<i>$1</i>").replace(/`(.+?)`/g, "<code>$1</code>");
+  let out = "", inList = false;
+  text.split("\n").forEach(l => {
+    if (/^- /.test(l)) { if (!inList) { out += "<ul>"; inList = true; } out += `<li>${inline(l.slice(2))}</li>`; return; }
+    if (inList) { out += "</ul>"; inList = false; }
+    const m = l.match(/^(#{1,4}) (.*)/); if (m) { out += `<h${m[1].length + 1}>${inline(m[2])}</h${m[1].length + 1}>`; return; }
+    if (l.trim()) out += `<p>${inline(l)}</p>`;
+  });
+  return out + (inList ? "</ul>" : "");
+}
+async function rConstitution(s, root) {
+  const box = h("div", { class: "sum cons" }), act = h("div", { style: "margin-top:18px" }), out = h("pre", { class: "out", hidden: true }); root.append(box, act, out);
+  poll(async () => {
+    const r = await (await fetch("/api/taste/rules")).json(); box.innerHTML = "";
+    if (!r.ready) { box.append(h("p", {}, t4("consWait"))); return true; }
+    box.innerHTML = md(r.markdown); act.innerHTML = "";
+    const fin = h("button", { class: "big primary", onclick: async () => {
+      fin.disabled = true; fin.textContent = t4("finishing");
+      const x = await api("/api/finish", { v: 4 });
+      if (!x.ok) { fin.disabled = false; fin.textContent = t4("finish"); out.hidden = false; out.textContent = JSON.stringify(x, null, 1); return; }
+      T.done = true; T.doc = x.document; T.file = x.file; T.warn = x.warnings; go(steps().findIndex(q => q.type === "pilot"));
+    } }, t4("finish"));
+    act.append(fin); return false;
+  }, 5000);
+}
+function rPilot(s, root) {
+  const box = h("div", { class: "sum" }); root.append(box);
+  if (T.done) box.append(h("p", { class: "lead" }, t4("pilotDone")));
+  if (T.file) box.append(h("p", {}, h("b", {}, t4("written") + " "), h("code", {}, T.file)));
+  if (T.doc) { const url = URL.createObjectURL(new Blob([T.doc], { type: "text/markdown" }));
+    box.append(h("a", { class: "big primary", href: url, download: T.file ? T.file.split(/[\\/]/).pop() : "identity.md" }, t4("dl"))); }
+  if ((T.warn || []).length) box.append(h("pre", { class: "out" }, "⚠ " + T.warn.join("\n⚠ ")));
+}
+
+async function go(i) {
+  idx = Math.max(0, Math.min(steps().length - 1, i)); S.current = steps()[idx].id; api("/api/current", { id: S.current, v: MODE });
+  if (steps()[idx].phase === "C" || steps()[idx].type === "summary") await refreshRec(); render();
+}
 
 async function boot() {
-  DATA = await (await fetch("/api/steps")).json(); S = Object.assign(S, await (await fetch("/api/state")).json());
+  DATA = await (await fetch("/api/steps?v=" + MODE)).json(); S = Object.assign(S, await (await fetch("/api/state")).json());
+  if (MODE === 4) { await api("/api/taste/start", {}); S.current = S.current4 || "A1"; T.done = !!S.done; }
   lang = ans("A1") || "ro"; document.documentElement.lang = lang;
   idx = Math.max(0, steps().findIndex(s => s.id === S.current)); await refreshRec();
   $("#next").onclick = () => go(idx + 1); $("#back").onclick = () => go(idx - 1);

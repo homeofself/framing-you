@@ -218,7 +218,8 @@ def background(t0, t1, mode="split", bg="dark", drop=None, cut=None, note=None):
     `cut` (just under the top of the head by default) and the top of the head stays in front of it (cutout);
     mode top: no move, the background above `cut` (style backgrounds.top_cut x H, a third by default);
     mode green: the background behind the whole speaker. bg: 'dark' | 'light' | a video (e.g. the creator's backgrounds folder).
-    Pictures and doodles at the same time sit on the background, behind the head."""
+    Pictures and doodles at the same time sit on the background, behind the head: call this before them, so they are
+    placed for the moved picture."""
     import numpy as _np
     ks = range(TL.f(t0), max(TL.f(t0) + 1, TL.f(t1)), 3)
     fb = _np.array([layout.face_at(k)[:4] for k in ks], _np.float32)

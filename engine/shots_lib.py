@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageFilter
 import timeline as TL
 import config
 import layout
+TL.reset_windows()          # only edit.py runs import this module: each one declares its backgrounds / B-roll afresh
 W, H = config.W, config.H
 import config
 A = config.ASSETS

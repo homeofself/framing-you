@@ -3,10 +3,12 @@ assistant reads when it plans a video).
 
 style.yaml keys the engine understands are written as they are (and checked against engine/defaults.yaml); the creator's picks that
 are about *which* elements the assistant may use (layouts, doodles, mockups ...) go under `preferences:`."""
-import os, re, sys, json
+import os, re, sys, json, functools
 import yaml
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import matching
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import steps as ST, taste as TS
 
 class _D(yaml.SafeDumper):
     def ignore_aliases(self, data): return True       # write repeated colours out in full, no &id001 anchors
@@ -66,8 +68,17 @@ def apply_proposal(profile_dir, a):
     return a
 
 
-def compile_all(profile_dir, a):
-    """returns (style dict, brief dict, warnings)"""
+OLD_MOODS = ("calm", "warm", "drive")      # the built-in music moods of C16, removed on 21 Dec 2026 (no built-in music: only the client's own tracks)
+
+
+def music_tracks(profile_dir):
+    d = os.path.join(profile_dir, "music")
+    return sorted(f for f in os.listdir(d) if f.lower().endswith((".wav", ".mp3", ".m4a", ".aac", ".flac", ".aif", ".aiff", ".ogg"))) if os.path.isdir(d) else []
+
+
+def compile_all(profile_dir, a, taste=True):
+    """returns (style dict, brief dict, warnings). taste=False leaves out what onboarding v4 adds from taste/ (the chosen direction, the
+    eye-test picks, the rules): the previews compose those themselves."""
     a = apply_proposal(profile_dir, a)
     warn = []; fmts = formats_of(a); brand = a.get("A5") or {}
     fonts_dir = os.path.join(profile_dir, "fonts"); have = set(os.listdir(fonts_dir)) if os.path.isdir(fonts_dir) else set()
@@ -125,16 +136,23 @@ def compile_all(profile_dir, a):
         import shutil; os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy(src, dst)
     style["sound"] = {"sfx_dir": "sfx", "pop": pop}
     style["music"] = {"dir": "music", "file": None, "lufs": MUSIC_LUFS.get(sound.get("level") or "low", -35)}
+    music = sound.get("music") or "none"
+    if music in OLD_MOODS:
+        new = "own" if music_tracks(profile_dir) else "none"
+        warn.append(f"C16: the built-in music moods were removed: '{music}' becomes '{new}' (music is only the client's own tracks, in music/)"); music = new
+    elif music not in ("none", "own"): music = "none"
     zoom = card(a, "C15").get("pick") or "none"
     style["rhythm"] = {"key_zoom": zoom}      # used from the rhythm stage on; "none" = off
     # ---- the assistant's preferences
     prefs = {"photos": {f: card(a, "C5", f).get("votes") or {} for f in fmts}, "doodles_motion": card(a, "C9").get("extra") or "boil",
-             "pop_density": sound.get("density") or "rare", "music_choice": sound.get("music") or "none",
+             "pop_density": sound.get("density") or "rare", "music_choice": music,
              "title_style": card(a, "C11").get("pick") or "title_above", "cutout": card(a, "C14").get("pick") or "behind_head",
              "deliverables": (a.get("D1") or {}).get("all", {}).get("multi") or ["mp4_captions", "mp4_clean", "xml", "srt"]}
-    for step, name in (("C7", "layouts"), ("C8", "interface"), ("C9", "doodles"), ("C10", "mockups"), ("C12", "charts"), ("C13", "custom")):
+    for step, name in (("C7", "layouts"), ("C8", "interface"), ("C9", "doodles"), ("C10", "mockups")):
         votes = card(a, step).get("votes") or {}
         prefs[name] = {k: v for k, v in votes.items()}
+    fx = {o["id"] for o in ST.effect_options()}           # C13: the textured effects of engine/effects/effects.yaml (C12 maps/charts was removed)
+    if fx: prefs["effects"] = {k: v for k, v in (card(a, "C13").get("votes") or {}).items() if k in fx}
     pf = os.path.join(profile_dir, "proposal", "proposal.json")      # elements the assistant designed from the reference videos and the creator approved
     if os.path.exists(pf):
         prefs["custom_elements"] = [{"name": x.get("label"), "file": x.get("element"), "why": x.get("why")} for x in json.load(open(pf, encoding="utf-8")).get("items", [])
@@ -148,7 +166,7 @@ def compile_all(profile_dir, a):
              "tone": a.get("B6") or {}, "rhythm": b7, "cta": a.get("B8") or "", "references": [l.strip() for l in ((a.get("C0") or {}).get("links", "") if isinstance(a.get("C0"), dict) else "").splitlines() if l.strip()],
              "style_path": ((a.get("C0") or {}).get("path") if isinstance(a.get("C0"), dict) else a.get("C0")) or "examples",
              "best_videos": best_videos(profile_dir),
-             "reference_metrics": (json.load(open(os.path.join(profile_dir, "refs", "summary.json"))) if os.path.exists(os.path.join(profile_dir, "refs", "summary.json")) else None),
+             "reference_metrics": (json.load(open(os.path.join(profile_dir, "refs", "summary.json"), encoding="utf-8")) if os.path.exists(os.path.join(profile_dir, "refs", "summary.json")) else None),
              "understood": matching.sentence(a)[a.get("A1") if a.get("A1") in ("ro", "en") else "ro"],
              "measured": measured(profile_dir),
              "style_priority": "references_first: the reference videos set how visuals, motion graphics, fonts and captions look; the brand book gives only the colours" if (((a.get("C0") or {}).get("path") if isinstance(a.get("C0"), dict) else a.get("C0")) == "refs") else "brand_book_first: the brand book sets fonts and colours (no reference videos given)",
@@ -156,6 +174,12 @@ def compile_all(profile_dir, a):
              "strategy": "strategy.md + strategy.yaml in this profile: the assistant's personal-brand analysis of everything above (docs/STRATEGY.md). Missing = not done yet.",
              "formats": fmts, "has_brand_book": bool((a.get("A4") or {}).get("files") or (a.get("A4") or {}).get("link")),
              "test_clips": (a.get("A3") or {}).get("files") or []}
+    if taste and TS.has_results(profile_dir):              # onboarding v4: the taste (taste/) on top of the cards
+        over, notes = TS.style_overrides(profile_dir)
+        style = TS.merge(style, over)
+        brief["taste"] = TS.brief(profile_dir, a.get("A1") if a.get("A1") in ("ro", "en") else "ro")
+        if notes: brief["taste"]["compiled"] = notes
+        brief["style_priority"] = "taste_first: the client's chosen direction, eye-test picks and confirmed rules (taste/) set the look; the brand book gives the colours unless a rule says otherwise"
     warn += check_keys(style)
     return style, brief, warn
 
@@ -166,12 +190,16 @@ def _flat(d, p=""):
         else: yield p + k
 
 
+@functools.lru_cache(maxsize=1)
+def _default_keys():
+    with open(os.path.join(ENGINE, "defaults.yaml"), encoding="utf-8") as f: return frozenset(_flat(yaml.safe_load(f)))
+
+
 def check_keys(style):
     """every engine key we write must exist in defaults.yaml (new keys of later stages are listed in PENDING)"""
     PENDING = set(); OPTIONAL = {"captions.accent_style", "captions.max_words", "captions.min_size", "captions.highlight_ink", "captions.broll_ink"}
     SKIP = ("name", "handle", "language", "languages", "content_formats", "preferences")   # OPTIONAL: read with .get(), no default
-    dflt = yaml.safe_load(open(os.path.join(ENGINE, "defaults.yaml"), encoding="utf-8"))
-    have = set(_flat(dflt)); out = []
+    have = _default_keys(); out = []
     for key in _flat({k: v for k, v in style.items() if k not in SKIP}):
         k2 = re.sub(r"^formats\.[^.]+\.", "", key)
         if key in PENDING or k2 in OPTIONAL or k2 in have or key in have: continue

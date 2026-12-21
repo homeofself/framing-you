@@ -1,6 +1,12 @@
 # The handmade library (original, generated on the creator's computer)
 
-Status: **spec** (21 Dec 2026). Nothing is generated yet; this is what phase 2 builds.
+Status: **first build** (21 Dec 2026). Code in `engine/handmade/`, effects in `engine/effects/`, checked by `setup/test_handmade.py`.
+Built: the motion layer (off by default), paper, grain, dust, torn edges, tape, the eight kinds of hand-drawn mark, the tear and shutter
+transitions, synthesised stand-in sounds, four textured effects, and `engine/handmade/make.py`. **Not built yet:** light leak, print and
+screen overlays; the instant-photo and old-screen frames; the flash, whip, projector and glitch transitions; pencil, click and mechanical
+sounds; recorded sounds. `sfx.py` plays the sounds: a mark put in a video is heard as it draws, and `H.sound(name, t)` plays any other
+(level `sound.handmade_db`; a recording in `<profile>/sfx/handmade/` replaces the stand-in of the same name). Sections below describe
+the whole design; section 9 lists the Python API of what exists.
 
 The library gives every creator the tools of a handmade look: marks that are drawn on, paper, grain, tape, frames, transitions and
 physical sounds. It is a **toolbox, not a style**: the creator's profile decides which tools are used, how strongly, and often that
@@ -29,7 +35,7 @@ none are.
   fps), cycling through 3 variants, like a drawing redone by hand. The footage itself stays at full frame rate.
 - **Entrances:** things are placed, not animated in: 2 frames with a small overshoot (2–4 % scale, 1–3° rotation) that settles
   unevenly.
-- **Loops** (paper, overlays): 10 s, seamless.
+- **Loops** (paper, overlays): 25 s, seamless (long enough not to repeat in a typical short video).
 - **Sounds:** 0.2–3 s.
 
 ## The shared stroke
@@ -74,7 +80,7 @@ Every mark is a **stroke**: a centre line plus a tool.
 
 | Overlay | Recipe | Blend |
 |---|---|---|
-| grain | per-frame noise, 1–2 px, 2–6 % strength, seeded by frame number | overlay |
+| grain | a mid-grey noise layer, 1–2 px, seeded by frame number | **overlay at 15 % opacity** |
 | dust and hairs | 2–6 specks per frame living 1–3 frames; a thin curved hair every 3–6 s | screen (light) or multiply (dark) |
 | light leak | 1–2 soft warm blobs drifting, 2–6 s pulses | screen |
 | print | halftone dots, or colour channels offset 2–4 px with grain (riso) | multiply |
@@ -104,12 +110,15 @@ along its length and a 2 px shadow. It is slapped on in 2 frames with a small ov
 | projector | flicker, and the image slips one frame height with a dark frame line | 8–12 frames |
 | glitch | row offsets and a colour split, seeded | 3–6 frames |
 
-Most cuts need no transition. The creator's own cuts are never moved to make room for one.
+**Recommend simple cuts.** The assistant's default suggestion is always a plain cut; it offers a transition only when the creator
+asks for one, or for a real change of subject. The creator's own cuts are never moved to make room for one.
 
 ## 7. Sounds (recorded, not generated)
 
 Physical sounds can't be faked well in code, and real ones are what the handmade look is about. Framing You records them once and
-ships them in `profiles/_template/sfx/handmade/` (it owns them):
+ships them in `profiles/_template/sfx/handmade/` (it owns them). Until then the folder holds **synthesised stand-ins** for paper, pen,
+marker, tape and paper whoosh (`setup/make_handmade_sounds.py`, 48 kHz, two takes each); `docs/RECORDING_CHECKLIST.md` lists what to
+record. Planned groups:
 
 | Group | About | Examples |
 |---|---|---|
@@ -121,37 +130,87 @@ ships them in `profiles/_template/sfx/handmade/` (it owns them):
 | clicks and keys | 10 | mouse click, key, space bar |
 | mechanical | 4 | camera shutter, switch, projector start |
 
-**How to record:** a phone or a USB microphone, a quiet room with soft furnishings, 48 kHz, 10 takes of each action; keep the best
-3–4, trim the silence, no music or room noise; name them by action (`paper_tear_02.wav`). The pops stay synthesised
-(`setup/make_sounds.py`).
+**How to record:** `docs/RECORDING_CHECKLIST.md`. The pops stay synthesised (`setup/make_sounds.py`).
 
 **How to use them:** writing sounds quiet and short; a handful of sounds per video; silence is allowed.
 
 ## 8. The creator's settings
 
 ```yaml
-handmade:                  # style.yaml; absent = off
+handmade:                  # style.yaml or project.yaml `style:`; absent = off
+  strength: 0              # 0 off · 1 barely · 2 clear · 3 strong (scales the jitter and the boil)
+  step_frames: 3           # held frames: a new drawing every 3 frames
+  jitter: {pos_px: 3, rot_deg: 2, scale_pct: 1.5}   # the amounts at strength 2
+  applies_to: [titles, marks, cards]
   seed: null               # null = crc32 of the profile name
-  strength: 0              # 0 off · 1 barely · 2 clear · 3 strong (scales wobble, boil and jitter)
-  step_frames: 3           # boil and held-frame motion: a new drawing every 3 frames
+  # read only by make.py (the creator's set):
   tool: marker             # marker | pen | pencil
-  ink: accent              # accent | white | black
-  paper: none              # none | card | kraft | newsprint | wall
-  texture: {grain: 0, dust: 0, light_leak: false}
+  ink: white               # white | accent | black
+  paper: card              # card | kraft | newsprint | wall
 ```
 
-## 9. Commands (to build)
+**The motion layer** (`engine/handmade/motion.py`) is two hooks, both doing nothing at strength 0, so a profile without the block renders
+exactly as before:
 
-- `./fyem handmade make --profile profiles/<name>` writes the creator's set into `profiles/<name>/handmade/`: the paper and overlay
-  loops, the frames and tape as transparent PNGs, and `sheet.jpg` (everything on one page, to look at).
-- Marks, grain and transitions are drawn by the engine at render time; they need no files.
-- To add a tool: a generator in `engine/handmade/`, a section here, a line in the sheet. Never import a file from a commercial pack.
+- `gx.py`: doodles, library marks and hand lettering boil every `step_frames` frames, their wobble scaled by the strength, drawn at an
+  uneven pen speed;
+- `layers.py`: titles (`X.title`) and cards (photos, B-roll cards, mockups) sit slightly off-axis, take a new seeded position every
+  `step_frames` frames and are placed with a 2-step overshoot. The picture inside a B-roll card keeps playing at full rate, and so does the
+  footage.
+
+Jitter is seeded per element (crc32 of its name and start time), so a re-render gives the same frames. Because an element can move by a
+few pixels, run the head check as usual after turning it on.
+
+## 9. The Python API (in `edit.py`)
+
+```python
+import handmade as H
+```
+
+| Call | What it does |
+|---|---|
+| `H.seed()` | the creator's seed, for the calls below |
+| `H.marks.arrow(p0, p1, seed, id, style="curved")` | a mark; also `circle`, `underline` (`single`, `double`, `wavy`), `highlight`, `scribble`, `tick`, `cross`, `box`, `bracket`, `burst` |
+| `H.marks.put(t0, t1, *marks, name, tool, col, boil)` | puts marks in a doodle scene: drawn one after another behind the speaker |
+| `H.marks.draw(sc, mark, t0)` | adds one mark to an existing `gx.scene` |
+| `H.marks.clip(path, marks, size)` | a transparent ProRes 4444 clip of the marks |
+| `H.textures.paper(kind, w, h, seed, dark=False)` | a paper frame (numpy RGB); `grain(img, k, seed)` and `dust(img, k, seed)` for frames |
+| `H.textures.paper_loop(path, kind, fmt, seed)` | a 25 s loop; also `grain_loop`, `dust_loop` |
+| `H.torn.photo(img, seed, id)` | a PIL picture with a torn edge, a white rim and a shadow; `H.torn.scrap(w, h, ...)` a torn piece of paper |
+| `H.tape.strip(seed, id)` / `H.tape.on(pic, seed, corners)` | a strip of tape; a picture taped on |
+| `H.transitions.tear(path, fmt, seed)` / `shutter(...)` | alpha clips (6-10 and 8-12 frames) |
+
+Times always come from the spoken words (`T("word")`), as everywhere in `edit.py`. Example:
+
+```python
+H.marks.put(T("workout-uri"), T("măsoară"), H.marks.arrow((880, 260), (930, 780), seed=H.seed(), id="săgeată"))
+```
+
+**The creator's whole set** (loops, tape and torn-frame PNGs, mark and transition clips, and `sheet.jpg` with everything on one page):
+
+```bash
+./fyem handmade --profile profiles/<name> [--quick]
+```
+
+(`--quick`: 3 s loops and no mark clips, to look at the sheet first. A full set, both formats, takes about 10 minutes on an Apple
+Silicon Mac.) In a doodle scene (`marks.put` / `marks.draw`) a highlight is only a thin marker line: for a see-through highlighter use
+`marks.clip`. To add a tool: a generator in
+`engine/handmade/`, a section here, a line in the sheet. Never import a file from a commercial pack.
+
+## 9b. Textured effects (`engine/effects/`)
+
+Four HyperFrames compositions with the same contract as `engine/ui` (1080x1920, in the band above the head, every text a variable, the
+footage underneath): `torn_photo`, `paper_title`, `word_wall`, `scrap_checklist`. Their variables are in `engine/effects/effects.yaml`,
+which the onboarding reads for the C13 cards. Render previews with
+`.venv/bin/python engine/effects/make_effects.py render` (needs `engine/ui/assets/bg.mp4`, or `FYEM_FX_BG=<clip>`); use one in a video
+like an interface-kit element (CLAUDE.md, C8), then check the head is never covered.
 
 ## 10. The human-made check, per family
 
 - **Marks:** only on the idea that matters, a handful per video. A plain circle often beats an animation.
 - **Paper:** when the video is about thinking or making something; never as wallpaper.
-- **Grain and dust:** never by default. A whole video in grain is an imitation of imperfection, not a choice.
+- **Grain and dust:** never by default. A whole video in grain is an imitation of imperfection, not a choice. When grain is used, it
+  is always the Overlay blend at 15 % opacity.
 - **Tape and frames:** for what is evidence (a screenshot, a photo, a message).
-- **Transitions:** rare.
+- **Transitions:** simple cuts by default.
 - **Sounds:** physical, quiet, sparse.

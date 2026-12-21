@@ -11,10 +11,12 @@ A project folder holds project.yaml (the video's settings), edit.py (what appear
 written per video) and, made by the engine: work/ (intermediate files), stems/ (audio stems), Media/ (layer clips for the
 XML) and the output folder (MP4 with and without captions, XML, SRT). Every step logs to work/logs/<step>.log."""
 import os, sys, subprocess, argparse, time, textwrap
+import winpath
 
 ENGINE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(ENGINE)
 PY = sys.executable
+winpath.refresh()      # Windows only
 if os.name == "nt": os.environ.setdefault("PYTHONUTF8", "1")   # Windows: every engine process reads and writes UTF-8 (Romanian diacritics)
 
 # (step, what it does, command); command items: a script in engine/ (str), or a callable(project) -> list of commands
@@ -88,11 +90,12 @@ def run(project, steps):
 
 PROJECT_YAML = """# Project settings for one video. Paths are relative to this folder.
 name: {name}                    # output files: <name>_final.mp4, <name>_final_no-captions.mp4, <name>.xml
-source: {source}                # the creator's video, already cut (other sizes and frame rates: `new` makes a 25 fps copy)
+source: {source}                # the creator's video, already cut (other sizes and frame rates: `new` makes a 25 fps copy);
+                                # from raw footage: the approved rough cut (./fyem cut, ./fyem review)
 assets: {assets}                # photos, screenshots, B-roll clips named by where they go
 output: {output}                # where the MP4s, the XML and the SRT go
 profile: {profile}              # the creator's style profile (folder with style.yaml)
-language: ro
+language: {language}
 
 accents: []                     # words shown in the accent colour/font, e.g. [disciplină, delegi]
 fixes: []                       # transcript fixes, e.g. [["mă puc", "mă apuc"]]
@@ -125,28 +128,90 @@ if __name__ == "__main__":
 '''
 
 
+VIDEO_EXT = (".mov", ".mp4", ".m4v", ".mkv", ".avi", ".mts", ".webm", ".3gp")
+
+
+def _raw_files(paths):
+    out = []
+    for r in paths:
+        r = os.path.abspath(r)
+        if os.path.isdir(r):
+            out += sorted(os.path.join(r, f) for f in os.listdir(r) if f.lower().endswith(VIDEO_EXT) and not f.startswith("."))
+        elif os.path.isfile(r): out.append(r)
+        else: raise SystemExit(f"not found: {r}")
+    if not out: raise SystemExit("no video files found in " + ", ".join(paths))
+    return out
+
+
+def _language(args, profile):
+    if args.language: return args.language
+    import yaml
+    st = os.path.join(profile, "style.yaml")
+    lang = ((yaml.safe_load(open(st, encoding="utf-8")) or {}).get("language") if os.path.exists(st) else None) or "ro"
+    return lang if os.path.exists(os.path.join(ENGINE, "lang", f"{lang}.yaml")) else "ro"
+
+
 def new(args):
+    if bool(args.source) == bool(args.raw):
+        raise SystemExit("give --source (a video already cut) or --raw (raw footage: one or more files, or a folder)")
     p = os.path.abspath(args.project); os.makedirs(os.path.join(p, "work"), exist_ok=True)
-    rel = lambda x: os.path.relpath(os.path.abspath(x), p)
+    rel = lambda x: os.path.relpath(os.path.abspath(x), p).replace("\\", "/")
     y = os.path.join(p, "project.yaml")
     if os.path.exists(y): raise SystemExit(f"{y} exists already")
-    src = os.path.abspath(args.source)
     import conform
-    use = conform.conform(src, p)               # a phone clip (4K, 30 fps, 4:5 ...) -> a 1080x1920 / 1920x1080 25 fps copy
-    open(y, "w", encoding="utf-8").write(PROJECT_YAML.format(
-        name=args.name or (os.path.splitext(os.path.basename(src))[0].replace(" ", "_") + "_editat"), source=f'"{rel(use)}"',
+    profile = os.path.abspath(args.profile or os.path.join(ROOT, "profiles", "_template"))
+    if args.raw:                                # raw footage: the rough cut comes first (./fyem cut, ./fyem review)
+        files = _raw_files(args.raw); src = files[0]
+        use = [conform.conform(f, os.path.join(p, "raw")) for f in files]
+        source = '""'
+    else:
+        src = os.path.abspath(args.source)
+        use = conform.conform(src, p)           # a phone clip (4K, 30 fps, 4:5 ...) -> a 1080x1920 / 1920x1080 25 fps copy
+        source = f'"{rel(use)}"'
+    text = PROJECT_YAML.format(
+        name=args.name or (os.path.splitext(os.path.basename(src))[0].replace(" ", "_") + "_editat"), source=source,
         assets=f'"{rel(args.assets or os.path.dirname(src))}"', output=f'"{rel(args.output or os.path.dirname(src))}"',
-        profile=f'"{rel(args.profile or os.path.join(ROOT, "profiles", "_template"))}"'))
+        profile=f'"{rel(profile)}"', language=_language(args, profile))
+    if args.raw:
+        text += "raw:                            # the raw footage in filming order (a converted copy in raw/ when one was needed)\n"
+        text += "".join(f'  - "{rel(u)}"\n' for u in use)
+        if args.script: text += f'script: "{rel(args.script)}"          # what the creator meant to say: the last good take of every line stays\n'
+        text += "cut: {status: pending}          # the rough cut: ./fyem cut, then ./fyem review; ./fyem run waits until it is approved\n"
+    open(y, "w", encoding="utf-8").write(text)
     if not os.path.exists(os.path.join(p, "edit.py")):
         open(os.path.join(p, "edit.py"), "w", encoding="utf-8").write(EDIT_PY.format(name=os.path.basename(p)))
     print("project ready:", p)
+    if args.raw: print(f"raw footage: {len(use)} file(s). NEXT: ./fyem cut {args.project}  (the rough cut, for the creator's approval)")
+
+
+def cut(args):
+    p = os.path.abspath(args.project); work = os.path.join(p, "work"); os.makedirs(work, exist_ok=True)
+    env = dict(os.environ, FYEM_PROJECT=p, PYTHONPATH=ENGINE + os.pathsep + os.environ.get("PYTHONPATH", ""))
+    cmd = [PY, os.path.join(ENGINE, "roughcut.py"), "render" if args.render else "propose"]
+    if args.script: cmd += ["--script", os.path.abspath(args.script)]
+    if args.fresh: cmd.append("--fresh")
+    raise SystemExit(subprocess.run(cmd, cwd=work, env=env).returncode)
+
+
+def _guard(project):
+    """a video from raw footage starts only after the creator approved its rough cut"""
+    import yaml
+    py = os.path.join(os.path.abspath(project), "project.yaml")
+    if not os.path.exists(py): raise SystemExit(f"no project.yaml in {project}: make the project with ./fyem new")
+    pj = yaml.safe_load(open(py, encoding="utf-8")) or {}
+    if pj.get("raw") and (pj.get("cut") or {}).get("status") != "approved":
+        raise SystemExit("the rough cut is not approved yet: ./fyem cut <project> --render, then ./fyem review <project> (the creator approves it)")
 
 
 def main():
     ap = argparse.ArgumentParser(prog="fyem", description="Framing You Editing Machine")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    a = sub.add_parser("new"); a.add_argument("project"); a.add_argument("--source", required=True); a.add_argument("--assets")
-    a.add_argument("--profile"); a.add_argument("--output"); a.add_argument("--name")
+    a = sub.add_parser("new"); a.add_argument("project"); a.add_argument("--source"); a.add_argument("--raw", nargs="+"); a.add_argument("--assets")
+    a.add_argument("--profile"); a.add_argument("--output"); a.add_argument("--name"); a.add_argument("--script"); a.add_argument("--language")
+    k = sub.add_parser("cut"); k.add_argument("project"); k.add_argument("--render", action="store_true"); k.add_argument("--script"); k.add_argument("--fresh", action="store_true")
+    v = sub.add_parser("review"); v.add_argument("project"); v.add_argument("--mode", choices=["cut", "final"]); v.add_argument("--no-open", action="store_true")
+    sub.add_parser("doctor")
+    h = sub.add_parser("handmade"); h.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); h.add_argument("--quick", action="store_true")
     b = sub.add_parser("run"); b.add_argument("project"); b.add_argument("--from", dest="frm"); b.add_argument("--to"); b.add_argument("--only")
     sub.add_parser("steps")
     e = sub.add_parser("strategy"); e.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); e.add_argument("--check", action="store_true")
@@ -156,6 +221,15 @@ def main():
     if args.cmd == "steps":
         for n, d, _ in STEPS: print(f"  {n:13s} {d}")
     elif args.cmd == "new": new(args)
+    elif args.cmd == "cut": cut(args)
+    elif args.cmd == "review":
+        sys.path.insert(0, os.path.join(ENGINE, "review")); import server; raise SystemExit(server.main(args.project, args.mode, not args.no_open))
+    elif args.cmd == "handmade":                  # the creator's own paper, grain, tape, marks and transitions -> <profile>/handmade/
+        prof = os.path.abspath(args.profile)
+        if not os.path.isdir(prof): raise SystemExit(f"no profile folder: {prof}")
+        sys.path.insert(0, ENGINE); from handmade import make; make.make(prof, quick=args.quick)
+    elif args.cmd == "doctor":
+        import doctor; raise SystemExit(doctor.main())
     elif args.cmd == "strategy":
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import strategy; raise SystemExit(strategy.cli(os.path.abspath(args.profile), args.check))
     elif args.cmd == "refs":
@@ -168,6 +242,7 @@ def main():
             i = NAMES.index(args.frm) if args.frm else 0; j = NAMES.index(args.to) + 1 if args.to else len(NAMES); steps = NAMES[i:j]
         bad = [s for s in steps if s not in NAMES]
         if bad: raise SystemExit(f"unknown step(s): {bad}; see ./fyem steps")
+        _guard(args.project)
         run(args.project, steps)
 
 

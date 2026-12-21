@@ -25,6 +25,7 @@ transcribe:
 
 matte:
   device: auto                  # cutout: auto = coreml on a Mac with Apple Silicon, else HyperFrames picks cuda or cpu
+  background_check: auto        # very close video: take the wall / painting behind the hair back out of the cutout; off = never
 
 captions:
   mode: words                   # words = 1-2 words per caption (reels); phrase = subtitle lines (16:9 default)
@@ -93,6 +94,7 @@ sound:
   pop_lowpass_hz: 4200
   pop_db: -10                   # peak relative to the voice's typical peak
   marker_db: -24
+  handmade_db: -16              # paper / pen / marker / tape sounds of the handmade look, peak against the voice
   ticktock_db: -21
   whoosh: null                  # optional sounds (only used by zoom transitions / whips)
   whoosh_deep: null
@@ -133,3 +135,20 @@ formats:                        # per-format overrides (a profile can have its o
       max_width: 1600
     photos:
       max_width: 760
+
+cut:                            # the rough cut from raw footage (docs/ROUGH_CUT.md), seconds
+  max_pause: 0.35
+  pad_before: 0.06
+  pad_after: 0.12
+  pad_sentence: 0.25
+  phrase_gap: 0.6
+  take_match: 0.85
+  take_window: 6
+  crossfade: 0.01
+
+handmade:                       # the handmade motion layer (docs/HANDMADE_LIBRARY.md); 0 = off, graphics move as before
+  strength: 0                   # 1 barely, 2 clear, 3 strong
+  step_frames: 3
+  jitter: {pos_px: 3.0, rot_deg: 2.0, scale_pct: 1.5}
+  applies_to: [titles, marks, cards]
+  seed: null                    # null = from the profile's name

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Framing You Editing Machine: one-time install (macOS, Apple Silicon). Safe to run again.
 #   ./setup/install.sh
-# Checks the tools, builds .venv from setup/requirements.lock.txt, prefetches the Node side (HyperFrames, pinned) and runs the self-checks.
+# Checks the tools and makes .venv; setup/install.py does the rest (packages from the lock file, HyperFrames, self-checks).
 set -e
 cd "$(dirname "$0")/.."
 ok()   { print -P "%F{green}✓%f $1"; }
@@ -18,20 +18,5 @@ NODE_MAJOR=$(node --version | sed 's/v\([0-9]*\).*/\1/'); [[ "$NODE_MAJOR" -ge 2
 ok "node $(node --version)"
 
 if [[ ! -x .venv/bin/python ]]; then print "Creating .venv ..."; $PY -m venv .venv; fi
-print "Installing the Python packages (a few minutes the first time) ..."
-.venv/bin/python -m pip install --quiet --upgrade pip
-.venv/bin/python -m pip install --quiet -r setup/requirements.lock.txt
-ok "Python packages"
-.venv/bin/python -m pip install --quiet --upgrade yt-dlp      # reference videos: always the newest (the sites change often), not pinned
-ok "yt-dlp $(.venv/bin/yt-dlp --version)"
-
-print "Fetching HyperFrames (pinned in the engine) ..."
-npx --yes hyperframes@0.9.10 --version >/dev/null 2>&1 || fail "Could not fetch HyperFrames (needs internet the first time)."
-ok "HyperFrames 0.9.10"
-
 chmod +x fyem
-.venv/bin/python setup/test_onboard.py >/dev/null && ok "onboarding self-check"
-.venv/bin/python setup/test_rhythm.py >/dev/null && ok "rhythm self-check"
-print ""
-print "Installed. Next:  ./fyem onboard      (about 30 minutes, once: sets your style)"
-print "The first transcription downloads the Whisper model (about 3 GB), the first cutout downloads the background-removal model."
+.venv/bin/python setup/install.py

@@ -1,0 +1,192 @@
+# written by engine/effects/make_effects.py: edit that file, not this one
+about: 'Textured effects (onboarding card C13): HyperFrames compositions, 1080x1920, in the band above the head, every text a variable, the footage underneath (`background`). Made by engine/effects/make_effects.py;
+  render with npx --yes hyperframes@0.9.10 render engine/effects -c <file>.'
+effects:
+- id: torn_photo
+  file: torn_photo.html
+  label:
+    ro: Poză pe hârtie ruptă, cu bandă adezivă
+    en: Photo on torn paper, taped
+  about:
+    ro: 'Poza ta apare ca lipită în jurnal: margini rupte, bandă, o notă scrisă de mână.'
+    en: 'Your photo, stuck in like a journal page: torn edges, tape, a handwritten note.'
+  duration: 3.6
+  variables:
+  - id: background
+    type: string
+    label: Footage under the effect
+    default: assets/bg.mp4
+  - id: seed
+    type: number
+    label: The creator's seed (same seed, same torn edges)
+    default: 7
+  - id: top
+    type: number
+    label: Top of the band above the head (px)
+    default: 110
+  - id: photo
+    type: string
+    label: Photo
+    default: assets/photo.jpg
+  - id: caption
+    type: string
+    label: Handwritten note
+    default: prima mea filmare
+  - id: ink
+    type: string
+    label: Note colour
+    default: '#fff6e6'
+  - id: accent
+    type: string
+    label: Arrow colour
+    default: '#ffd23f'
+  preview: previews/torn_photo.mp4
+  example: ../onboard/examples/C13/torn_photo.mp4
+- id: paper_title
+  file: paper_title.html
+  label:
+    ro: Titlu pe hârtie cu granulație
+    en: Grainy paper title card
+  about:
+    ro: Un titlu scris pe o bucată de hârtie ruptă, cu o subliniere de marker.
+    en: A title on a torn piece of paper, with a marker underline.
+  duration: 3.6
+  variables:
+  - id: background
+    type: string
+    label: Footage under the effect
+    default: assets/bg.mp4
+  - id: seed
+    type: number
+    label: The creator's seed (same seed, same torn edges)
+    default: 7
+  - id: top
+    type: number
+    label: Top of the band above the head (px)
+    default: 110
+  - id: kicker
+    type: string
+    label: Small label
+    default: LECȚIA DE AZI
+  - id: title
+    type: string
+    label: Title
+    default: Mai puțin, dar constant
+  - id: paper
+    type: string
+    label: Paper colour
+    default: '#efe5d3'
+  - id: ink
+    type: string
+    label: Title colour
+    default: '#1d1916'
+  - id: accent
+    type: string
+    label: Marker colour
+    default: '#e4572e'
+  preview: previews/paper_title.mp4
+  example: ../onboard/examples/C13/paper_title.mp4
+- id: word_wall
+  file: word_wall.html
+  label:
+    ro: Perete de cuvinte decupate
+    en: Cut-out word wall
+  about:
+    ro: Patru cuvinte-cheie, fiecare decupat pe altă hârtie, lipite unul după altul.
+    en: Four key words, each cut from a different paper, stuck on one after another.
+  duration: 3.6
+  variables:
+  - id: background
+    type: string
+    label: Footage under the effect
+    default: assets/bg.mp4
+  - id: seed
+    type: number
+    label: The creator's seed (same seed, same torn edges)
+    default: 7
+  - id: top
+    type: number
+    label: Top of the band above the head (px)
+    default: 110
+  - id: w1
+    type: string
+    label: Word 1
+    default: clar
+  - id: w2
+    type: string
+    label: Word 2
+    default: simplu
+  - id: w3
+    type: string
+    label: Word 3
+    default: constant
+  - id: w4
+    type: string
+    label: Word 4
+    default: al tău
+  - id: accent
+    type: string
+    label: Accent paper
+    default: '#ffd23f'
+  preview: previews/word_wall.mp4
+  example: ../onboard/examples/C13/word_wall.mp4
+- id: scrap_checklist
+  file: scrap_checklist.html
+  label:
+    ro: Checklist de caiet, bifat de mână
+    en: Scrapbook checklist, ticked by hand
+  about:
+    ro: O listă scurtă pe o foaie de caiet ruptă; fiecare punct se bifează când îl spui.
+    en: A short list on a torn notebook page; each item is ticked as you say it.
+  duration: 3.6
+  variables:
+  - id: background
+    type: string
+    label: Footage under the effect
+    default: assets/bg.mp4
+  - id: seed
+    type: number
+    label: The creator's seed (same seed, same torn edges)
+    default: 7
+  - id: top
+    type: number
+    label: Top of the band above the head (px)
+    default: 110
+  - id: title
+    type: string
+    label: Title
+    default: 'Înainte să filmezi:'
+  - id: i1
+    type: string
+    label: Item 1
+    default: o idee clară
+  - id: i2
+    type: string
+    label: Item 2
+    default: lumină din față
+  - id: i3
+    type: string
+    label: Item 3
+    default: telefonul pe trepied
+  - id: t1
+    type: number
+    label: Tick item 1 at (s)
+    default: 1.0
+  - id: t2
+    type: number
+    label: Tick item 2 at (s)
+    default: 1.6
+  - id: t3
+    type: number
+    label: Tick item 3 at (s)
+    default: 2.2
+  - id: ink
+    type: string
+    label: Text colour
+    default: '#22303f'
+  - id: accent
+    type: string
+    label: Tick colour
+    default: '#d9412b'
+  preview: previews/scrap_checklist.mp4
+  example: ../onboard/examples/C13/scrap_checklist.mp4

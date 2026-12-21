@@ -77,6 +77,19 @@ def marker(d):
     env = np.minimum(1, t / 0.03) * np.minimum(1, (d - t) / 0.06) * (0.75 + 0.25 * np.sin(2 * np.pi * 9 * t))
     y = x * env; return peak_to(np.stack([y, y * 0.96], 1), SND["marker_db"])
 
+def handmade_sound(e):
+    """a paper / pen / marker / tape sound (docs/HANDMADE_LIBRARY.md): the profile's own recording (sfx/handmade/<name>_01.wav), else the
+    one shipped with the editor, else synthesised. Quiet: sound.handmade_db against the voice peak, plus the event's gain_db."""
+    name, take = e["name"], int(e.get("take", 1)); fn = f"handmade/{name}_{take:02d}.wav"
+    shipped = _os.path.join(config.ROOT, "profiles", "_template", "sfx", fn)
+    if _os.path.exists(config.sfx_path(fn)): x = load(fn)
+    elif _os.path.exists(shipped): x, _ = sf.read(shipped, dtype="float64", always_2d=True)
+    else:
+        from handmade import sounds
+        x = sounds.make(name, 0, take).astype("float64")
+    if x.shape[1] == 1: x = np.repeat(x, 2, 1)
+    return peak_to(x, config.S("sound.handmade_db", -16) + float(e.get("gain_db", 0)))
+
 def env_peak_index(x):
     m = np.abs(x).mean(1); n = int(0.005 * SR); k = len(m) // n
     e = np.sqrt((m[:k * n].reshape(k, n) ** 2).mean(1))
@@ -127,6 +140,7 @@ if __name__ == "__main__":
         elif ty == "click": place(buf, CLICK, t)
         elif ty == "marker": place(buf, marker(e["d"]), t)
         elif ty == "chime": place(buf, CHIME, t)
+        elif ty == "handmade": place(buf, handmade_sound(e), t)
         elif ty == "ticktock":                                # user 4 Nov: a quiet clock tick-tock under the clock (synthesised: a wooden click, tick high / tock low)
             k = 0; tt = t
             while tt < t + e["d"]:

@@ -1,6 +1,8 @@
 """Matte refinement. The u2net matte can also take dark ceilings next to the hair, headrests or furniture beside the
 head. Above the shoulder line the matte is limited to a head shape built from the face box (YuNet, every frame, smoothed
 over time); outside it, only skin regions that reach down to the shoulder line survive (raised hands and arms stay).
+In a very close shot the head shape reaches the top of the frame and can keep a piece of what hangs behind the hair;
+matte_plate.py takes that out again (style key matte.background_check).
 Output: matte/<RID>_alpha.npy (uint8, frames x 1920 x 1080)."""
 import json, numpy as np, cv2
 from matte_read import read_alpha, read_rgb
@@ -10,6 +12,7 @@ import os as _os
 _ONLY = _os.environ.get('RUNS_ONLY', '').split()
 RUNS = [r for r in _ALL if not _ONLY or r['id'] in _ONLY]
 import config
+import matte_plate
 H, W = config.H, config.W
 F = json.load(open("faces.json"))
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -60,3 +63,6 @@ for r in RUNS:
         out[k] = np.clip(a * m * 255 + 0.5, 0, 255).astype(np.uint8)
         k += 1
     out.flush(); print(rid, k, "frames refined", flush=True)
+
+matte_plate.run([r["id"] for r in RUNS], [r["id"] for r in _ALL], {r["id"]: smooth_boxes(F[r["id"]]) for r in _ALL},
+                on=str(config.S("matte.background_check", "auto")).lower() not in ("off", "false"))

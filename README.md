@@ -1,7 +1,7 @@
 # Framing You Editing Machine
 
-Your own AI video editor for talking-head videos. You film yourself; your AI assistant edits with **your** style: captions, graphics
-that appear on the word you say, hand-drawn marks, sound, a subtle zoom on your key ideas. Your face is never covered. You get a
+Your own AI video editor for talking-head videos. You film yourself, raw is fine; your AI assistant cuts the pauses and retakes (you
+approve the cut), then edits with **your** style: captions, graphics that appear on the word you say, hand-drawn marks, sound, a subtle zoom on your key ideas. Your face is never covered. You get a
 finished MP4, with and without captions, plus subtitles (SRT).
 
 **9:16 and 16:9.** **Languages:** Romanian and English. **Computer:** a Mac with Apple Silicon (M1 or newer), or Windows 10/11 on an Intel or AMD processor (**beta**).
@@ -14,10 +14,10 @@ Open your AI assistant (Claude Code, Codex, Cursor or Gemini CLI) and write:
 
 You don't need a GitHub account, and you never have to log in anywhere. Your assistant installs everything (10–20 minutes the
 first time), then opens the onboarding in your browser and tells you exactly what to do at each step. The onboarding takes about
-30 minutes, once. You can stop at any time and continue later.
+40 minutes, once, in two sittings. You can stop at any time and continue later.
 
-**Have ready:** a 20–60 s clip of you talking to the camera (a phone video is fine), your logo, and your brand book if you have one.
-Optional: links to your best videos and to videos whose style you like.
+**Have ready:** a 20–60 s clip of you talking to the camera (a phone video is fine), a few texts you wrote, images you love and
+screenshots of graphics you like, your logo, and your brand book if you have one.
 
 Everything stays on your computer. The onboarding page only runs locally.
 
@@ -50,7 +50,7 @@ engine/            the engine (the same for everyone)
   onboard/         the onboarding page, its server, the example videos
 profiles/_template the starter profile (open-source fonts, synthesised sounds)
 docs/              USER_GUIDE.md (for the creator), ENGINE.md (how it works), ONBOARDING.md (the process), STRATEGY.md,
-                   WINDOWS.md, HANDMADE_LIBRARY.md, an example edit.py
+                   ROUGH_CUT.md, WINDOWS.md, HANDMADE_LIBRARY.md, an example edit.py
 setup/             install.sh, the pinned requirements, self-checks
 AGENTS.md          the guide for any AI assistant (first run, rules)
 CLAUDE.md          the engine notes for the assistant
@@ -58,10 +58,16 @@ CLAUDE.md          the engine notes for the assistant
 
 ## Make a video (after the onboarding)
 
-Put your video in a folder and tell your assistant what you want. It creates a project, writes what appears when (always tied to the
+Put your video in a folder and tell your assistant what you want. With raw footage it first makes the rough cut and you approve it in
+your browser. Then it creates the edit: writes what appears when (always tied to the
 words you say), renders, and checks the result frame by frame. The finished files land next to your video; your original is never
 changed.
 
 ## Update
 
 Ask your assistant: *"Update my Framing You editor."* (It runs `git pull` in `~/FramingYou`. Your profile and projects are kept.)
+
+## Licence
+
+MIT (`LICENSE`). Some parts are under their own licences: the fonts (OFL), the example videos, the Framing You name,
+and one model downloaded at first use, the word-timing model, which is **non-commercial** (CC-BY-NC 4.0). Details: `NOTICE.md`.

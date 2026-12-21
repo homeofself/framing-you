@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ro" data-composition-variables='[{"id": "background", "type": "string", "label": "Footage under the effect", "default": "assets/bg.mp4"}, {"id": "seed", "type": "number", "label": "The creator&#39;s seed (same seed, same torn edges)", "default": 7}, {"id": "top", "type": "number", "label": "Top of the band above the head (px)", "default": 110}, {"id": "kicker", "type": "string", "label": "Small label", "default": "LECȚIA DE AZI"}, {"id": "title", "type": "string", "label": "Title", "default": "Mai puțin, dar constant"}, {"id": "paper", "type": "string", "label": "Paper colour", "default": "#efe5d3"}, {"id": "ink", "type": "string", "label": "Title colour", "default": "#1d1916"}, {"id": "accent", "type": "string", "label": "Marker colour", "default": "#e4572e"}]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Serif"; src: url(assets/fonts/InstrumentSerif-Regular.ttf); }
+@font-face { font-family: "Serif"; font-style: italic; src: url(assets/fonts/InstrumentSerif-Italic.ttf); }
+@font-face { font-family: "Hand"; font-weight: 700; src: url(assets/fonts/Caveat-Bold.ttf); }
+@font-face { font-family: "Jakarta"; font-weight: 500; src: url(assets/fonts/PlusJakartaSans-Medium.ttf); }
+@font-face { font-family: "Jakarta"; font-weight: 800; src: url(assets/fonts/PlusJakartaSans-ExtraBold.ttf); }
+@font-face { font-family: "Mono"; font-weight: 700; src: url(assets/fonts/GeistMono-Bold.ttf); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+body { font-family: "Jakarta", sans-serif; -webkit-font-smoothing: antialiased; }
+#root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+#bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* a piece of paper: the wrapper casts the shadow, the sheet inside is clipped to its torn shape */
+.piece { position: absolute; opacity: 0; filter: drop-shadow(0 5px 6px rgba(0,0,0,.34)) drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+.sheet { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.tex { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; pointer-events: none; }     /* paper fibres */
+.grain { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: overlay; opacity: .15; pointer-events: none; }   /* grain: always Overlay at 15 % */
+.tape { position: absolute; opacity: 0; width: 150px; height: 44px; background: linear-gradient(180deg, rgba(236,226,198,.78), rgba(224,212,180,.70) 45%, rgba(236,226,198,.76));
+  box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.mark { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#card { left: 84px; width: 912px; height: 196px; }
+#card .sheet { background: var(--paper, #efe5d3); }
+#kick { position: absolute; left: 58px; top: 30px; font: 500 28px/1 "Jakarta", sans-serif; letter-spacing: .16em; }
+#title { position: absolute; left: 54px; right: 40px; top: 64px; font: 400 96px/1.02 "Serif", serif; white-space: nowrap; }
+#title span { opacity: 0; display: inline-block; margin-right: .22em; }
+#ul { position: absolute; left: 0; top: 0; width: 912px; height: 196px; overflow: visible; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="fibre" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.30  0 0 0 0 0.24  2.4 0 0 0 -1.12"/></filter>
+  <filter id="noise" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence class="turb" type="fractalNoise" baseFrequency="0.7" numOctaves="1" seed="9"/>
+    <feColorMatrix type="matrix" values="3 0 0 0 -1  3 0 0 0 -1  3 0 0 0 -1  0 0 0 0 1"/></filter>
+  <filter id="blotch" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="3" seed="5"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.38  0 0 0 0 0.30  1.6 0 0 0 -0.72"/></filter>
+</svg>
+<div id="root" data-composition-id="paper_title" data-start="0" data-width="1080" data-height="1920" data-duration="3.6">
+<video id="bg" class="clip" src="assets/bg.mp4" data-var-src="background" muted playsinline data-start="0" data-duration="3.6" data-track-index="0"></video>
+<div id="card" class="piece"><div class="sheet"><div id="kick" data-var-text="kicker">LECȚIA DE AZI</div><div id="title" data-var-text="title">Mai puțin, dar constant</div>
+<svg id="ul"><path id="u1" class="mark" stroke-width="11" stroke-opacity=".88"/></svg></div></div>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+
+var VARS = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+function val(id, d) { var x = VARS[id]; return (x === undefined || x === null || x === "") ? d : x; }
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hsh(s) { var h = 2166136261 >>> 0; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+var SEED = Number(val("seed", 7)) >>> 0, TOP = Number(val("top", 110)), STEP = 3 / 25;
+function R(id) { return mulberry(hsh(SEED + "|" + id)); }
+function U(r, a, b) { return a + (b - a) * r(); }
+function noise1(n, scale, r) { var k = Math.ceil(n / scale) + 2, v = [], out = []; for (var i = 0; i < k; i++) v.push(r() * 2 - 1);
+  for (var j = 0; j < n; j++) { var x = j / scale, i0 = Math.floor(x), f = x - i0; f = f * f * (3 - 2 * f); out.push(v[i0] * (1 - f) + v[i0 + 1] * f); } return out; }
+/* a torn shape for any box size: points in % along each side, pushed in by a seeded depth in px */
+function torn(id, depth, sides, n) { sides = sides || "ltrb"; n = n || 90; var r = R("torn:" + id), P = [];
+  function edge() { var a = noise1(n + 1, 14, r), b = noise1(n + 1, 3, r), o = []; for (var i = 0; i <= n; i++) o.push(Math.max(0, depth * (0.55 + 0.3 * a[i] + 0.2 * b[i] + 0.3 * (r() - 0.5)))); return o; }
+  var e, i, pc = function (i) { return (100 * i / n).toFixed(2) + "%"; };
+  e = sides.indexOf("t") >= 0 ? edge() : null; for (i = 0; i <= n; i++) P.push(pc(i) + " " + (e ? e[i].toFixed(1) : 0) + "px");
+  e = sides.indexOf("r") >= 0 ? edge() : null; for (i = 0; i <= n; i++) P.push("calc(100% - " + (e ? e[i].toFixed(1) : 0) + "px) " + pc(i));
+  e = sides.indexOf("b") >= 0 ? edge() : null; for (i = 0; i <= n; i++) P.push(pc(n - i) + " calc(100% - " + (e ? e[i].toFixed(1) : 0) + "px)");
+  e = sides.indexOf("l") >= 0 ? edge() : null; for (i = 0; i <= n; i++) P.push((e ? e[i].toFixed(1) : 0) + "px " + pc(n - i));
+  return "polygon(" + P.join(",") + ")"; }
+/* the torn zig-zag ends of a strip of tape */
+function tapeEnds(id) { var r = R("tape:" + id), P = [], n = 9, i; for (i = 0; i <= n; i++) P.push((i % 2 ? U(r, 2, 6) : U(r, 0, 1.5)).toFixed(1) + "% " + (100 * i / n).toFixed(1) + "%");
+  for (i = n; i >= 0; i--) P.push("calc(100% - " + (i % 2 ? U(r, 2, 6) : U(r, 0, 1.5)).toFixed(1) + "%) " + (100 * i / n).toFixed(1) + "%"); return "polygon(" + P.join(",") + ")"; }
+/* a hand-drawn line through points: densified, a seeded wobble pinned at both ends */
+function hand(pts, amt, id) { var r = R("hand:" + id), d = [], i, j;
+  for (i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9)); for (j = 0; j < n; j++) d.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); }
+  d.push(pts[pts.length - 1]); var nx = noise1(d.length, 5, r), ny = noise1(d.length, 5, r);
+  return "M" + d.map(function (p, i) { var pin = Math.min(1, i / 2, (d.length - 1 - i) / 2); return (p[0] + nx[i] * amt * pin).toFixed(1) + " " + (p[1] + ny[i] * amt * pin).toFixed(1); }).join(" L"); }
+function pen(u, ph) { if (u <= 0) return 0; if (u >= 1) return 1; var b = 0.72 * u * u * (3 - 2 * u) + 0.28 * u; return Math.min(1, Math.max(0, b + 0.035 * Math.sin(6.2832 * 2.3 * u + ph) * u * (1 - u) * 4)); }
+/* a stroke drawn on at pen speed (slow, fast, slow), advancing only on held frames */
+function drawOn(el, t, d) { var L = el.getTotalLength() + 2, n = Math.max(2, Math.round(d / STEP)), ph = R("pen:" + t)() * 6.28;
+  gsap.set(el, { strokeDasharray: L, strokeDashoffset: L }); for (var i = 1; i <= n; i++) tl.set(el, { strokeDashoffset: L * (1 - pen(i / n, ph)) }, t + (i - 1) * STEP); }
+/* placed, not animated in: two held steps of overshoot (2-4 % scale, 1-3°) that settle unevenly */
+function place(el, t, rot, id) { var r = R("place:" + id), o = U(r, 0.02, 0.04), ro = U(r, 1, 3) * (r() < 0.5 ? -1 : 1);
+  tl.set(el, { opacity: 1, scale: 1 + o, rotation: rot + ro }, t); tl.set(el, { scale: 1 + o * 0.35, rotation: rot + ro * 0.35 }, t + STEP); tl.set(el, { scale: 1, rotation: rot }, t + 2 * STEP); }
+/* then it boils: a new seeded nudge every held step, like a cut-out moved by hand between frames */
+function boil(el, t0, t1, rot, id, px, deg) { var r = R("boil:" + id); px = px || 1.4; deg = deg || 0.45;
+  for (var t = t0; t < t1 - 1e-6; t += STEP) tl.set(el, { x: (r() - 0.5) * 2 * px, y: (r() - 0.5) * 2 * px, rotation: rot + (r() - 0.5) * 2 * deg }, t); }
+/* taken off: one held step lifted, then gone */
+function lift(el, t) { tl.set(el, { scale: 1.03, y: -8 }, t); tl.set(el, { opacity: 0 }, t + STEP); }
+/* the grain is redrawn every held step; the paper itself stays still */
+function grainBoil(t0, t1) { var r = R("grain"); for (var t = t0; t < t1; t += STEP) tl.set(".turb", { attr: { seed: 1 + Math.floor(r() * 997) } }, t); }
+function grainSvg() { return '<svg class="tex" preserveAspectRatio="none"><rect width="100%" height="100%" filter="url(#blotch)" opacity=".45"/><rect width="100%" height="100%" filter="url(#fibre)" opacity=".8"/></svg>'
+  + '<svg class="grain" preserveAspectRatio="none"><rect width="100%" height="100%" filter="url(#noise)"/></svg>'; }
+document.querySelectorAll(".sheet").forEach(function (s) { s.insertAdjacentHTML("beforeend", grainSvg()); });
+
+var tl = gsap.timeline({ paused: true });
+var card = document.getElementById("card"), r = R("layout"), rot = U(r, -1.6, -0.4);
+card.style.top = (TOP + 4) + "px"; card.querySelector(".sheet").style.clipPath = torn("card", 11, "ltrb");
+card.querySelector(".sheet").style.background = val("paper", "#efe5d3");
+var kick = document.getElementById("kick"), title = document.getElementById("title"), ac = val("accent", "#e4572e");
+kick.style.color = ac; title.style.color = val("ink", "#1d1916");
+var words = title.textContent.trim().split(/\s+/); title.innerHTML = words.map(function (w) { return "<span>" + w.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>"; }).join("");
+var chars = words.join(" ").length, fit = Math.min(100, 800 / (0.37 * Math.max(1, chars))); title.style.fontSize = fit.toFixed(1) + "px";   // no measuring: fonts may still load
+var u1 = document.getElementById("u1"), y = 64 + fit * 1.04 + 4, x1 = Math.min(870, 64 + chars * 0.37 * fit);
+u1.setAttribute("d", hand([[60, y + 4], [x1 * 0.5, y - 2], [x1, y - 7]], 2.0, "u1")); u1.setAttribute("stroke", ac);
+place(card, 0.14, rot, "card"); boil(card, 0.14 + 3 * STEP, 3.12, rot, "card", 1.2, 0.35);
+tl.set(kick, { opacity: 0 }, 0); tl.set(kick, { opacity: 1 }, 0.4);
+title.querySelectorAll("span").forEach(function (s, i) { tl.set(s, { opacity: 1, y: -3 }, 0.62 + i * 2 * STEP); tl.set(s, { y: 0 }, 0.62 + i * 2 * STEP + STEP); });
+drawOn(u1, 0.7 + words.length * 2 * STEP + 0.12, 0.5);
+grainBoil(0, 3.6); lift(card, 3.24);
+window.__timelines["paper_title"] = tl;
+</script>
+</body>
+</html>

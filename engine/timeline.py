@@ -6,7 +6,7 @@ import config
 HERE = config.WORK
 W, H = config.W, config.H
 _WP = os.path.join(HERE, "windows.json")
-WIN = json.load(open(_WP)) if os.path.exists(_WP) else {"bg": [], "broll": []}
+WIN = json.load(open(_WP, encoding="utf-8")) if os.path.exists(_WP) else {"bg": [], "broll": []}      # as the last run of edit.py left it
 EDL = json.load(open(os.path.join(HERE, "edl.json")))
 FPS = EDL["fps"]; N = EDL["N"]; END = EDL["END"]; SEGS = EDL["segments"]
 
@@ -98,6 +98,10 @@ def zoom(k):
     return _base_zoom(k) * trans_at(k)[0]
 # full-screen B-roll (the user's asset), hard cut in and out: (start, end, file, offset in the clip)
 BROLL = [tuple(b) for b in WIN.get("broll", [])]
+def reset_windows():
+    """for a run of edit.py (shots_lib calls it): no background / B-roll windows but the ones this run declares. The later
+    steps don't call it, they read windows.json as the last run wrote it."""
+    WIN.update(bg=[], broll=[]); BROLL.clear()
 def broll_at(k):
     t = k / FPS
     for a, b, path, off in BROLL:

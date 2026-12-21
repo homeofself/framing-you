@@ -149,7 +149,7 @@ def transcribe(path, base, language=None):
         m = _re.match(r"(.{20,}?[.?!…])(\s|$)", hook); hook = m.group(1) if m else " ".join(hook.split()[:22]) + "…"
     out = {"language": r.get("language"), "text": text, "hook": hook, "words": words, "words_per_minute": round(60 * words / talk) if talk > 1 else None, "segments": segs,
            "structure": structure(segs)}
-    json.dump(out, open(base + ".transcript.json", "w"), ensure_ascii=False, indent=1)
+    json.dump(out, open(base + ".transcript.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return out
 
 
@@ -183,7 +183,7 @@ class Refs:
         self.kind = kind; self.language = language; self.limit = limit or 30            # 5 to 30 videos, both kinds
         self.dir = os.path.join(profile, kind); self.file = os.path.join(self.dir, kind + ".json"); self.lock = threading.Lock(); self.q = queue.Queue()
         os.makedirs(self.dir, exist_ok=True)
-        self.items = json.load(open(self.file)) if os.path.exists(self.file) else []
+        self.items = json.load(open(self.file, encoding="utf-8")) if os.path.exists(self.file) else []
         for it in self.items:                                     # a run that was stopped half-way starts again
             if it["state"] in ("queued", "downloading", "measuring", "transcribing"): it["state"] = "queued"; self.q.put(it["id"])
             elif it["state"] == "done" and ((it.get("script") or {}).get("v") != SCRIPT_V or "shots" not in it):      # made by an older version: redo (no new download)
@@ -193,7 +193,9 @@ class Refs:
 
     def save(self):
         with self.lock:
-            tmp = self.file + ".tmp"; json.dump(self.items, open(tmp, "w"), ensure_ascii=False, indent=1); os.replace(tmp, self.file)
+            tmp = self.file + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f: json.dump(self.items, f, ensure_ascii=False, indent=1)
+            os.replace(tmp, self.file)
 
     def add_links(self, urls, cookies=None):
         self.cookies = cookies or None; have = {it.get("url") for it in self.items}
@@ -253,7 +255,7 @@ class Refs:
         it["file"] = files[0]
         info = os.path.join(self.dir, it["id"] + ".info.json")
         if os.path.exists(info):
-            j = json.load(open(info)); it["title"] = j.get("title") or j.get("description", "")[:80]; it["uploader"] = j.get("uploader") or j.get("channel"); it["source_duration"] = j.get("duration")
+            j = json.load(open(info, encoding="utf-8")); it["title"] = j.get("title") or j.get("description", "")[:80]; it["uploader"] = j.get("uploader") or j.get("channel"); it["source_duration"] = j.get("duration")
             it["stats"] = {k: j.get(k) for k in ("view_count", "like_count", "comment_count", "upload_date") if j.get(k) is not None}
 
     def summary(self):
@@ -271,7 +273,7 @@ class Refs:
 
     def _write_summary(self):
         s = self.summary()
-        if s: json.dump(s, open(os.path.join(self.dir, "summary.json"), "w"), indent=1)
+        if s: json.dump(s, open(os.path.join(self.dir, "summary.json"), "w", encoding="utf-8"), indent=1)
 
     def wait(self, timeout=3600):
         t0 = time.time()

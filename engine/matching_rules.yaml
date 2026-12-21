@@ -1,5 +1,7 @@
-# The matching table: from the creator's answers in phase B (who they are, who they talk to, tone, rhythm) to the card
-# marked "recommended for you" in every step of phase C. Edit freely: engine/matching.py reads this file, and
+# The matching table. Two parts:
+#   rules:    (v3) from the creator's answers in phase B (who they are, who they talk to, tone, rhythm) to the card marked
+#             "recommended for you" in every step of phase C;
+#   recipes:  (v4) direction recipes: the starting points the AI composes the three directions of session 2 from (at the end of this file). Edit freely: engine/matching.py reads this file, and
 # `.venv/bin/python setup/test_onboard.py` checks that every id used here exists in engine/onboard/steps.py.
 #
 # A rule fires when ALL its `when` conditions hold. Conditions (all optional):
@@ -31,7 +33,7 @@ rules:
     weight: 3
     when: {tone: {energy: "<=-1", price: "<=-1", role: "<=-1"}}
     why: {ro: "Calm, premium, expert: litere elegante, puține efecte, intrări line.", en: "Calm, premium, expert: elegant letters, few effects, soft entrances."}
-    pick: {C1: serif, C2: instrument_serif, C3@9:16: serif_words, C4: italic, C6: fade_blur, C11: title_above, C15: push_in, C16.density: rare, C16.music: calm, C16.level: low}
+    pick: {C1: serif, C2: instrument_serif, C3@9:16: serif_words, C4: italic, C6: fade_blur, C11: title_above, C15: push_in, C16.density: rare, C16.level: low}
     vote: {C7: [split_dark, top], C9: [circle, hand_title]}
   - id: calm_premium
     weight: 2
@@ -51,13 +53,13 @@ rules:
   - id: expert
     weight: 1
     when: {tone: {role: "<=-1"}}
-    why: {ro: "Expert: cifre și grafice care susțin ce spui.", en: "Expert: figures and charts that back what you say."}
-    vote: {C12: [chart_dark], C10: [browser]}
+    why: {ro: "Expert: dovezi pe ecran, de exemplu site-ul tău.", en: "Expert: proof on screen, e.g. your website."}
+    vote: {C10: [browser], C8: [google_card]}
   - id: energetic_playful_accessible
     weight: 3
     when: {tone: {energy: ">=1", mood: ">=1", price: ">=1"}}
     why: {ro: "Energic, jucăuș, accesibil: litere groase, cuvânt cu cuvânt, intrare cu pop.", en: "Energetic, playful, accessible: bold letters, word by word, pop entrance."}
-    pick: {C1: sans, C2: plus_jakarta, C3@9:16: sans_words, C4: highlight, C6: pop, C15: punch_in, C16.density: medium, C16.music: drive}
+    pick: {C1: sans, C2: plus_jakarta, C3@9:16: sans_words, C4: highlight, C6: pop, C15: punch_in, C16.density: medium}
     vote: {C9: [flow, spiral, icon_list, bubble, circle, vox], C7: [split_dark, split_light, green]}
   - id: energetic_playful
     weight: 2
@@ -93,9 +95,9 @@ rules:
   - id: visually_rich
     weight: 2
     when: {tone: {visual: ">=1"}}
-    why: {ro: "Bogat vizual: doodle-uri, mockup-uri și efecte cu textură.", en: "Visually rich: doodles, mockups and textured effects."}
+    why: {ro: "Bogat vizual: doodle-uri și mockup-uri.", en: "Visually rich: doodles and mockups."}
     pick: {C16.density: medium}
-    vote: {C9: [flow, icon_list, boxes, spiral, vox], C10: [browser, chat, notifications], C13: [couch_wall, ui_world, checklist], C7: [split_dark, split_light]}
+    vote: {C9: [flow, icon_list, boxes, spiral, vox], C10: [browser, chat, notifications], C7: [split_dark, split_light]}
   # ------------------------------------------------------------------ rhythm (B7)
   - id: very_short
     weight: 2
@@ -142,7 +144,7 @@ rules:
     weight: 2
     when: {content_any: [educational]}
     why: {ro: "Conținut educativ: liste cu bife, scheme cu cutii, interfețe.", en: "Educational content: checklists, box diagrams, interfaces."}
-    vote: {C9: [icon_list, boxes, flow], C13: [checklist], C10: [browser], C8: [glass_search, google_card, searchbar]}
+    vote: {C9: [icon_list, boxes, flow], C10: [browser], C8: [glass_search, google_card, searchbar]}
   - id: stories
     weight: 2
     when: {content_any: [stories]}
@@ -163,13 +165,13 @@ rules:
   - id: case_studies
     weight: 2
     when: {content_any: [cases]}
-    why: {ro: "Studii de caz: grafice, cifre, mesaje de la clienți.", en: "Case studies: charts, figures, client messages."}
-    vote: {C12: [chart_dark], C10: [client_msg, notifications], C9: [icon_list], C8: [glass_widget]}
+    why: {ro: "Studii de caz: cifre și mesaje de la clienți.", en: "Case studies: figures and client messages."}
+    vote: {C10: [client_msg, notifications], C9: [icon_list], C8: [glass_widget]}
   - id: news
     weight: 1
     when: {content_any: [news]}
-    why: {ro: "Știri din domeniu: hărți, grafice, postări.", en: "Industry news: maps, charts, posts."}
-    vote: {C12: [map_route, chart_dark], C10: [x_post]}
+    why: {ro: "Știri din domeniu: postări și rezultate de căutare.", en: "Industry news: posts and search results."}
+    vote: {C10: [x_post], C8: [google_card]}
   - id: sales
     weight: 1
     when: {content_any: [sales]}
@@ -185,7 +187,7 @@ rules:
     weight: 1
     when: {platform_any: [linkedin]}
     why: {ro: "LinkedIn: sobru, cu cifre și interfețe.", en: "LinkedIn: sober, with figures and interfaces."}
-    vote: {C12: [chart_dark], C10: [browser], C8: [google_card, glass_widget]}
+    vote: {C10: [browser], C8: [google_card, glass_widget]}
   - id: youtube_wide
     weight: 1
     when: {platform_any: [youtube], format_any: ["16:9"]}
@@ -195,7 +197,7 @@ rules:
     weight: 1
     when: {domain_any: [software]}
     why: {ro: "Software: interfețe și bare de search.", en: "Software: interfaces and search bars."}
-    vote: {C8: [glass_search, glass_notification, ios_alert], C10: [browser], C13: [ui_world]}
+    vote: {C8: [glass_search, glass_notification, ios_alert], C10: [browser]}
   - id: creative_domain
     weight: 1
     when: {domain_any: [creative]}
@@ -211,9 +213,111 @@ rules:
     weight: 1
     when: {domain_any: [education, coaching]}
     why: {ro: "Educație și coaching: pași, liste, titluri clare.", en: "Education and coaching: steps, lists, clear titles."}
-    vote: {C9: [flow, icon_list], C13: [checklist]}
+    vote: {C9: [flow, icon_list]}
   - id: realestate_domain
     weight: 1
     when: {domain_any: [realestate]}
-    why: {ro: "Imobiliare: poze mari deasupra capului, hărți.", en: "Real estate: large photos above the head, maps."}
-    vote: {C5: [photo_above], C12: [map_route]}
+    why: {ro: "Imobiliare: poze mari deasupra capului.", en: "Real estate: large photos above the head."}
+    vote: {C5: [photo_above]}
+
+# ====================================================================================================================================
+# Onboarding v4: the five axes and the direction recipes (engine/onboard/taste.py reads them; docs/ONBOARDING.md, hand-off 1).
+#
+# A direction is described on five axes; the three directions shown to a client differ on at least three (in the labels and in the
+# style). A recipe is a direction composed from the v3 vocabulary: `picks` per axis use the card ids of steps C1-C16 (same keys as the
+# rules above: "C3@9:16", "C16.pop", a list = da votes), and compile.py turns them into style.yaml overrides for that client
+# (taste.recipe_style). `style` per axis adds plain style.yaml values the cards don't have. `colour`: brand (the A5 colours) | images
+# (the accent comes from the loved images) | mono (accent = text colour) | {accent: "#rrggbb"}. `graphic`: the one graphic of the preview
+# (none | banner | title | bigstat | flow | icon_list | search | layout).
+# A recipe fits when its `when` holds (the conditions of the rules above; `pace` is the pace measured on the clip when B7 was not asked)
+# and/or its `images` hold (medians of the loved images: brightness, saturation, contrast, warmth, busy; "<=0.2", ">=0.05" ...).
+# taste.draft_directions takes the best-fitting recipes that differ on at least 3 axes: the AI's starting point, never the answer.
+
+axes:
+  type:    {values: [serif, serif_display, sans, sans_round, hand, mono], note: {ro: "literele subtitrărilor și ale accentului", en: "the letters of the captions and the accent"}}
+  density: {values: [sparse, key_ideas, every_idea, rich], note: {ro: "cât de des apare ceva pe ecran", en: "how often something appears on screen"}}
+  motion:  {values: [still, slow, lively, punchy], note: {ro: "cum intră elementele și zoom-ul pe idei", en: "how elements enter, the key-idea zoom"}}
+  sound:   {values: [silent, soft_pops, crisp_pops, own_music], note: {ro: "pop-urile și muzica proprie (nu există muzică inclusă)", en: "the pops and their own music (there is no built-in music)"}}
+  colour:  {values: [brand, images, warm, mono], note: {ro: "culoarea textului și a accentului", en: "the colour of the text and the accent"}}
+
+recipes:
+  - id: quiet_editorial
+    label: {ro: "Editorial liniștit", en: "Quiet editorial"}
+    built_from: {ro: "din spațiul gol din imaginile tale și din pauzele tale", en: "from the empty space in your images and your pauses"}
+    when: {pace: [calm, normal]}
+    images: {busy: "<=0.18"}
+    axes: {type: serif, density: key_ideas, motion: slow, sound: soft_pops, colour: brand}
+    picks:
+      type: {C1: serif, C2: instrument_serif, C3@9:16: serif_words, C3@16:9: lines_3_4, C4: italic}
+      density: {C7: [top], C9: [circle, hand_title]}
+      motion: {C6: fade_blur, C15: push_in}
+      sound: {C16.pop: a, C16.density: rare}
+    colour: brand
+    graphic: {kind: title}
+  - id: bold_kinetic
+    label: {ro: "Cinetic, îndrăzneț", en: "Bold and kinetic"}
+    built_from: {ro: "din culorile saturate pe care le alegi și din ritmul tău", en: "from the saturated colours you pick and your pace"}
+    when: {pace: [fast]}
+    images: {saturation: ">=0.3"}
+    axes: {type: sans, density: every_idea, motion: punchy, sound: crisp_pops, colour: images}
+    picks:
+      type: {C1: sans, C2: plus_jakarta, C3@9:16: sans_words, C3@16:9: lines_3_4, C4: highlight}
+      density: {C9: [flow, icon_list, vox], C8: [glass_notification, glass_widget]}
+      motion: {C6: pop, C15: punch_in}
+      sound: {C16.pop: b, C16.density: medium}
+    colour: images
+    graphic: {kind: bigstat}
+  - id: handmade_notebook
+    label: {ro: "Caiet desenat de mână", en: "Hand-drawn notebook"}
+    built_from: {ro: "din căldura imaginilor tale și din poveștile pe care le spui", en: "from the warmth of your images and the stories you tell"}
+    when: {content_any: [stories, educational, behind]}
+    images: {warmth: ">=0.05"}
+    axes: {type: hand, density: every_idea, motion: lively, sound: soft_pops, colour: warm}
+    picks:
+      type: {C1: hand, C2: caveat, C3@9:16: serif_words, C3@16:9: lines_3_4, C4: marker_underline}
+      density: {C9: [flow, spiral, hand_title, bubble]}
+      motion: {C6: scale_blur, C15: push_return}
+      sound: {C16.pop: c, C16.density: medium}
+    colour: {accent: "#e8a15a"}
+    graphic: {kind: flow}
+  - id: clean_interface
+    label: {ro: "Interfață curată", en: "Clean interface"}
+    built_from: {ro: "din captura-ecran a interfețelor pe care le-ai ales și din ce predai", en: "from the interface screenshots you chose and what you teach"}
+    when: {domain_any: [software, services, education]}
+    images: {saturation: "<=0.2"}
+    axes: {type: mono, density: key_ideas, motion: still, sound: silent, colour: mono}
+    picks:
+      type: {C1: mono, C2: geist_mono, C3@9:16: long_line, C3@16:9: phrase, C4: color}
+      density: {C8: [glass_search, google_card, searchbar], C10: [browser]}
+      motion: {C6: slide_blur, C15: none}
+      sound: {C16.density: rare}
+    style:
+      sound: {preferences: {pop_density: none}}
+    colour: mono
+    graphic: {kind: search}
+  - id: warm_story
+    label: {ro: "Poveste caldă", en: "Warm story"}
+    built_from: {ro: "din lumina caldă a imaginilor tale și din felul în care povestești", en: "from the warm light of your images and the way you tell stories"}
+    when: {content_any: [stories, opinion]}
+    images: {warmth: ">=0.08", brightness: "<=0.55"}
+    axes: {type: serif_display, density: sparse, motion: still, sound: own_music, colour: images}
+    picks:
+      type: {C1: serif, C2: fraunces, C3@9:16: long_line, C3@16:9: phrase, C4: color}
+      density: {C5@9:16: [photo_above], C9: [hand_title]}
+      motion: {C6: fade_blur, C15: none}
+      sound: {C16.density: rare, C16.music: own}
+    colour: images
+    graphic: {kind: banner}
+  - id: bright_explainer
+    label: {ro: "Explicativ, luminos", en: "Bright explainer"}
+    built_from: {ro: "din imaginile tale luminoase și din conținutul educativ", en: "from your bright images and your educational content"}
+    when: {content_any: [educational, cases, sales]}
+    images: {brightness: ">=0.6"}
+    axes: {type: sans_round, density: rich, motion: lively, sound: crisp_pops, colour: brand}
+    picks:
+      type: {C1: sans, C2: manrope, C3@9:16: sans_words, C3@16:9: lines_3_4, C4: marker_swipe}
+      density: {C7: [split_light], C9: [boxes, icon_list, flow], C10: [browser, notifications]}
+      motion: {C6: slide_blur, C15: push_return}
+      sound: {C16.pop: b, C16.density: medium}
+    colour: brand
+    graphic: {kind: layout, mode: split, bg: light}

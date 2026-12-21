@@ -82,6 +82,7 @@ for n, ev in enumerate(json.load(open("sfx_events.json"))):
         S.place(buf, _x * 10 ** (ev.get("gain_db", 0) / 20), ev["t"])
     elif ty == "click": S.place(buf, S.CLICK, ev["t"])
     elif ty == "marker": S.place(buf, S.marker(ev["d"]), ev["t"])
+    elif ty == "handmade": S.place(buf, S.handmade_sound(ev), ev["t"])
     elif ty == "ticks":
         import numpy as _np
         rng = _np.random.default_rng(int(ev["t"] * 100)); tk = S.peak_to(S.CLICK.copy(), -20); tt = ev["t"]

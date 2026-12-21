@@ -20,6 +20,11 @@ Media/            layer clips for the XML (graphics, captions, audio)
 <output>/         <name>_final.mp4, <name>_final_no-captions.mp4, <name>.xml, <name>.srt
 ```
 
+## Before the steps: raw footage, and after them: review
+
+`new --raw` + `cut` + `review` make and approve a rough cut ([ROUGH_CUT.md](ROUGH_CUT.md)); `run` refuses while `cut.status` is
+`pending`. `review` on a finished video saves reactions to `<profile>/taste/log.yaml`. `doctor` checks the computer.
+
 ## The steps (`./fyem steps`)
 
 | step | script(s) | makes |
@@ -33,7 +38,7 @@ Media/            layer clips for the XML (graphics, captions, audio)
 | plan | edit.py --dry | matte_runs.txt: the shots that carry graphics and need a cutout |
 | matte-inputs | make_matte_inputs.py | matte/<RID>_in.mov |
 | matte | run_mattes.py | matte/<RID>_alpha.mov (HyperFrames remove-background: CoreML on Apple Silicon, else CUDA or the processor) |
-| refine | refine_matte.py | matte/<RID>_alpha.npy: the matte limited to a head shape from the face boxes |
+| refine | refine_matte.py | matte/<RID>_alpha.npy: the matte limited to a head shape from the face boxes; in very close videos also checked against the background (matte_plate.py) |
 | graphics | edit.py (→ layers.render) | gfx/<RID>_back/*.png, sfx_events.json |
 | captions | captions.py | cap/*.png, captions.json, <name>.srt |
 | music | music_lib.py | stems/music.wav |
@@ -56,6 +61,8 @@ Media/            layer clips for the XML (graphics, captions, audio)
 | `gx.flow(t_end, [(icon, label, t_spoken), ...])` | hand-drawn icons with curved arrows in the band above the head. |
 | `gx.scene / gx._line / gx._text / gx._draw_icon` | custom doodle scenes; `boil=1` makes a scene boil; `col=1` draws it in the accent ink. |
 | `gx.snd(t, "ticktock", note, d=)` | extra sound events: pop, click, marker, ticks, ticktock, whoosh, zoom, chime. |
+| `H.marks.put(t0, t1, *marks)` | handmade arrows, circles, underlines behind the speaker, with the marker or pen sound (`import handmade as H`, [HANDMADE_LIBRARY.md](HANDMADE_LIBRARY.md)). |
+| `H.sound(name, t, gain_db=)` | a paper, pen, tape or whoosh sound (level: `sound.handmade_db`). |
 | `rhythm.idea(t0, t1, note)` | marks a key idea for the zoom (style `rhythm.key_zoom`: none / push_in / punch_in / push_return). A handful per video, chosen from the transcript. Dropped where a picture or doodle is on screen. See `engine/rhythm.py`. |
 | `T("word", after=s)`, `T(..., end=True)` | the time of a spoken word. |
 

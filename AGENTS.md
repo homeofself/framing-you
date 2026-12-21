@@ -26,7 +26,8 @@ apply to every assistant, not only Claude.
 The creator is not technical and should never have to choose between technical options. When a command fails, on any computer and
 above all on Windows:
 
-1. **Read** the whole message and the step's log (`<project>/work/logs/<step>.log`). Find the cause, not only the last line.
+1. **Check the computer** with `./fyem doctor`: it names what is missing and the fix. Then **read** the whole message and the
+   step's log (`<project>/work/logs/<step>.log`). Find the cause, not only the last line.
 2. **Decide** the fix yourself: the smallest change that is safe and can be undone, inside `~/FramingYou` or that one video's
    settings. Use the table below first; otherwise search the exact error text. Don't ask the creator which fix they prefer.
 3. **Apply** it, then run again only the step that failed (`./fyem run <project> --from <step>`).
@@ -50,7 +51,7 @@ above all on Windows:
 
 | What you see | Cause | Fix (you do it unless it says *creator*) |
 |---|---|---|
-| `ffmpeg`, `node`, `npx`, `git` or `py` "is not recognized", right after the winget line | your terminal started before they were installed | `fyem.cmd` and `install.ps1` already re-read the PATH. For your own commands, start them with `$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User");` |
+| `ffmpeg`, `node`, `npx`, `git` or `py` "is not recognized", right after the winget line | your terminal started before they were installed | the editor's commands and `install.ps1` already re-read the PATH. For your own commands, start them with `$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User");` |
 | "running scripts is disabled on this system" | the PowerShell execution policy | run `powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1` (that one run only). Don't change the policy |
 | `py -3.11` not found, or "No suitable Python runtime" | Python 3.11 missing (another version doesn't count) | *creator* runs `winget install -e --id Python.Python.3.11`, then run the installer again |
 | "DLL load failed" or "The specified module could not be found" when importing torch, onnxruntime, cv2 or ctranslate2 | the Microsoft Visual C++ runtime is missing | *creator* runs `winget install -e --id Microsoft.VCRedist.2015+.x64` and clicks Yes. Then repeat the step |
@@ -142,12 +143,14 @@ to run again). The first video later downloads the speech-recognition model (abo
 ### 5. Before the onboarding: what to have ready
 
 Tell the creator, in a short list:
-- a clip of 20–60 s talking to the camera, in each format they use (9:16 vertical, 16:9 wide). A phone video is fine. With it, every
-  choice is shown on **their own** face;
+- a clip of 20–60 s talking to the camera, in each format they use (9:16 vertical, 16:9 wide). A phone video is fine. **Required:**
+  every choice is shown on **their own** face;
+- 2–5 texts they wrote; 5–10 images of anything they love and 2–3 they can't stand;
+- 3–30 screenshots of graphics they like. Most creators have no reference videos: screenshots are the main path;
 - their logo, and their brand book if they have one (PDF or images);
-- optional: links to up to 5 of their best videos, and to 5–20 videos whose style they like.
+- optional: links to their best videos.
 
-### 6. The onboarding (about 30 minutes, once)
+### 6. The onboarding (about 40 minutes, once, in two sittings)
 
 Start it **in the background**, so you can keep talking to them:
 
@@ -155,34 +158,62 @@ Start it **in the background**, so you can keep talking to them:
 cd ~/FramingYou && ./fyem onboard
 ```
 
-(Windows: `.\fyem.cmd onboard` in `~\FramingYou`. Everywhere below, `./fyem` is `.\fyem.cmd` on Windows.)
+(Windows: `.\fyem.cmd onboard` in `~\FramingYou`. Everywhere below, `./fyem` is `.\fyem.cmd` in PowerShell or cmd; in Git Bash
+`./fyem` works as written.)
 
-It opens a page in their browser (it runs only on this computer). Tell them:
-- the page asks about them, their audience and their pace, then shows effects on video so they pick what they like;
-- they can stop at any time; every click is saved, and running `./fyem onboard` again continues where they left off;
-- you are here if a question is unclear: explain it with `docs/ONBOARDING.md`.
+It opens a page in their browser (it runs only on this computer). Every click is saved; running `./fyem onboard` again continues
+where they left off. **You have three hand-offs.** The page tells them what to say to you; each time:
 
-When they click **Finish** ("Finalizează"), the command prints a summary and writes their profile in `profiles/me/` (`style.yaml`,
-`brief.yaml` and their style document). Read it.
+```bash
+cd ~/FramingYou && ./fyem strategy --profile profiles/me          # prints what you read, and which files to write
+cd ~/FramingYou && ./fyem strategy --check --profile profiles/me  # fix what it reports; the page moves on by itself
+```
+
+| They say | You write, in `profiles/me/taste/` |
+|---|---|
+| "I finished session 1" | `hypotheses.yaml` (10–15, each with evidence) and `directions.yaml` (exactly 3) |
+| "I picked the direction" | `pairs.yaml` (15–20, each with your prediction) |
+| "I finished the test" | `rules.yaml` (signature, never, rules) |
+
+Look at the images and screenshots yourself (the bundle lists the contact sheets). Never tell them your predictions before they
+choose. `docs/ONBOARDING.md` has the schemas and the reasons. When they click **Finish**, the command prints a summary and writes
+`style.yaml`, `brief.yaml` and their document. Read them.
+
+The page with video examples of every option (layouts, interface graphics, mockups, textured effects, zoom, sound) is at `/v3` on the
+same server; `./fyem onboard --step C7` opens one card.
 
 ### 7. After the onboarding
 
 Follow `CLAUDE.md`:
-1. If they gave videos they like: the reference analysis and the 3–5 original elements, rendered on their clip, for their approval.
-2. The personal-brand strategy (`docs/STRATEGY.md`): write `strategy.md` and `strategy.yaml`, show them the positioning, the pillars
+1. The personal-brand strategy (`docs/STRATEGY.md`): write `strategy.md` and `strategy.yaml`, show them the positioning, the pillars
    and the questions, and correct what they say.
-3. Tell them how to make their first video: *"Put your video in a folder and tell me what it's about."*
+2. If they gave videos they like: the reference analysis and the 3–5 original elements, rendered on their clip, for their approval.
+3. Ask for their first video: *"Put your raw video in a folder and tell me what it's about."*
 
 Next time, they can open their assistant directly in `~/FramingYou`, so it reads these notes by itself.
 
 ## Making a video
 
-`CLAUDE.md` and `docs/ENGINE.md`: `./fyem new <project> --source <video> --profile profiles/me`, write `edit.py` (times always from
-spoken words), `./fyem run <project>`, check the frames, deliver the MP4 with and without captions and the SRT.
+Before each video read `profiles/me/brief.yaml`, `strategy.yaml`, `taste/rules.yaml` and the reactions in `taste/log.yaml`.
 
-The engine edits on top of a video the creator has already cut (pauses and retakes removed). Any size or frame rate is fine: when it
-isn't 1080x1920 / 1920x1080 at 25 fps, `new` writes a converted copy into the project folder and `project.yaml: source` points to it
-(the original is never changed). Tell the creator in one line when that happens. HDR footage looks washed out: ask for an SDR export.
+**Raw footage** (the usual case; `docs/ROUGH_CUT.md`):
+1. `./fyem new <project> --raw <file or folder> --profile profiles/me` (add `--script <file>` if they have one).
+2. `./fyem cut <project>`, then judge `work/cut/cuts.json` like an editor and `./fyem cut <project> --render`.
+3. `./fyem review <project>` (in the background): they watch, bring things back or cut more, and click **Approve**. Tell them in
+   one sentence what you cut and why. **Never approve for them**, and never edit `cut.status` yourself.
+
+**Already cut:** `./fyem new <project> --source <video> --profile profiles/me`.
+
+Then `CLAUDE.md` and `docs/ENGINE.md`: write `edit.py` (times always from spoken words), `./fyem run <project>`, check the frames,
+deliver the MP4 with and without captions and the SRT. Write `<project>/decisions.md`: each choice with the rule it comes from.
+
+Any size or frame rate is fine: when a file isn't 1080x1920 / 1920x1080 at 25 fps, `new` writes a converted copy into the project
+folder (the original is never changed). Tell the creator in one line when that happens. HDR footage looks washed out: ask for an SDR
+export.
+
+**Corrections:** `./fyem review <project>` on a finished video saves each reaction to `profiles/me/taste/log.yaml`. A reaction
+repeated 3 times, or accepted by the creator, becomes a `confirmed` rule in `rules.yaml`. Log corrections they give you in chat
+there too.
 
 ## Updating
 

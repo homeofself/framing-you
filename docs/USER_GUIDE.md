@@ -1,9 +1,9 @@
 # Framing You Editing Machine: the complete guide
 
-Your own AI video editor for talking-head videos. You film yourself and cut your takes; your AI assistant does the rest, in **your**
-style: captions, photos and clips that appear on the word you say, hand-drawn marks, interface graphics, sound, a subtle zoom on
-your key ideas. Your face is never covered. You get a finished MP4, with and without captions, plus subtitles and a project file
-for Premiere or DaVinci.
+Your own AI video editor for talking-head videos. You film yourself; your AI assistant cuts your pauses and retakes (you approve
+the cut), then does the rest in **your** style: captions, photos and clips that appear on the word you say, hand-drawn marks,
+interface graphics, sound, a subtle zoom on your key ideas. Your face is never covered. You get a finished MP4, with and without
+captions, plus subtitles and a project file for Premiere or DaVinci.
 
 This guide is for you, the creator. You never need to type a command: your assistant does that. The commands are here so you know
 what it is doing, and so any assistant can follow along.
@@ -13,7 +13,7 @@ what it is doing, and so any assistant can follow along.
 1. [How it works](#1-how-it-works)
 2. [What you need](#2-what-you-need)
 3. [Install (once, 10–20 minutes)](#3-install-once-1020-minutes)
-4. [The onboarding: your style (once, about 30 minutes)](#4-the-onboarding-your-style-once-about-30-minutes)
+4. [The onboarding: your taste (once, about 40 minutes)](#4-the-onboarding-your-taste-once-about-40-minutes)
 5. [After the onboarding: your strategy and your document](#5-after-the-onboarding-your-strategy-and-your-document)
 6. [Making a video](#6-making-a-video)
 7. [Asking for changes](#7-asking-for-changes)
@@ -34,10 +34,9 @@ what it is doing, and so any assistant can follow along.
 ```
  you                 your AI assistant              the editor, on your computer          you get
  ───                 ─────────────────              ────────────────────────────          ───────
- film + cut     ──▶  reads what you say,      ──▶   transcribes, times every word,  ──▶   MP4 with captions
- your video          decides what appears           cuts you out, draws, mixes,           MP4 without captions
- + photos            on which word                  renders                               SRT subtitles
-                                                                                          XML for Premiere / DaVinci
+ film (raw is   ──▶  decides what to cut       ──▶  transcribes and times every word ──▶  a rough cut you approve
+ fine)               and what appears on            cuts, keeps you in front of the       MP4 with and without captions
+ + photos            which word                     graphics, draws, mixes, renders       SRT + XML for Premiere / DaVinci
 ```
 
 - **The editor** (this repository) does the heavy work on your computer: transcription, word timing, face tracking, the cutout that
@@ -65,11 +64,14 @@ Every edit is tied to a **spoken word**, never to a hand-typed second. So the ph
 | **Languages** | Romanian and English (the onboarding page, the captions, the transcription). |
 | **Formats** | 9:16 vertical (Reels, TikTok, Shorts) and 16:9 landscape (YouTube, LinkedIn). |
 
-**Have ready for the onboarding:**
-- a 20–60 second clip of you talking to the camera, in each format you use. A phone video is fine. With it, you see every choice
-  on your own face;
+**Have ready for the onboarding** (none of it has to be polished):
+- a 20–60 second clip of you talking to the camera, in each format you use. A phone video is fine. **This one is required:** every
+  choice is shown on your own face;
+- 2–5 texts you wrote: posts, emails to clients, the page that describes your offer;
+- 5–10 images of anything you love, and 2–3 you can't stand;
+- 3–30 **screenshots of graphics you like** (from anyone's videos or posts). You don't need reference videos;
 - your logo, and your brand book if you have one (a PDF or images);
-- optional: links to your best-performing videos, and to 5–20 videos whose style you like (anyone's).
+- optional: links to your best-performing videos.
 
 ---
 
@@ -112,80 +114,51 @@ The installer ends with a few self-checks, then your assistant tells you somethi
 
 ---
 
-## 4. The onboarding: your style (once, about 30 minutes)
+## 4. The onboarding: your taste (once, about 40 minutes)
+
+Most people can't describe their style, so the onboarding doesn't ask you to. You **show** what you love and what you can't stand,
+the assistant tells you what it sees, you correct it, and then you choose between pairs of versions of your own clip.
 
 A page opens in your browser. It runs only on your computer (its address starts with `http://127.0.0.1`). Every click is saved, so
 you can close it at any time and continue later: ask your assistant to *"continue my onboarding"*, or double-click **Start
 Onboarding Process** in the `FramingYou` folder.
 
-The page has four parts.
+Twice the page waits for your assistant to think. It shows you the sentence to say to it, and moves on by itself when it's ready.
 
-### A. Start
-| Step | What it asks | Tip |
-|---|---|---|
-| A1 Welcome | | |
-| A2 Format | 9:16 vertical, 16:9 landscape, or both | In 16:9 the graphics place themselves in the free part of the frame. |
-| A3 Your clip | 20–60 s of you talking to the camera | **Upload it.** Then "See it on my clip" shows the captions, fonts, emphasis and zoom on your own face. If you make both formats, upload one clip for each. |
-| A4 Brand book | A PDF, images or a link | Its colours (and, without reference videos, its fonts) pre-fill the next steps. |
-| A5 Your brand | Your name or brand, handle, the language you speak in your videos, website, text colour, accent colour | |
+### Session 1: what you show (about 15 minutes)
 
-### B. About you
-These answers are what make the assistant edit like you, not like everyone else.
-
-| Step | What it asks |
+| What you do | Tip |
 |---|---|
-| B1 What you do | Your business, in your words. |
-| B2 Mission | Why you do it. |
-| B3 Your audience | Who you talk to: a real person, with their problem. |
-| B4 Where you publish | Instagram, TikTok, YouTube Shorts, YouTube, LinkedIn, Facebook. |
-| B5 Kind of content | Educational, personal stories, opinion, behind the scenes, case studies, industry news, sales. Tick all that apply. |
-| B6 How you want to come across | Sliders between opposites: drag each towards what fits you. |
-| B7 Rhythm | How long your videos are, and how often something should appear on screen. |
-| B8 The final action | What people should do after watching: follow, DM, join your list, visit your site, buy, or nothing. |
-| B9 Your best-performing videos | Optional links. They are downloaded to your computer and transcribed; your assistant studies their hooks and structure (not their topics) to write your scripting guide. |
-| B10 What the engine understood | A summary sentence of you. Correct it if it's wrong. |
+| Choose your language and format (9:16, 16:9 or both) | |
+| Upload your clip | Talk the way you usually talk. If you make both formats, upload one clip for each. |
+| Add texts you wrote | Don't polish them. Your voice is read from them. |
+| Add images you love, images you can't stand, and screenshots of graphics you like | Anything counts: a book cover, a room, a poster. |
+| Add your logo, brand book, name, colours | Optional except your name. |
+| Add your best videos | Optional links, downloaded to your computer and studied for their hooks and structure. |
+| Answer a few facts: what you do, who you talk to, their problem, where you publish, how long, what people should do at the end | The more specific, the better. *"Women aged 30–45 who run a service business alone and feel guilty about raising their prices."* |
 
-**Example answer (B3, your audience):**
-> Women aged 30–45 who run a small service business alone, work 60 hours a week and feel guilty about raising their prices.
+Then tell your assistant: **"I finished session 1."** While you wait, your clip is prepared in the background (about 10 minutes for a
+3-minute 4K clip).
 
-The more specific, the better the edits: your assistant uses this to decide which ideas deserve a graphic.
+### Session 2: the mirror and your eye (about 20 minutes)
 
-### C. Your style
-First, **C0** asks how to choose your style:
-- **From videos I like** (recommended): paste 5–20 videos you admire. Your assistant studies them as design (type, colours,
-  animations, pace), then proposes a style **inspired** by them, never copied, rendered on your own clip. You skip C1–C16 and go
-  straight to the proposal (C17).
-- **I pick from examples:** you go through the cards C1–C16 and choose what you like, with a video example for each option.
+1. **The mirror.** 10–15 statements about you, each with its proof (something you wrote, an image, a moment in your clip). Answer
+   *true*, *false*, or *true, but I want to change it*.
+2. **Three directions** on your own clip. Pick one, or take parts of two.
+3. **The eye test.** 15–20 pairs: which one is more you? Before you choose, the assistant has already written down what it thinks
+   you'll pick. When it guesses wrong, it asks why. At the end it tells you how many it got right.
+4. **Your taste constitution.** The rules it learned (when, what, why), your signature moves and your **never** list. Click
+   **Finish**.
 
-| Step | What you choose |
-|---|---|
-| C1 Font family | Serif, sans-serif, monospace or handwritten. |
-| C2 The exact font | Free, open-licence fonts, or your own. |
-| C3 Captions | 1–2 words at a time under your chin, or whole phrases; size and place. |
-| C4 Emphasis | How key words stand out: italic, bold, colour, a highlight box, or a hand-drawn marker (underline, swipe, circle, box, wave). |
-| C5 Photos and B-roll | What may be used: a photo that pops in above your head, a photo beside your head, B-roll in a card, a round clip, full-screen B-roll. |
-| C6 How elements enter | A straight pop, slide + blur, fade + blur, or zoom + blur. |
-| C7 Backgrounds and layout | Layouts that may be used: your footage moved down over an animated background (black, white or a video of yours), a background on the top third, green screen, full-screen B-roll. |
-| C8 Interface graphics | Glass notifications, search bars, alerts, cards (original designs). |
-| C9 Doodles and annotations | Icon flows with arrows, free shapes, icon lists with a counter, box diagrams, speech bubbles, handwritten titles, marker circles, annotations. |
-| C10 Mockups and social | Your site in a browser, a client's message, a phone comment then DM, a phone conversation, notifications, comments, a post, a follow button. |
-| C11 Titles | A title and subtitle above your head, no graphics. |
-| C12 Charts and maps | A map with a route, a chart. |
-| C13 Custom effects | Effects with texture and motion blur. |
-| C14 Cutout | Whether cards sit behind your head or beside it. |
-| C15 Zoom on key ideas | None, a slow push-in, a punch-in, or a push-in that returns. |
-| C16 Sound | The pop sound and the music mood. Press ▶ to hear each; "My own" lets you upload a sound. |
-| C17 Your assistant's proposal | (with "From videos I like") Every proposed choice and original element, rendered on your clip. Approve what you like; for the rest, write briefly what you'd want instead and your assistant redoes it. |
+### Session 3: your first video
 
-"See it on my clip" works on C1, C2, C3, C4 and C15. The first time, the page prepares your clip in the background (a few minutes,
-once per clip); after that each preview is quick.
+Your assistant edits your first real video and writes down every decision with the rule it comes from. You watch it on the review
+page and say what isn't you; the rules get corrected (section 7).
 
-### D. Delivery
-| Step | What it asks |
-|---|---|
-| D1 Delivery | What you get with each video: MP4 with captions, MP4 without captions, XML, SRT. |
-| D2 Final test | (coming in a later version) 15 seconds with your whole style. |
-| D3 Done | Click **Finish** ("Finalizează"). Your style files are written and your assistant gets the summary. |
+### The layout and effect cards
+
+The page with video examples of every option (captions, layouts, interface graphics, mockups, textured effects, zoom, sound) is
+still there: ask your assistant to *"open the style cards"*, or to reopen one of them.
 
 ---
 
@@ -201,20 +174,20 @@ When you click Finish, your assistant takes over:
    voice, your offers, your call to action, hook patterns, key messages, and open questions. **Read it and correct it.** Every
    video is planned against it: which pillar it serves, which idea deserves a graphic or a zoom, the end card.
 3. **Your video identity document** (`identitatea-mea-video.md` in Romanian, `my-video-identity.md` in English): everything you
-   chose, in words, with a brief for any AI assistant on top. Download it from the page (.md, or .zip with your frame sheets and
+   showed and chose, in words, with your taste constitution and a brief for any AI assistant on top. Download it from the page (.md, or .zip with your frame sheets and
    brand book) if you want to use it with another assistant.
 
 ---
 
 ## 6. Making a video
 
-### 6.1 Film and cut
+### 6.1 Film
 
-The editor adds everything **on top of** your video; it does not yet cut your raw footage. Before you hand it over:
+**Raw footage is fine.** Leave the false starts, the retakes and the long pauses in: your assistant makes the rough cut and you
+approve it before anything else happens. If you prefer to cut yourself (CapCut, Premiere, DaVinci, iMovie), that works too.
 
-- **Cut it yourself** (CapCut, Premiere, DaVinci, iMovie, your phone's editor): remove the pauses, the retakes and the mistakes.
-  Keep it as you want it to play.
 - **Don't add** captions, text, music or effects: the editor adds them, in your style.
+- **Retakes:** just say the sentence again. The last complete take is the one kept.
 - **Colour:** grade it as you like. The editor never changes your colours.
 - **Format:** 9:16 or 16:9. Any size and frame rate works: if your video isn't already 1080×1920 (or 1920×1080) at 25 fps, the
   editor makes a converted **copy** in the project folder and edits that; your original is never changed. A clip that isn't 9:16 or
@@ -222,6 +195,15 @@ The editor adds everything **on top of** your video; it does not yet cut your ra
 - **HDR:** turn it off on your phone (or export in SDR). HDR footage looks washed out after editing.
 - **Sound:** a clip-on or phone mic close to you beats any camera mic. The transcription, and so the timing of every graphic, depends
   on clear speech.
+
+### 6.1b The rough cut (raw footage)
+
+1. Give your assistant the raw file, several files, or a folder. If you wrote a script, give it that too.
+2. It transcribes every word, then cuts the fillers ("um", "ăăă"), the false starts, the repeated takes and the long pauses, and
+   reads the result like an editor would.
+3. **The review page opens.** The cut plays next to everything you filmed. Removed pieces are crossed out with the reason. You can
+   play any of them, **bring it back**, cut more, or leave a note.
+4. Click **Approve the cut**. Only then are graphics, captions and sound added.
 
 ### 6.2 Gather what should appear
 
@@ -256,6 +238,8 @@ Open your assistant **inside the `FramingYou` folder**, so it reads its notes. T
 > Video nou: Videos/preturi/preturi.mp4. E despre de ce mi-am crescut prețurile. Pozele sunt în același folder.
 
 ### 6.4 What your assistant does
+
+With raw footage, the rough cut and your approval come first (6.1b). Then:
 
 1. **Creates a project** for the video (in `FramingYou/projects/`), converting a copy of the video if needed.
 2. **Transcribes** and times every word, then **reads** the transcript with your strategy in mind.
@@ -305,6 +289,10 @@ Say what you want in your own words. Your assistant changes only what you asked 
 
 The difference between **this video** and **always** matters: say "always" or "from now on" when you mean your style.
 
+**Or show it on the video.** Ask to *"open the review page"*: stop the video at a moment and click a reaction (remove, too much,
+too little, wrong word, too fast, keep this, more like this), or type a note. Your assistant changes this video, and a reaction you
+repeat becomes one of your rules.
+
 ---
 
 ## 8. What can appear on screen
@@ -337,10 +325,18 @@ Everything below follows your style (fonts, colours, accent, sound) and appears 
 - a subtle zoom on a handful of key ideas (none, push-in, punch-in, or push-in and return), never while a picture or doodle is on
   screen.
 
+**Texture and handmade (only if you want it)**
+- a photo on torn paper with tape, a paper title, a wall of words, a scrap-paper checklist;
+- hand-drawn arrows, circles, underlines, ticks and boxes that are heard as they're drawn;
+- paper and grain backgrounds, a paper tear between two moments;
+- a handmade motion (graphics move like stop-motion while your footage stays smooth), at strength 1, 2 or 3. It's off unless you
+  ask.
+
 **Sound**
-- a pop on each new picture (your own sound, or the built-in one);
-- tick-tock, marker, typing, chime and whoosh where they fit;
-- your music quietly under your voice (if your profile has a track; music packs are coming).
+- a pop on each new picture (your own sound, or one of the built-in ones);
+- tick-tock, marker, typing, chime, paper, tape and whoosh sounds where they fit;
+- your own music quietly under your voice, if you put a track in your profile. There is no built-in music, so what plays is music
+  you have the rights to.
 
 **Rules the editor always keeps**
 - Your face is never covered.
@@ -353,10 +349,11 @@ Everything below follows your style (fonts, colours, accent, sound) and appears 
 
 - **Ask your assistant:** *"I want my accent words in yellow from now on"*, *"Switch my captions to whole phrases"*, *"Use a calmer
   pop."*
-- **Redo one step of the onboarding:** *"Reopen the captions step of my onboarding"*. Your assistant runs
-  `./fyem onboard --step C3`, you choose again, click Finish, and your style is updated.
+- **Choose from the cards:** *"Open the captions card"*. Your assistant runs `./fyem onboard --step C3`, you choose, click
+  Finish, and your style is updated.
+- **Redo part of your taste:** *"Continue my onboarding, I want to change my direction"*.
 - **For one video only:** say "only for this video".
-- **New reference videos:** *"Here are 5 more videos I like, update my proposal."*
+- **New things you like:** *"Here are more screenshots of graphics I like, update my taste."*
 
 ---
 
@@ -372,6 +369,8 @@ FramingYou/
     identitatea-mea-video.md         your video identity document (my-video-identity.md in English)
     references.md                    the study of your reference videos (if any)
     elements/                        the original elements designed for you
+    taste/                           your evidence, your rules (rules.yaml) and your reactions (log.yaml)
+    handmade/                        your own paper, tape, marks and transitions (if you use the handmade look)
     fonts/  sfx/  music/             your fonts, sounds and music
     refs/  viral/                    downloaded reference videos and your best videos (study material)
     test/                            your onboarding clip(s)
@@ -388,7 +387,7 @@ FramingYou/
 
 ## 11. When something goes wrong
 
-**Your assistant repairs it.** When a step fails, it reads the error, finds the cause, chooses the fix and applies it, then tells you
+**Your assistant repairs it.** It starts with a check of your computer (`./fyem doctor`). When a step fails, it reads the error, finds the cause, chooses the fix and applies it, then tells you
 in one sentence what happened. You don't have to choose between technical options. Examples of what you might read:
 
 > Windows didn't know yet where the video tool was installed; I fixed that, continuing.
@@ -409,6 +408,8 @@ If three different fixes don't solve a problem, it stops, tells you plainly what
 | The onboarding page didn't open | Ask your assistant for the address, or double-click **Start Onboarding Process** in `FramingYou`. |
 | "Preparing your clip" takes a while | Normal the first time (a minute or two); it happens once per clip. |
 | A word is wrong in the captions | Tell your assistant the right word; it's fixed in the transcript, so it stays fixed. |
+| The rough cut removed something you wanted | On the review page, click **Bring back** next to it. |
+| "The rough cut isn't approved yet" | Open the review page and click **Approve the cut**. |
 | A card covers your face | Tell your assistant the time; it checks the cutout. |
 | A reference video from Instagram didn't download | Tick "use my browser's login" on the page, or drop the video file instead of the link. |
 | Your disk is almost full | Ask your assistant how much each video uses; it can remove the working files of finished videos (it asks first). |
@@ -433,6 +434,8 @@ everyone.
   assistant to delete them whenever you want.
 - **Fonts:** the built-in fonts are free, open-licence fonts. If you add your own, make sure your licence allows video use.
 - **Music, photos and B-roll:** use only what you have the rights to.
+- **Licence:** the editor is free and open source (MIT). One model it downloads, the one that times each word, is for
+  **non-commercial** use (CC-BY-NC 4.0). The details are in `NOTICE.md`.
 - **No accounts, no passwords:** nothing here needs a login, and your assistant never types a password for you.
 
 ---
@@ -460,7 +463,7 @@ program uses them.
 
 **Which AI assistant is best?** Any of Claude Code, Codex, Cursor or Gemini CLI can do it. Use the one you already pay for.
 
-**Does it cut my pauses and retakes?** Not yet. Cut your video first (section 6.1); the editor does everything after that.
+**Does it cut my pauses and retakes?** Yes, and you approve the cut before anything is added (section 6.1b).
 
 **Can I edit the result myself?** Yes. Open the XML in Premiere Pro or DaVinci Resolve: every graphic, caption and sound is on its
 own track.
@@ -501,6 +504,7 @@ your assistant never turns off a security protection to make it work.
 | **Profile** | Your folder of style, strategy and document (`profiles/me`). |
 | **Project** | One video's folder, with its settings and working files. |
 | **Render** | Making the final video file. |
+| **Rough cut** | Your footage with the pauses, retakes and mistakes taken out, before any graphics. |
 | **Safe zone** | The part of the screen not hidden by the platform's buttons and text. |
 | **SRT** | A subtitle file you can upload next to your video. |
 | **XML** | A project file that video editing programs can open. |
@@ -515,8 +519,13 @@ You never need these, but here they are. On Windows, write `.\fyem.cmd` instead 
 |---|---|
 | `./setup/install.sh` (Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1`) | Install or repair. Safe to run again. |
 | `./fyem onboard` | Open the onboarding (continues where you left off). |
-| `./fyem onboard --step C3` | Reopen one step. |
-| `./fyem strategy --profile profiles/me` | Gather everything for the strategy; `--check` validates `strategy.yaml`. |
+| `./fyem onboard --step C3` | Open one of the style cards. |
+| `./fyem doctor` | Check the computer and say how to fix what's missing. |
+| `./fyem new projects/raising-prices --raw ~/Videos/raising-prices --profile profiles/me` | Create a project from raw footage (add `--script script.txt` if there is one). |
+| `./fyem cut projects/raising-prices` | Propose the rough cut; add `--render` to make it. |
+| `./fyem review projects/raising-prices` | The review page: the rough cut to approve, or the finished video to react to. |
+| `./fyem handmade` | Make your own paper, tape, marks and transitions in your profile. |
+| `./fyem strategy --profile profiles/me` | Gather everything for the taste hand-off that is due and for the strategy; `--check` validates the files written. |
 | `./fyem refs --profile profiles/me` | Finish downloading and measuring reference videos; `--add <link>` adds one. |
 | `./fyem new projects/raising-prices --source ~/Videos/raising-prices/raising-prices.mp4 --profile profiles/me` | Create a project for a video (a converted copy is made if it isn't 1080×1920 / 1920×1080 at 25 fps). |
 | `./fyem run projects/raising-prices` | Run every step. |
@@ -527,5 +536,5 @@ You never need these, but here they are. On Windows, write `.\fyem.cmd` instead 
 The steps, in order: `audio`, `transcribe`, `align`, `cuts`, `edl`, `faces`, `plan`, `matte-inputs`, `matte`, `refine`,
 `graphics`, `captions`, `music`, `sfx`, `master`, `render`, `export`, `qa`. Each writes a log in `<project>/work/logs/<step>.log`.
 
-For how the editor works inside, see [ENGINE.md](ENGINE.md). For how the assistant runs the onboarding, see
+For how the editor works inside, see [ENGINE.md](ENGINE.md). The rough cut: [ROUGH_CUT.md](ROUGH_CUT.md). For how the assistant runs the onboarding, see
 [ONBOARDING.md](ONBOARDING.md). For the strategy, see [STRATEGY.md](STRATEGY.md). Windows details: [WINDOWS.md](WINDOWS.md).

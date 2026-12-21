@@ -1,28 +1,36 @@
-""""Vezi pe clipul meu": 5 seconds of the client's own clip, rendered with the style option on a card.
+"""Previews on the client's own clip.
 
   prepare   when a clip is uploaded (A3) the engine gets it ready once, in the background: audio -> transcribe -> align -> cuts -> edl
-            -> faces, in a hidden project at <profile>/test/.prep/<clip>/ (about a minute for a 30 s clip), and picks the 5 s window with
-            the most speech plus one longer word to show as the accent.
-  render    a preview = the option on top of the client's answers so far (compile.compile_all, so it is exactly what the finished
-            style.yaml would hold), tried through FYEM_STYLE on a light copy of that project (footage + captions, no pictures, no cutout)
-            -> <profile>/test/.previews/<hash>.mp4, small, no sound. The same preview is never rendered twice.
+            -> faces, in a hidden project at <profile>/test/.prep/<clip>/ (about a minute for a 30 s clip), and picks two windows:
+            the 5 s with the most speech (+ one longer word to show as the accent) for the light previews, and 10-15 s that start and
+            end on a pause for the full previews.
+  light     "Vezi pe clipul meu" (v3 cards C1 C2 C3 C4 C15): the option on top of the client's answers so far (compile.compile_all, so it
+            is exactly what the finished style.yaml would hold), tried through FYEM_STYLE on that project (footage + captions, no
+            pictures, no cutout) -> <profile>/test/.previews/<hash>.mp4, small, no sound.
+  full      onboarding v4 (the directions and the eye-test pairs): the 10-15 s window becomes its own project in .prep/<clip>/full/
+            (cut from the conformed clip, prepared with the same steps) and its cutout (mattes) is computed ONCE; every variant is then
+            `cli.py run --from graphics --to master` with the variant's style in FYEM_STYLE and a generated edit.py with its one graphic
+            (graphics + captions + cutout + pops + the client's own music), composed and muxed -> .previews/<hash>.mp4 (540x960, sound).
+            When only captions or sound differ from the variant before, the graphics frames are reused (no graphics step).
 
-Which steps: the ones that change captions or the footage itself (C1 font family, C2 font, C3 captions, C4 accent, C15 zoom). The other
-cards need pictures and a cutout of the speaker, so they keep the example on Cristi's clips (PREVIEW_STEPS).
-
-One worker thread does everything, one job at a time, so the machine is never overloaded."""
+One worker thread does everything, one job at a time and in order (the clip, its window, the directions, then the pairs), so the machine
+is never overloaded; the full previews render while the client answers the mirror. The same preview is never rendered twice."""
 import os, sys, re, json, copy, hashlib, shutil, subprocess, threading, queue, time
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ENGINE = os.path.dirname(HERE); ROOT = os.path.dirname(ENGINE)
+with open(os.path.abspath(__file__), "rb") as _f: REV = hashlib.sha1(_f.read()).hexdigest()[:8]     # a new version of this file renders the cached full previews again
 sys.path.insert(0, HERE)
 import compile as CP
 import steps as ST
 
 PREVIEW_STEPS = ("C1", "C2", "C3", "C4", "C15")
 VIDEO = (".mp4", ".mov", ".m4v", ".mkv", ".webm")
-WINDOW = 5.0            # seconds shown
-PREP_STEPS = "audio,transcribe,align,cuts,edl,faces"
+WINDOW = 5.0            # seconds shown by a light preview
+FULL = (10.0, 15.0)     # a full preview window: at least / at most
+SHORT = 7.0             # an eye-test pair shows this much of the window, around its graphic
+PREP_A, PREP_B = "audio,transcribe", "align,cuts,edl,faces"
+MATTES = "matte-inputs,matte,refine"
 
 
 def probe(path):
@@ -32,8 +40,26 @@ def probe(path):
     return (h, w) if kv.get("rotation", "0").lstrip("-") in ("90", "270") else (w, h)
 
 
+_FMT = {}
+
+
 def fmt_of(path):
-    w, h = probe(path); return "9:16" if h > w else "16:9"
+    """9:16 or 16:9, asked from ffprobe once per file (the page asks for the previews every few seconds)"""
+    st = os.stat(path); k = (path, st.st_size, st.st_mtime_ns)
+    if k not in _FMT: w, h = probe(path); _FMT[k] = "9:16" if h > w else "16:9"
+    return _FMT[k]
+
+
+def _jload(path):
+    with open(path, encoding="utf-8") as f: return json.load(f)
+
+
+def _jsave(path, data):
+    with open(path, "w", encoding="utf-8") as f: json.dump(data, f, ensure_ascii=False)
+
+
+def _ysave(path, data):
+    with open(path, "w", encoding="utf-8") as f: yaml.safe_dump(data, f, allow_unicode=True, sort_keys=False)
 
 
 def pick_window(words, end, length=WINDOW):
@@ -47,10 +73,35 @@ def pick_window(words, end, length=WINDOW):
         n = sum(1 for x in words if x["s"] >= t0 and x["e"] <= t0 + length)
         if n > best[0]: best = (n, t0)
     t0 = best[1]; t1 = min(end, t0 + length)
+    return round(t0, 2), round(t1, 2), accent_in(words, t0, t1)
+
+
+def accent_in(words, t0, t1):
     inside = [x for x in words if x["s"] >= t0 + 0.4 and x["e"] <= t1 - 0.4]
     clean = lambda s: re.sub(r"[^\w-]+", "", s, flags=re.UNICODE).lower()
     cand = sorted((clean(x["w"]) for x in inside if len(clean(x["w"])) >= 6), key=len, reverse=True)
-    return round(t0, 2), round(t1, 2), (cand[0] if cand else None)
+    return cand[0] if cand else None
+
+
+def pick_full_window(words, end, lo=FULL[0], hi=FULL[1]):
+    """10-15 s for the full previews: starts on a word after a pause (or the first word), ends on a word before a pause (or the last word),
+    with the most words in it -> (t0, t1)"""
+    if not words: return 0.0, round(min(end, hi), 2)
+    n = len(words); gap_before = lambda i: i == 0 or words[i]["s"] - words[i - 1]["e"] >= 0.25
+    gap_after = lambda j: j == n - 1 or words[j + 1]["s"] - words[j]["e"] >= 0.25
+    best = None
+    for i in range(n):
+        if not gap_before(i): continue
+        for j in range(i, n):
+            d = words[j]["e"] - words[i]["s"]
+            if d > hi - 0.6: break
+            if d >= lo - 0.6 and gap_after(j):
+                sc = (j - i + 1, -i)
+                if not best or sc > best[0]: best = (sc, i, j)
+    if not best:                                            # no pause-to-pause stretch: the first 12 s of speech
+        t0 = max(0.0, words[0]["s"] - 0.25); return round(t0, 2), round(min(end, t0 + 12.0), 2)
+    _, i, j = best
+    return round(max(0.0, words[i]["s"] - 0.25), 2), round(min(end, words[j]["e"] + 0.35), 2)
 
 
 def speech_pace(words, end):
@@ -63,23 +114,102 @@ def speech_pace(words, end):
             "pauses_over_0_6s": len(long_), "pause_share": round(sum(g for g in gaps if g > 0.25) / max(talk, 1e-6), 3)}
 
 
+# ---- the aligner needs letters: a word written with digits or signs only ("23.08", "6,", "&") gets a spoken form in project.yaml
+DIGITS = {"ro": "zero unu doi trei patru cinci șase șapte opt nouă".split(), "en": "zero one two three four five six seven eight nine".split()}
+SIGNS = {"ro": {".": "punct", ",": "virgulă", "%": "la sută", "&": "și", "+": "plus", "€": "euro", "$": "dolari", ":": "și", "/": "pe", "-": "minus", "#": "diez"},
+         "en": {".": "point", ",": "comma", "%": "percent", "&": "and", "+": "plus", "€": "euro", "$": "dollars", ":": "and", "/": "per", "-": "minus", "#": "hash"}}
+
+
+def spell(word, lang="ro"):
+    lang = lang if lang in DIGITS else "en"; out = []
+    for ch in word:
+        if ch.isdigit(): out.append(DIGITS[lang][int(ch)])
+        elif ch in SIGNS[lang]: out.append(SIGNS[lang][ch])
+    return " ".join(out) or ("a" if lang == "ro" else "uh")
+
+
+def spoken_fixes(tx, lang="ro"):
+    """{key: spoken form} for every transcript word without a letter (the key the aligner looks up: lower case, trailing punctuation off)"""
+    out = {}
+    for s in tx.get("segments", []):
+        for w in s.get("text", "").split():
+            if re.search(r"[^\W\d_]", w, flags=re.UNICODE): continue
+            k = re.sub(r"[.,;:?!\"]+$", "", w.lower()).strip()
+            if k and k not in out: out[k] = spell(k, lang)
+    return out
+
+
 def style_for(step, option, fmt, answers, profile_dir):
     """the style the finished onboarding would hold if `option` were chosen at `step` (for this format) -> (style dict, warnings)"""
     a = copy.deepcopy(answers or {})
     scope = fmt if (ST.BY_ID[step].get("per_format")) else "all"
     cur = dict((a.get(step) or {}).get(scope) or {}); cur["pick"] = option; a.setdefault(step, {})[scope] = cur
     if step == "C1": (a.get("C2") or {}).pop("all", None)          # the family decides the font, not an earlier exact-font pick
-    style, _brief, warn = CP.compile_all(profile_dir, a)
+    style, _brief, warn = CP.compile_all(profile_dir, a, taste=False)
     style.pop("preferences", None)
     return style, warn
 
 
+# ---- the edit.py of a full preview: one graphic (or none), timed on the words of the window
+def _py(x): return repr(x)          # a Python literal (None, not JSON's null); non-ASCII stays as it is in a UTF-8 file
+
+
+def edit_py(graphic, words, end, key_zoom="none", pop=True):
+    g = graphic if isinstance(graphic, dict) else {"kind": "none"}; k = g.get("kind", "none")
+    acc = accent_in(words, 0, end) or (max((w["w"] for w in words), key=len) if words else "")
+    first = " ".join(w["w"] for w in words[:4]).strip(" ,.") if words else ""
+    L = ['"""a full preview (written by engine/onboard/previews.py): the creator\'s own clip with one graphic"""',
+         "import timeline as TL, shots_lib as S, extras as X, gx, layout, rhythm", "from gx import T",
+         "END = TL.N / TL.FPS", "def at(word, default):",
+         "    try: return T(word) if word else default", "    except KeyError: return default",
+         f"T0 = min(END - 1.5, at({_py(g.get('at'))}, END / 3))", "T1 = min(END - 0.3, T0 + 3.6)"]
+    number = str(g.get("text") or next((w["w"].strip(".,") for w in words if re.fullmatch(r"\d+[.,]?\d*%?[.,]?", w["w"])), ""))
+    if k == "bigstat" and not number: k = "banner"      # never a made-up figure: with no number in the clip, the key word goes big
+    if k in ("banner", "title"):          # a line of text above the head: where the head really is in this stretch (a close shot leaves little room)
+        txt = str(g.get("text") or (acc if k == "banner" else first or acc) or "…"); size = min(120 if k == "banner" else 90, int(1700 / max(6, len(txt))))
+        L += ["_top = layout.speaker_box(T0, T1)[1]",
+              f"_y = lambda s: max(70 + s // 2, min(285, int(_top) - s // 2 - 20))"]
+        if k == "banner":
+            L.append(f"gx.banner(T0, T1, {_py(txt)}, size={size}, y=_y({size}), it=True, underline=True, name='preview banner')")
+        else:
+            L += ["if _top >= 400:",
+                  f"    X.title(T0, T1, {_py(txt)}, sub={_py(g.get('sub'))}, where='above', name='preview title')",
+                  "else:",
+                  f"    gx.banner(T0, T1, {_py(txt)}, size={size}, y=_y({size}), name='preview title')"]
+    elif k == "bigstat":
+        num = re.sub(r"[^\d]", "", number); cnt = int(num) if num and int(num) < 10**7 and number.strip(".,").isdigit() else None
+        L.append(f"gx.bigstat(T0, T1, {_py(number)}, {_py(str(g.get('label') or acc))}, count_to={cnt}, name='preview stat')")
+    elif k in ("flow", "icon_list"):
+        items = g.get("items") or [{"icon": "bulb", "label": acc or "idee"}, {"icon": "gear", "label": (words[len(words) // 2]["w"].strip(".,") if words else "pas")}]
+        L.append("_t = T0; _items = []")
+        for i, it in enumerate(items[:4]):
+            L.append(f"_t = max(_t + (0.0 if not _items else 0.7), at({_py(it.get('at'))}, T0 + {0.8 * i}))")
+            L.append(f"_items.append(({_py(it.get('icon', 'star'))}, {_py(str(it.get('label') or ''))}, min(_t, END - 1.0)))")
+        L.append("T1 = min(END - 0.3, _items[-1][2] + 2.4)")
+        L.append("gx.flow(T1, _items, 'preview flow')" if k == "flow" else "gx.icon_list(T1, _items, None, 'preview list')")
+    elif k == "search":
+        L.append(f"X.searchbar(T0, T1, {_py(str(g.get('text') or first or acc))}, name='preview search')")
+    elif k == "layout":
+        L.append(f"X.background(T0, min(END - 0.2, T0 + 4.5), mode={_py(g.get('mode', 'split'))}, bg={_py(g.get('bg', 'dark'))}, note='preview layout')")
+        L.append("T1 = min(END - 0.2, T0 + 4.5)")
+    if k != "none" and pop: L.append("gx.snd(T0, 'pop', 'preview graphic')")
+    if key_zoom != "none":           # one key idea, away from the graphic (layers.render drops it where a graphic is on screen)
+        L += ["_a, _b = (T1 + 0.4, min(END - 0.2, T1 + 3.2)) if END - T1 > 1.8 else (0.3, max(0.4, T0 - 0.4))" if k != "none" else "_a, _b = 0.4, min(END - 0.2, 3.4)",
+              "if _b - _a > 1.0: rhythm.idea(_a, _b, 'preview idea')"]
+    L += ["", 'if __name__ == "__main__":', "    import layers; layers.render()", ""]
+    return "\n".join(L)
+
+
+GFX_INDEPENDENT = ("captions", "sound", "music", "master", "preferences", "transcribe", "name", "handle", "language", "languages", "content_formats", "output")
+
+
 class Previews:
-    def __init__(self, profile, answers_fn):
+    def __init__(self, profile, answers_fn, work=True):
         self.profile = profile; self.answers = answers_fn
         self.test = os.path.join(profile, "test"); self.prep_dir = os.path.join(self.test, ".prep"); self.out = os.path.join(self.test, ".previews")
-        self.q = queue.Queue(); self.lock = threading.Lock(); self.prep = {}; self.jobs = {}; self.n = 0
-        threading.Thread(target=self._worker, daemon=True).start()
+        self.q = queue.Queue(); self.lock = threading.Lock(); self.prep = {}; self.window = {}; self.jobs = {}; self.full = {}; self.n = 0
+        self.working = work; self.full_wanted = False; self._base = (None, None)       # full_wanted: onboarding v4 (the window + its cutout)
+        if work: threading.Thread(target=self._worker, daemon=True).start()
 
     # ------------------------------------------------------------ clips
     def clips(self):
@@ -93,17 +223,31 @@ class Previews:
             try: f = fmt_of(p)
             except Exception: continue
             st = self.prep.get(c) or {"state": "ready" if os.path.exists(os.path.join(self._proj(c), "prep.json")) else "none"}
-            out.append({"name": c, "fmt": f, **st})
+            wn = self.window.get(c) or {"state": "ready" if os.path.exists(os.path.join(self._proj(c), "full", "window.json")) else "none"}
+            out.append({"name": c, "fmt": f, **st, "window": wn})
         return {"steps": list(PREVIEW_STEPS), "clips": out}
 
     def _proj(self, clip): return os.path.join(self.prep_dir, re.sub(r"[^\w.-]+", "_", clip))
 
     def ensure_prep(self):
-        """start the preparation of every uploaded clip that is not ready yet"""
+        """start the preparation of every uploaded clip that is not ready yet (and of its full-preview window)"""
         for c in self.clips():
-            if os.path.exists(os.path.join(self._proj(c), "prep.json")): self.prep.setdefault(c, {"state": "ready"}); continue
+            if os.path.exists(os.path.join(self._proj(c), "prep.json")):
+                self.prep.setdefault(c, {"state": "ready"})
+                if self.full_wanted: self.ensure_window(c)
+                continue
             if (self.prep.get(c) or {}).get("state") in ("queued", "running"): continue
             self.prep[c] = {"state": "queued"}; self.q.put(("prep", c))
+
+    def ensure_window(self, clip):
+        if os.path.exists(os.path.join(self._proj(clip), "full", "window.json")): self.window.setdefault(clip, {"state": "ready"}); return
+        if (self.window.get(clip) or {}).get("state") in ("queued", "running", "error"): return
+        self.window[clip] = {"state": "queued"}; self.q.put(("window", clip))
+
+    def clip_for(self, fmt=None):
+        want = fmt or ((self.answers().get("A2") or "9:16").replace("both", "9:16"))
+        c = next((c for c in self.state()["clips"] if c["fmt"] == want), None) or next(iter(self.state()["clips"]), None)
+        return c
 
     # ------------------------------------------------------------ requests
     def request(self, step, option, fmt):
@@ -119,41 +263,157 @@ class Previews:
 
     def job(self, jid): return self.jobs.get(jid) or {"state": "error", "error": "unknown job"}
 
+    def full_request(self, overrides, graphic=None, short=False, fmt=None):
+        """a full preview of a style (overrides on top of the answers so far) with one graphic -> {"key", "state", "url"?}; idempotent"""
+        c = self.clip_for(fmt)
+        if not c: return {"state": "error", "error": "no clip uploaded"}
+        style = _merge(self.base_style(), overrides or {})
+        spec = {"rev": REV, "clip": c["name"], "size": os.path.getsize(os.path.join(self.test, c["name"])), "style": style, "graphic": graphic or {"kind": "none"}, "short": bool(short),
+                "music": sorted(os.listdir(os.path.join(self.profile, "music"))) if os.path.isdir(os.path.join(self.profile, "music")) else []}
+        key = hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+        dst = os.path.join(self.out, key + ".mp4")
+        if os.path.exists(dst): self.full[key] = {"state": "done", "url": f"/preview/{key}.mp4"}
+        with self.lock:
+            cur = self.full.get(key)
+            if not cur:
+                self.full[key] = {"state": "queued"}; self.ensure_prep(); self.q.put(("full", key, spec))
+        return {"key": key, **self.full[key]}
+
+    def full_state(self, key): return self.full.get(key) or {"state": "none"}
+
+    def base_style(self):
+        """the style of the answers so far without the taste (compile.compile_all), cached while the answers don't change"""
+        a = self.answers(); k = json.dumps(a, sort_keys=True, ensure_ascii=False) + str(sorted(os.listdir(os.path.join(self.profile, "fonts"))) if os.path.isdir(os.path.join(self.profile, "fonts")) else "")
+        if self._base[0] != k: self._base = (k, CP.compile_all(self.profile, a, taste=False)[0])
+        return copy.deepcopy(self._base[1])
+
     # ------------------------------------------------------------ worker
     def _worker(self):
         while True:
             item = self.q.get()
             try:
                 if item[0] == "prep": self._do_prep(item[1])
+                elif item[0] == "window": self._do_window(item[1])
+                elif item[0] == "full": self._do_full(item[1], item[2])
                 else: self._do_render(*item[1:])
             except Exception as e:                      # a failed job says why, the worker lives on
-                if item[0] == "prep": self.prep[item[1]] = {"state": "error", "error": str(e)[-400:]}
-                else: self.jobs[item[1]] = {"state": "error", "error": str(e)[-400:]}
+                msg = str(e)[-600:]
+                if item[0] == "prep": self.prep[item[1]] = {"state": "error", "error": msg}
+                elif item[0] == "window": self.window[item[1]] = {"state": "error", "error": msg}
+                elif item[0] == "full": self.full[item[1]] = {"state": "error", "error": msg}
+                else: self.jobs[item[1]] = {"state": "error", "error": msg}
+
+    def _run(self, project, steps, style=None, frm=None, to=None):
+        env = dict(os.environ, FYEM_STYLE=json.dumps(style or {"transcribe": {"force_language": True}}, ensure_ascii=False))
+        args = ["--from", frm, "--to", to] if frm else ["--only", steps]
+        r = subprocess.run([sys.executable, os.path.join(ENGINE, "cli.py"), "run", project] + args, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode: raise RuntimeError(f"{steps or frm + '..' + to} failed:\n" + (r.stdout + r.stderr)[-700:])
+
+    def _prepare(self, d, lang):
+        """audio + transcribe, the spoken forms for words without letters, then align .. faces (cli.py run, as for any project)"""
+        self._run(d, PREP_A)
+        tx = os.path.join(d, "work", "tx_clean.json")
+        if os.path.exists(tx):
+            fx = spoken_fixes(_jload(tx), lang)
+            if fx:
+                with open(os.path.join(d, "project.yaml"), encoding="utf-8") as f: y = yaml.safe_load(f) or {}
+                y["spoken"] = {**fx, **(y.get("spoken") or {})}; _ysave(os.path.join(d, "project.yaml"), y)
+        self._run(d, PREP_B)
 
     def _do_prep(self, clip):
         self.prep[clip] = {"state": "running"}
         d = self._proj(clip); os.makedirs(os.path.join(d, "work"), exist_ok=True)
         import conform                              # a phone clip (4K, 30 fps, 4:5 ...) -> a 25 fps copy in the hidden project
         src = conform.conform(os.path.join(self.test, clip), d)
-        lang = ((self.answers().get("A5") or {}).get("language")) or "ro"
+        lang = ((self.answers().get("A5") or {}).get("language")) or "ro"; lang = "ro" if lang == "both" else lang
         yml = {"name": "preview", "source": src, "assets": self.test, "output": os.path.join(d, "out"), "profile": self.profile, "language": lang,
                "accents": [], "faces": {"fix_local": False, "fix_global": True}}
-        yaml.safe_dump(yml, open(os.path.join(d, "project.yaml"), "w", encoding="utf-8"), allow_unicode=True, sort_keys=False)
-        env = dict(os.environ, FYEM_STYLE=json.dumps({"transcribe": {"force_language": True}}))
-        r = subprocess.run([sys.executable, os.path.join(ENGINE, "cli.py"), "run", d, "--only", PREP_STEPS], env=env, capture_output=True, text=True)
-        if r.returncode: raise RuntimeError("preparing the clip failed:\n" + (r.stdout + r.stderr)[-500:])
-        words = json.load(open(os.path.join(d, "work", "words_final.json"))); end = json.load(open(os.path.join(d, "work", "edl.json")))["END"]
+        if os.path.exists(os.path.join(d, "project.yaml")):
+            with open(os.path.join(d, "project.yaml"), encoding="utf-8") as f: yml["spoken"] = (yaml.safe_load(f) or {}).get("spoken") or {}
+        _ysave(os.path.join(d, "project.yaml"), yml)
+        self._prepare(d, lang)
+        words = _jload(os.path.join(d, "work", "words_final.json")); end = _jload(os.path.join(d, "work", "edl.json"))["END"]
         t0, t1, acc = pick_window(words, end)
-        if acc: yml["accents"] = [acc]; yaml.safe_dump(yml, open(os.path.join(d, "project.yaml"), "w", encoding="utf-8"), allow_unicode=True, sort_keys=False)
-        json.dump({"t0": t0, "t1": t1, "accent": acc, "fps": 25, "fmt": fmt_of(src), "pace": speech_pace(words, end),
-                   "transcript": " ".join(w["w"] for w in words)}, open(os.path.join(d, "prep.json"), "w"), ensure_ascii=False)
+        if acc:
+            with open(os.path.join(d, "project.yaml"), encoding="utf-8") as f: yml = yaml.safe_load(f)
+            yml["accents"] = [acc]; _ysave(os.path.join(d, "project.yaml"), yml)
+        f0, f1 = pick_full_window(words, end)
+        _jsave(os.path.join(d, "prep.json"), {"t0": t0, "t1": t1, "accent": acc, "fps": 25, "fmt": fmt_of(src), "pace": speech_pace(words, end),
+                                              "transcript": " ".join(w["w"] for w in words), "full": {"t0": f0, "t1": f1}})
         self.prep[clip] = {"state": "ready"}
+        if self.full_wanted: self.ensure_window(clip)
+
+    def _do_window(self, clip):
+        """the full-preview window as its own project: cut, prepared, and its cutout computed once for every variant"""
+        d = self._proj(clip)
+        if not os.path.exists(os.path.join(d, "prep.json")): self._do_prep(clip)
+        if os.path.exists(os.path.join(d, "full", "window.json")): self.window[clip] = {"state": "ready"}; return
+        self.window[clip] = {"state": "running"}
+        prep = _jload(os.path.join(d, "prep.json")); win = prep.get("full")
+        if not win:
+            words = _jload(os.path.join(d, "work", "words_final.json")); win = dict(zip(("t0", "t1"), pick_full_window(words, _jload(os.path.join(d, "work", "edl.json"))["END"])))
+            prep["full"] = win; _jsave(os.path.join(d, "prep.json"), prep)
+        with open(os.path.join(d, "project.yaml"), encoding="utf-8") as f: py = yaml.safe_load(f)
+        fd = os.path.join(d, "full"); os.makedirs(os.path.join(fd, "work"), exist_ok=True)
+        src = os.path.join(fd, "window.mov")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{win['t0']:.3f}", "-i", py["source"], "-t", f"{win['t1'] - win['t0']:.3f}", "-map", "0:v:0", "-map", "0:a:0?",
+                        "-c:v", "libx264", "-crf", "12", "-preset", "medium", "-pix_fmt", "yuv420p", "-r", "25", "-c:a", "pcm_s24le", src], check=True)
+        _ysave(os.path.join(fd, "project.yaml"), {"name": "window", "source": src, "assets": self.test, "output": os.path.join(fd, "out"), "profile": self.profile,
+                                                   "language": py.get("language", "ro"), "accents": py.get("accents") or [], "spoken": py.get("spoken") or {},
+                                                   "faces": {"fix_local": False, "fix_global": True}})
+        self._prepare(fd, py.get("language", "ro"))
+        env = dict(os.environ, FYEM_PROJECT=fd, PYTHONPATH=ENGINE + os.pathsep + os.environ.get("PYTHONPATH", ""))
+        r = subprocess.run([sys.executable, "-c", "import timeline as TL; open('matte_runs.txt', 'w', encoding='utf-8').write(' '.join(r['id'] for r in TL.RUNS))"],
+                           cwd=os.path.join(fd, "work"), env=env, capture_output=True, text=True)
+        if r.returncode: raise RuntimeError("listing the shots failed:\n" + r.stderr[-400:])
+        self._run(fd, MATTES)                       # every shot of the window gets its cutout, once
+        words = _jload(os.path.join(fd, "work", "words_final.json")); end = _jload(os.path.join(fd, "work", "edl.json"))["END"]
+        _jsave(os.path.join(fd, "window.json"), {"t0": win["t0"], "t1": win["t1"], "end": end, "accent": accent_in(words, 0, end), "words": words})
+        self.window[clip] = {"state": "ready"}
+
+    def window_info(self, clip=None):
+        c = clip or (self.clip_for() or {}).get("name")
+        p = os.path.join(self._proj(c), "full", "window.json") if c else None
+        return _jload(p) if p and os.path.exists(p) else None
+
+    def _do_full(self, key, spec):
+        dst = os.path.join(self.out, key + ".mp4")
+        if os.path.exists(dst): self.full[key] = {"state": "done", "url": f"/preview/{key}.mp4"}; return
+        self.full[key] = {"state": "running"}
+        clip = spec["clip"]; d = self._proj(clip); fd = os.path.join(d, "full")
+        if not os.path.exists(os.path.join(fd, "window.json")): self._do_window(clip)
+        win = _jload(os.path.join(fd, "window.json")); style = spec["style"]; work = os.path.join(fd, "work")
+        pop = ((style.get("preferences") or {}).get("pop_density") or "rare") != "none"
+        code = edit_py(spec["graphic"], win["words"], win["end"], (style.get("rhythm") or {}).get("key_zoom", "none"), pop)
+        with open(os.path.join(fd, "edit.py"), "w", encoding="utf-8") as f: f.write(code)
+        gkey = hashlib.sha1((code + json.dumps({k: v for k, v in style.items() if k not in GFX_INDEPENDENT}, sort_keys=True)).encode()).hexdigest()
+        gk = os.path.join(work, ".gfx_key"); same = os.path.exists(gk) and open(gk, encoding="utf-8").read() == gkey
+        if os.path.exists(gk): os.remove(gk)
+        self._run(fd, None, style, "captions" if same else "graphics", "master")
+        with open(gk, "w", encoding="utf-8") as f: f.write(gkey)
+        a, b = 0, int(round(win["end"] * 25))
+        if spec.get("short"):                       # an eye-test pair: SHORT seconds around the graphic
+            t = 0.0
+            sfx = os.path.join(work, "sfx_events.json")
+            ev = [e["t"] for e in (_jload(sfx) if os.path.exists(sfx) else []) if e.get("note", "").startswith("preview")]
+            t = max(0.0, (ev[0] if ev else win["end"] / 3) - 1.2)
+            t = min(t, max(0.0, win["end"] - SHORT)); a, b = int(round(t * 25)), min(b, int(round((t + SHORT) * 25)))
+        env = dict(os.environ, FYEM_PROJECT=fd, PYTHONPATH=ENGINE + os.pathsep + os.environ.get("PYTHONPATH", ""), FYEM_STYLE=json.dumps(style, ensure_ascii=False))
+        big = os.path.join(fd, "variant.mp4")
+        r = subprocess.run([sys.executable, os.path.join(ENGINE, "compose.py"), "--frames", f"{a}:{b}", "--clip", big], cwd=work, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode: raise RuntimeError("compose.py failed:\n" + (r.stdout + r.stderr)[-600:])
+        os.makedirs(self.out, exist_ok=True); w, h = probe(big); sc = "540:960" if h > w else "960:540"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", big, "-ss", f"{a / 25:.3f}", "-t", f"{(b - a) / 25:.3f}", "-i", os.path.join(work, "master.wav"),
+                        "-map", "0:v", "-map", "1:a", "-vf", f"scale={sc}:flags=lanczos", "-c:v", "libx264", "-crf", "24", "-preset", "fast", "-pix_fmt", "yuv420p",
+                        "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", dst + ".part.mp4"], check=True)
+        os.replace(dst + ".part.mp4", dst)
+        self.full[key] = {"state": "done", "url": f"/preview/{key}.mp4"}
 
     def _do_render(self, jid, clip, step, option, fmt):
         self.jobs[jid] = {"state": "running"}
         d = self._proj(clip)
         if not os.path.exists(os.path.join(d, "prep.json")): self._do_prep(clip)
-        prep = json.load(open(os.path.join(d, "prep.json")))
+        prep = _jload(os.path.join(d, "prep.json"))
         style, warn = style_for(step, option, fmt, self.answers(), self.profile)
         t0, t1 = prep["t0"], prep["t1"]; mode = (style.get("rhythm") or {}).get("key_zoom", "none")
         ideas = [] if mode == "none" else ([{"t0": t0 + 1.2, "t1": t0 + 3.4}] if mode == "punch_in" else [{"t0": t0 + 0.3, "t1": t1 - 0.3}])
@@ -161,14 +421,38 @@ class Previews:
         dst = os.path.join(self.out, key + ".mp4")
         if not os.path.exists(dst):
             os.makedirs(self.out, exist_ok=True); work = os.path.join(d, "work"); big = os.path.join(d, "clip.mp4")
-            json.dump({"bg": [], "broll": []}, open(os.path.join(work, "windows.json"), "w")); json.dump(ideas, open(os.path.join(work, "key_ideas.json"), "w"))
+            _jsave(os.path.join(work, "windows.json"), {"bg": [], "broll": []}); _jsave(os.path.join(work, "key_ideas.json"), ideas)
             env = dict(os.environ, FYEM_PROJECT=d, PYTHONPATH=ENGINE, FYEM_STYLE=json.dumps(style))
             a, b = round(t0 * 25), round(t1 * 25)
             for cmd in (["captions.py"], ["compose.py", "--frames", f"{a}:{b}", "--clip", big]):
-                r = subprocess.run([sys.executable, os.path.join(ENGINE, cmd[0])] + cmd[1:], cwd=work, env=env, capture_output=True, text=True)
+                r = subprocess.run([sys.executable, os.path.join(ENGINE, cmd[0])] + cmd[1:], cwd=work, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
                 if r.returncode: raise RuntimeError(f"{cmd[0]} failed:\n" + (r.stdout + r.stderr)[-500:])
             w, h = probe(big); sc = "432:768" if h > w else "768:432"
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", big, "-an", "-vf", f"scale={sc}:flags=lanczos", "-c:v", "libx264", "-crf", "29", "-preset", "fast",
                             "-pix_fmt", "yuv420p", "-movflags", "+faststart", dst + ".part.mp4"], check=True)
             os.replace(dst + ".part.mp4", dst)
         self.jobs[jid] = {"state": "done", "url": f"/preview/{key}.mp4", "warnings": warn}
+
+
+def _merge(a, b):
+    out = copy.deepcopy(a or {})
+    for k, v in (b or {}).items():
+        out[k] = _merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else copy.deepcopy(v)
+    return out
+
+
+if __name__ == "__main__":       # maintainer check: python engine/onboard/previews.py <profile> [direction id] -> renders that direction's full preview
+    import taste
+    prof = os.path.abspath(sys.argv[1]); did = sys.argv[2] if len(sys.argv) > 2 else None
+    sys.path.insert(0, ENGINE)
+    pv = Previews(prof, lambda: taste.answers_of(prof), work=False)
+    for c in pv.clips():
+        if not os.path.exists(os.path.join(pv._proj(c), "prep.json")): print("preparing", c, flush=True); pv._do_prep(c)
+        if not os.path.exists(os.path.join(pv._proj(c), "full", "window.json")): print("window + mattes", c, flush=True); t = time.time(); pv._do_window(c); print(f"  {time.time() - t:.0f} s")
+    d = taste.directions(prof) or taste.draft_directions(prof)
+    for x in d["directions"]:
+        if did and x["id"] != did: continue
+        st, g = taste.direction_spec(d, x["id"]); r = pv.full_request(st, g); t = time.time()
+        if r["state"] != "done":
+            item = pv.q.get(); pv._do_full(item[1], item[2])
+        print(x["id"], pv.full[r["key"]], f"{time.time() - t:.0f} s", os.path.join(pv.out, r["key"] + ".mp4"), flush=True)

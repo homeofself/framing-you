@@ -1,0 +1,186 @@
+// The review page: the rough cut (bring pieces back, cut words, approve) or the finished video (react at a moment).
+const T = {
+  ro: {
+    cutK: "Montajul brut", cutH: "Uită-te la montaj. Ce e tăiat apare tăiat în text, cu motivul. Apasă ▶ ca să auzi o bucată tăiată, „Pune înapoi” ca s-o readuci. Ca să tai ceva: apasă primul cuvânt, apoi Shift + ultimul cuvânt. Când îți place, aprobă montajul.",
+    finK: "Videoul tău", finH: "Oprește la orice moment și spune-mi ce crezi. Fiecare notă îl învață pe editorul tău ce îți place.",
+    apply: "Aplică schimbările", approve: "Aprob montajul", approved: "Aprobat ✓", filmed: "Filmat", cut: "montaj",
+    rendering: "Pregătesc montajul nou…", renderErr: "Montajul nu s-a putut face: spune-i asistentului tău.", stale: "Schimbările nu sunt încă în video: apasă „Aplică schimbările”.",
+    back: "Pune înapoi", cutSel: "Taie cuvintele alese", clear: "Renunță", undo: "Anulează ultima", pending: "schimbări în așteptare",
+    noteAt: "Notă la", save: "Salvează", notes: "Notele tale", file: "Fișierul", listen: "Ascultă",
+    onScreen: "Pe ecran", nothing: "doar tu", approvedMsg: "Montaj aprobat. Spune-i asistentului: „am aprobat montajul”.",
+    reactions: { "remove": "scoate", "too much": "prea mult", "too little": "prea puțin", "wrong word": "cuvânt greșit", "too fast": "prea repede", "keep this": "păstrează asta", "more like this": "mai mult așa" },
+    why: { filler: "sunet de umplutură", outtake: "vorbă între dubluri", restart: "început greșit", retake: "dublă repetată", repeat: "cuvinte repetate", offscript: "nu e în text", you: "tăiat de tine" },
+    kinds: { caption: "subtitrare", picture: "imagine", sound: "sunet", zoom: "zoom", drawing: "desen", layout: "fundal", "b-roll": "b-roll" },
+    restoreLbl: "Pune înapoi", removeLbl: "Taie",
+  },
+  en: {
+    cutK: "The rough cut", cutH: "Watch the cut. What was cut shows crossed out in the text, with the reason. Press ▶ to hear a cut piece, “Bring back” to restore it. To cut something: click the first word, then Shift + click the last word. When you like it, approve the cut.",
+    finK: "Your video", finH: "Stop at any moment and tell me what you think. Every note teaches your editor what you like.",
+    apply: "Apply my changes", approve: "Approve the cut", approved: "Approved ✓", filmed: "Filmed", cut: "cut",
+    rendering: "Making the new cut…", renderErr: "The cut could not be made: tell your assistant.", stale: "Your changes are not in the video yet: press “Apply my changes”.",
+    back: "Bring back", cutSel: "Cut the chosen words", clear: "Cancel", undo: "Undo the last one", pending: "changes waiting",
+    noteAt: "Note at", save: "Save", notes: "Your notes", file: "File", listen: "Listen",
+    onScreen: "On screen", nothing: "just you", approvedMsg: "Cut approved. Tell your assistant: “I approved the rough cut”.",
+    reactions: { "remove": "remove", "too much": "too much", "too little": "too little", "wrong word": "wrong word", "too fast": "too fast", "keep this": "keep this", "more like this": "more like this" },
+    why: { filler: "filler sound", outtake: "talk between takes", restart: "false start", retake: "repeated take", repeat: "repeated words", offscript: "not in the script", you: "cut by you" },
+    kinds: { caption: "caption", picture: "picture", sound: "sound", zoom: "zoom", drawing: "drawing", layout: "layout", "b-roll": "b-roll" },
+    restoreLbl: "Bring back", removeLbl: "Cut",
+  },
+};
+let S = null, L = T.ro, sel = null, anchor = null, reaction = null, polling = false;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const video = $("video"), listen = $("listen");
+
+function toast(msg, ms = 4000) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), ms); }
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) { toast(j.error || "error"); throw new Error(j.error); }
+  return j;
+}
+async function load() { S = await api("/api/state"); L = T[S.lang] || T.en; document.documentElement.lang = S.lang; draw(); }
+async function post(path, body) { const j = await api(path, body || {}); S = j.state || S; draw(); return j; }
+
+function draw() {
+  $("title").textContent = S.name;
+  const src = S.video; if (video.dataset.src !== src) { const t = video.currentTime; video.src = src; video.dataset.src = src; if (t) video.currentTime = t; }
+  if (S.mode === "cut") drawCut(); else drawFinal();
+  drawNotes();
+}
+
+// ---- rough cut -----------------------------------------------------------------------------------------------------------
+function drawCut() {
+  $("kicker").textContent = L.cutK; $("help").textContent = L.cutH;
+  const a = $("actions"); a.innerHTML = "";
+  const running = S.render.state === "running";
+  const ap = el("button", "", L.apply + (S.edits.length ? ` (${S.edits.length})` : ""));
+  ap.disabled = running || (!S.edits.length && S.render.current); ap.onclick = () => post("/api/apply").then(poll);
+  const ok = el("button", "primary", S.status === "approved" ? L.approved : L.approve);
+  ok.disabled = running || S.edits.length > 0 || !S.render.current || S.status === "approved";
+  ok.onclick = () => post("/api/approve").then(() => toast(L.approvedMsg, 9000));
+  a.append(ap, ok);
+  let st = `${L.filmed} ${mmss(S.raw)} → ${L.cut} ${mmss(S.render.seconds || S.seconds)}`;
+  if (running) st += " · " + L.rendering; else if (S.render.state === "error") st += " · " + L.renderErr; else if (!S.render.current) st += " · " + L.stale;
+  $("stat").textContent = st;
+  drawBar(); drawTranscript();
+  if (running) poll();
+}
+
+function inEdit(f, w, op) { return S.edits.some((e) => e.op === op && e.file === f && w.s >= e.t0 - 0.01 && w.e <= e.t1 + 0.01); }
+
+function drawBar() {
+  const b = $("bar"); b.innerHTML = "";
+  if (sel) {
+    const n = sel.i1 - sel.i0 + 1;
+    const c = el("button", "primary small", `${L.cutSel} (${n})`);
+    c.onclick = () => { const W = S.words[sel.f]; post("/api/edit", { op: "remove", file: sel.f, t0: W[sel.i0].s, t1: W[sel.i1].e, text: W.slice(sel.i0, sel.i1 + 1).map((x) => x.w).join(" ") }); sel = null; };
+    const x = el("button", "small", L.clear); x.onclick = () => { sel = null; draw(); };
+    b.append(c, x);
+  }
+  if (S.edits.length) {
+    b.append(el("span", "pending", `${S.edits.length} ${L.pending}: ` + S.edits.map((e) => `${e.op === "restore" ? L.restoreLbl : L.removeLbl} «${e.text.slice(0, 40)}»`).join(" · ")));
+    const u = el("button", "small", L.undo); u.onclick = () => post("/api/undo"); b.append(u);
+  }
+}
+
+function drawTranscript() {
+  const box = $("transcript"); box.innerHTML = ""; window._kept = [];
+  S.words.forEach((W, f) => {
+    if (S.words.length > 1) box.append(el("h2", "", `${L.file} ${f + 1}: ${S.files[f]}`));
+    let i = 0;
+    while (i < W.length) {
+      const w = W[i];
+      if (!w.k) {
+        let j = i; while (j + 1 < W.length && !W[j + 1].k && W[j + 1].why === w.why) j++;
+        const span = el("span", "rm" + (inEdit(f, w, "restore") ? " back" : ""));
+        span.append(el("span", "", W.slice(i, j + 1).map((x) => x.w).join(" ")), el("span", "why", L.why[w.why] || w.why));
+        const t0 = w.s, t1 = W[j].e, text = W.slice(i, j + 1).map((x) => x.w).join(" ");
+        const pl = el("button", "small", "▶"); pl.title = L.listen; pl.onclick = () => play(f, t0, t1);
+        const bk = el("button", "small", L.back); bk.onclick = () => post("/api/edit", { op: "restore", file: f, t0, t1, text });
+        span.append(" ", pl, " ", bk);
+        box.append(span, " "); i = j + 1; continue;
+      }
+      const s = el("span", "w" + (w.c == null ? " nofocus" : ""), w.w);
+      if (sel && sel.f === f && i >= sel.i0 && i <= sel.i1) s.classList.add("sel");
+      if (inEdit(f, w, "remove")) s.style.textDecoration = "line-through";
+      const idx = i;
+      s.onclick = (ev) => {
+        if (ev.shiftKey && anchor && anchor.f === f) sel = { f, i0: Math.min(anchor.i, idx), i1: Math.max(anchor.i, idx) };
+        else { anchor = { f, i: idx }; sel = { f, i0: idx, i1: idx }; if (w.c != null) { video.currentTime = w.c; } }
+        drawBar(); drawTranscript();
+      };
+      if (w.c != null) window._kept.push([w.c, w.c + (w.e - w.s), s]);
+      box.append(s, " "); i++;
+    }
+  });
+}
+
+function play(f, t0, t1) {
+  video.pause(); listen.src = `/media/raw/${f}.wav`;
+  listen.onloadedmetadata = () => { listen.currentTime = Math.max(0, t0 - 0.15); listen.play(); };
+  listen.ontimeupdate = () => { if (listen.currentTime > t1 + 0.15) listen.pause(); };
+  listen.load();
+}
+
+async function poll() {
+  if (polling) return; polling = true;
+  while (true) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const s = await api("/api/state"); S = s;
+    if (S.render.state !== "running") break;
+  }
+  polling = false; draw();
+}
+
+// ---- the finished video --------------------------------------------------------------------------------------------------
+function drawFinal() {
+  $("kicker").textContent = L.finK; $("help").textContent = L.finH; $("actions").innerHTML = ""; $("bar").innerHTML = "";
+  $("stat").textContent = "";
+  const box = $("transcript"); box.innerHTML = ""; window._kept = [];
+  S.words.forEach((w) => {
+    const s = el("span", "w", w.w); s.onclick = () => { video.currentTime = w.s; video.pause(); drawMoment(); };
+    window._kept.push([w.s, w.e, s]); box.append(s, " ");
+  });
+  drawMoment();
+}
+
+function drawMoment() {
+  if (S.mode !== "final") { $("moment").innerHTML = ""; return; }
+  const t = video.currentTime || 0, m = $("moment"); m.innerHTML = "";
+  const c = el("div", "card");
+  c.append(el("b", "", `${L.noteAt} ${mmss(t)}`));
+  const on = S.elements.filter((e) => e.t0 <= t && t <= e.t1);
+  c.append(el("div", "onscreen", `${L.onScreen}: ` + (on.length ? on.map((e) => `${L.kinds[e.kind] || e.kind}${e.label ? " «" + e.label.slice(0, 40) + "»" : ""}`).join(", ") : L.nothing)));
+  const chips = el("div", "chips");
+  S.reactions.forEach((r) => { const b = el("button", "small" + (reaction === r ? " on" : ""), L.reactions[r] || r); b.onclick = () => { reaction = reaction === r ? null : r; drawMoment(); }; chips.append(b); });
+  const ta = el("textarea"); ta.id = "notetext";
+  const sv = el("button", "primary small", L.save);
+  sv.onclick = async () => { await post("/api/note", { t, reaction, text: ta.value }); reaction = null; ta.value = ""; };
+  c.append(chips, ta, el("div", "", ""), sv); m.append(c);
+}
+
+function drawNotes() {
+  const n = $("notes"); n.innerHTML = "";
+  const c = el("div", "card"); c.append(el("h3", "", L.notes));
+  if (S.mode === "cut") {
+    const ta = el("textarea"); const sv = el("button", "small", `${L.noteAt} ${mmss(video.currentTime || 0)} · ${L.save}`);
+    sv.onclick = () => post("/api/note", { t: video.currentTime || 0, text: ta.value });
+    video.ontimeupdate = tick; c.append(ta, sv);
+  }
+  S.notes.slice().reverse().forEach((x) => {
+    const d = el("div", "n"); d.append(el("b", "", mmss(x.t) + " "), (x.reaction ? (L.reactions[x.reaction] || x.reaction) + (x.text ? " · " : "") : "") + (x.text || ""));
+    d.onclick = () => (video.currentTime = x.t); c.append(d);
+  });
+  n.append(c);
+}
+
+function tick() {
+  const t = video.currentTime;
+  (window._kept || []).forEach(([a, b, s]) => s.classList.toggle("now", t >= a && t < b));
+}
+video.addEventListener("timeupdate", tick);
+video.addEventListener("pause", () => { if (S && S.mode === "final") drawMoment(); });
+video.addEventListener("seeked", () => { if (S && S.mode === "final" && video.paused) drawMoment(); });
+load();
