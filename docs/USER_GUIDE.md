@@ -282,6 +282,7 @@ Say what you want in your own words. Your assistant changes only what you asked 
 | "Remove the doodle in the middle." | That doodle. |
 | "Highlight *value* too." | An extra accent word. |
 | "No zoom in this one." | This video only. |
+| "Don't caption the words already written on screen." | Those captions are left out of the video; the subtitle file keeps every word. |
 | "Bigger captions, just for this video." | A setting for this video only (`project.yaml`). |
 | "From now on, always bigger captions." | Your style (`style.yaml`): every future video. |
 | "Put my website on screen when I mention it." | Your assistant asks you for a screen recording, or uses a browser mockup. |

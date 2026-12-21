@@ -7,6 +7,7 @@ from PIL import Image
 import timeline as TL
 import shots_lib as S
 import gx
+import onscreen
 import rhythm
 import config
 import handmade.motion as HM          # the handmade motion layer (style handmade:), off unless strength > 0
@@ -49,6 +50,7 @@ def runs_with_layer():
 
 def render():
     with open("windows.json", "w", encoding="utf-8") as fh: json.dump(TL.WIN, fh, indent=0)   # background layouts + full-screen B-roll, for captions / render
+    onscreen.save(gx.SC)                                              # the words drawn on screen, for captions.hide_repeated
     busy = [(t0, t1) for t0, t1, _ in S.POPS] + [(sc["t_in"], sc["t_out"] + 0.45) for sc in gx.SC]
     for i, why in rhythm.save(busy):                                  # key ideas for the zoom (rhythm.py): none where a picture or doodle is on screen
         if config.S("rhythm.key_zoom") != "none": print(f"  note: no zoom on the idea {i['t0']:.1f}-{i['t1']:.1f} s ({why})")

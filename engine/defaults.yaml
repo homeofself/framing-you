@@ -33,6 +33,7 @@ captions:
   big_size: 112                 # the punch word
   min_size: 60                  # long chunks shrink down to this
   max_width: 760                # px, a chunk wider than this shrinks
+  hide_repeated: false          # true = no caption for words that are written on screen at that moment
   color: [255, 255, 255]
   accent_color: [255, 214, 0]   # accent words (project.yaml `accents`), in the accent font
   shadow_opacity: 0.7

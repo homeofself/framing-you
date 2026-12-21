@@ -10,6 +10,7 @@ import numpy as np
 from scipy.ndimage import median_filter
 from timeline import words, RUNS, N, FPS, f, SEGS, zoom
 import config
+import onscreen
 FONT = {"Bold": config.font("caption_regular"), "ExtraBold": config.font("caption_accent")}   # regular + accent font (baseline: serif, accents in italic)
 CS = config.STYLE["captions"]
 TXT, ACC = config.col("captions.color") + (255,), config.col("captions.accent_color") + (255,)
@@ -275,7 +276,12 @@ if config.PORTRAIT:
         sh = max(_shift(k) for k in range(c["f0"], max(c["f0"] + 1, c["f1"])))
         if sh: c["y"] += int(min(sh, config.H - 250 - (c["y"] + c["g1"])))
 else: print("captions: subtitle lines, baseline", config.H - CS["bottom_margin"])
-json.dump(chunks, open("captions.json", "w"), ensure_ascii=False, indent=1)
+burned = chunks
+if config.S("captions.hide_repeated", False):               # not said twice: what is drawn above isn't captioned (the .srt keeps it)
+    shown = onscreen.load()
+    burned = [c for c in chunks if not onscreen.repeated(c["text"], c["f0"] / FPS, c["f1"] / FPS, shown)]
+    print("captions repeating the text on screen, not burned in:", len(chunks) - len(burned))
+json.dump(burned, open("captions.json", "w"), ensure_ascii=False, indent=1)
 def ts(fr):
     t = fr / FPS; return f"{int(t // 3600):02d}:{int(t % 3600 // 60):02d}:{int(t % 60):02d},{int(round((t % 1) * 1000)):03d}"
 os.makedirs(config.OUT, exist_ok=True)
