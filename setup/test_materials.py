@@ -9,7 +9,7 @@ T = tempfile.mkdtemp(); P = os.path.join(T, "ana"); D = os.path.join(T, "files")
 
 def ask(**k):
     b = io.StringIO()
-    with contextlib.redirect_stdout(b): code = MA.cli(P, open_folder=False, **k)
+    with contextlib.redirect_stdout(b): code = MA.cli(P, open_folder=False, background=False, **k)
     return code, b.getvalue()
 
 
@@ -30,22 +30,27 @@ except SystemExit as e: assert "can't be skipped" in str(e)
 def video(name, s): subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=gray:s=108x192:d={s}:r=5", os.path.join(D, "1 Your clip", name)], check=True)
 video("short.mp4", 3); code, out = ask(); assert "only 3 s long" in out and "clip (0 of 1)" in out, out
 video("me talking.mp4", 24); open(os.path.join(D, "1 Your clip", "notes.xyz"), "w").close()
-code, out = ask(); assert code == 3 and "caption (0 of 5)" in out and "notes.xyz" in out, out
-for i, n in enumerate(("2 Captions you love", "3 Graphics you love", "6 Images you love")):
-    for k in range(5): Image.new("RGB", (60, 90), (40 * k, 50 * i, 90)).save(os.path.join(D, n, f"s{k}.png"))
-code, out = ask(); assert code == 3 and "brand (0 of 1)" in out, out
-code, out = ask(done="brand"); assert "writing (0 of 2)" in out, out
-for k in range(2): open(os.path.join(D, "5 Texts you wrote", f"post{k}.txt"), "w").write("Scriu simplu, pe scurt.")
-Image.new("RGB", (60, 90), "red").save(os.path.join(D, "7 Images you can't stand", "bad.png"))
-code, out = ask(); assert code == 3 and "dislike (1 of 2)" in out, out
-code, out = ask(done="dislike"); assert code == 0 and "EVERYTHING IS IN" in out and MA.ready(P), out
-assert not TS.session1_missing(P, {}), TS.session1_missing(P, {})
-kinds = {it["kind"] for it in TS.index(P, False)["items"]}; assert {"clip", "caption", "screenshot", "writing", "love", "dislike"} <= kinds, kinds
-shown = {s["id"] for s in SV.steps_for_page(4, P)["steps"]}; assert not shown & MA.STEPS and {"A1", "V5", "V15", "V8"} <= shown, shown
-assert MA.STEPS <= {s["id"] for s in SV.steps_for_page(4, None)["steps"]}
-a = {}; assert MA.answers(P, a) and a["A1"] == "en" and a["A3"]["files"] == ["me talking.mp4"] and "A4" not in a and not MA.answers(P, a), a
+code, out = ask(); assert code == 3 and "screenshot (0 of 5)" in out and "notes.xyz" in out and "1 of 3 done" in out, out
+for k in range(5): Image.new("RGB", (60, 90), (40 * k, 50, 90)).save(os.path.join(D, "2 Videos you like", f"s{k}.png"))
+code, out = ask(); assert code == 3 and "brand (0 of 1)" in out and "--set accent=" in out, out
+code, out = ask(done="brand", said=["accent=E8A15A", "name=Ana Pop"]); assert code == 0 and "EVERYTHING IS IN" in out and "./fyem strategy" in out and MA.ready(P), out
+assert not TS.files_missing(P) and {it["kind"] for it in TS.index(P, False)["items"]} == {"clip", "screenshot"} and len(MA.ITEMS) == 3
+for bad in ("accent=red", "speaks=xx", "nope=1", "name="):
+    try: ask(said=[bad]); raise AssertionError(bad)
+    except SystemExit: pass
+a = TS.answers_of(P); assert a["A1"] == "en" and a["A3"]["files"] == ["me talking.mp4"] and a["A5"] == {"color_accent": "#e8a15a", "name": "Ana Pop"} and "A4" not in a and not MA.answers(P, a), a
+# the page waits for what the assistant writes; what the clip says (format, language) is filled in, what the creator chose stays
+code, out = page(); assert code == 2 and "./fyem strategy" in out, out
+d = TS.prep_dir(P, "me talking.mp4"); os.makedirs(d); json.dump({"fmt": "9:16", "language": "ro"}, open(os.path.join(d, "prep.json"), "w"))
+assert MA.answers(P, a) and a["A2"] == "9:16" and a["A5"]["language"] == "ro"; a["A5"]["language"] = "both"; a["A2"] = "both"; assert not MA.answers(P, a) and a["A5"]["language"] == "both"
+assert MA.unprepared(P) == ["me talking.mp4"]; os.makedirs(os.path.join(d, "full")); open(os.path.join(d, "full", "window.json"), "w").close(); assert not MA.unprepared(P) and not MA.prepare_in_background(P)
+# a long clip: only its first part is prepared, and the original stays as it is
+import previews as PV
+assert PV._first_part(os.path.join(P, "test", "me talking.mp4"), d) == os.path.join(P, "test", "me talking.mp4")
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=gray:s=108x192:d=120:r=5", os.path.join(D, "long.mp4")], check=True)
+cut = PV._first_part(os.path.join(D, "long.mp4"), d); assert 80 < MA.seconds(cut) < 95 and MA.seconds(os.path.join(D, "long.mp4")) > 119, cut
 # a profile that already started keeps its page; a video from their folder is finished in their folder
-Q = os.path.join(T, "old"); os.makedirs(Q); json.dump({"answers": {"A1": "ro"}}, open(os.path.join(Q, "onboarding.json"), "w")); assert MA.state(Q) is None and MA.STEPS & {s["id"] for s in SV.steps_for_page(4, Q)["steps"]}
+Q = os.path.join(T, "old"); os.makedirs(Q); json.dump({"answers": {"A1": "ro"}}, open(os.path.join(Q, "onboarding.json"), "w")); assert MA.state(Q) is None and not MA.answers(Q, {})
 assert MA.finished_dir(os.path.join(D, "Raw videos", "a.mov")) == os.path.join(D, "Finished videos") and MA.finished_dir(os.path.join(T, "x.mov")) is None
 desk = os.path.join(T, "Desktop"); os.makedirs(desk)
 if os.name != "nt":

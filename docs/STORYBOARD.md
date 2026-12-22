@@ -16,7 +16,7 @@ defined in [`engine/onboard/board.yaml`](../engine/onboard/board.yaml):
 | colour | brand, images, warm, white, fresh, strong |
 
 `images` (the accent of the images they love) is shown only when there is one. The AI writes `<profile>/taste/storyboard.yaml`
-at hand-off 1; the page adds `choice`:
+before the page opens (hand-off 1); the page adds `choice`:
 
 ```yaml
 scenes:

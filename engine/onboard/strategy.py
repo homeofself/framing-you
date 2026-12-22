@@ -1,21 +1,16 @@
-"""The personal-brand strategy of a creator: everything they told the onboarding, in one place, for the assistant to analyse as a
-personal-brand strategist (docs/STRATEGY.md), and a check of the result.
+"""The onboarding's hand-offs to the assistant: everything the creator gave, in one place, and a check of what the assistant wrote.
 
-    ./fyem strategy [--profile profiles/me]            prints the full input bundle (every answer with its question, the brand book files,
-                                                       the creator's own words from their clip, the speaking pace, the reference videos)
-    ./fyem strategy [--profile ...] --check            checks profiles/<name>/strategy.yaml against the shape in docs/STRATEGY.md
-                                                       and, for an onboarding v4 profile (taste/), every taste file (taste.check)
+    ./fyem strategy [--profile profiles/me]            prints the input bundle: the files they gave, the clip's transcript and pace, the
+                                                       hand-off that is due and the shape of what to write (engine/onboard/taste.py)
+    ./fyem strategy [--profile ...] --check            checks the taste files; when the onboarding is finished it also writes new rules and
+                                                       graphics into style.yaml, brief.yaml and the creator's document
 
-Onboarding v4: the bundle also holds the taste evidence and the hand-off that is due (the audience profile first, then hypotheses + storyboard, then the eye-test pairs,
-then the rules), with its schema (engine/onboard/taste.py, docs/ONBOARDING.md).
-
-The analysis itself is the assistant's work: it reads the bundle (and the brand book files and reference sheets it points to) and writes
-strategy.md (for the creator) + strategy.yaml (read before every video)."""
-import os, sys, json
+The onboarding (v4) is only about the video: it never asks about the creator's business. A personal-brand strategy (docs/STRATEGY.md:
+strategy.md + strategy.yaml) is optional: checked when the file exists, and for the v3 page, whose cards collect what it needs."""
+import os, sys, json, shutil
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import steps as ST
 import document as DOC
 import taste as TS
 
@@ -48,26 +43,54 @@ def bundle(profile):
     lang = a.get("A1") if a.get("A1") in ("ro", "en") else "ro"
     out = DOC.build(profile, lang, local=True)
     out += TS.bundle(profile, lang)                # v4: the taste; any profile: the reactions on finished videos
+    if TS.is_v4(profile): return out
     have = os.path.exists(os.path.join(profile, "strategy.yaml")) and os.path.exists(os.path.join(profile, "strategy.md"))
-    return out + (f"\n## Output\n- " + ("strategy.md + strategy.yaml are written; update them if the taste changes what you know" if have else
+    return out + ("\n## Output\n- " + ("strategy.md + strategy.yaml are written" if have else
                   f"write {os.path.join(profile, 'strategy.md')} and {os.path.join(profile, 'strategy.yaml')} following docs/STRATEGY.md")
-                  + (f"\n- write the taste files of the hand-off that is due (above) in {os.path.join(profile, 'taste')}" if TS.is_v4(profile) else "")
                   + f"\n- then run ./fyem strategy --check --profile {profile}\n")
 
 
 def check(profile):
     p = os.path.join(profile, "strategy.yaml")
-    if TS.is_v4(profile) and TS.stage(profile)["id"] == "audience":        # early on only the audience part is asked for
-        return TS.audience_problems(profile) + ([] if os.path.exists(os.path.join(profile, "strategy.md")) else ["missing: strategy.md"])
-    if not os.path.exists(p): return [f"missing: {p}"] + TS.check(profile)
+    if TS.is_v4(profile): return TS.check(profile)
+    if not os.path.exists(p): return [f"missing: {p}"]
     s = yaml.safe_load(open(p, encoding="utf-8")) or {}; bad = [f"missing key: {k} ({v})" for k, v in SHAPE.items() if not s.get(k)]
     if isinstance(s.get("pillars"), list) and not 3 <= len(s["pillars"]) <= 5: bad.append("pillars: 3 to 5")
     if isinstance(s.get("hooks"), list) and len(s["hooks"]) < 8: bad.append("hooks: at least 8")
     if not os.path.exists(os.path.join(profile, "strategy.md")): bad.append("missing: strategy.md")
-    return bad + TS.check(profile)
+    return bad
+
+
+def _prepare(profile):
+    """the clip's transcript, before the first hand-off is printed (the storyboard's words come from it); its cutout goes on in the background"""
+    import materials as MA, previews as PV
+    MA.save_answers(profile)
+    if any(not (it.get("prepared")) for it in TS.index(profile)["items"] if it["kind"] == "clip"):
+        print("preparing the clip (words, pauses, faces): a minute or two, more the first time ...", file=sys.stderr, flush=True)
+        for e in PV.prepare(profile, window=False): print("the clip could not be prepared: " + e, file=sys.stderr)
+        MA.save_answers(profile)
+    if MA.state(profile): MA.prepare_in_background(profile)
+
+
+def _apply(profile):
+    """after Finish: the rules and the graphics they kept go into style.yaml, brief.yaml and the document"""
+    import compile as CP
+    a = TS.answers_of(profile); lang = TS.lang_of(profile, a); sy = os.path.join(profile, "style.yaml")
+    src = [f for f in (TS.tfile(profile, "rules.yaml"), os.path.join(profile, "proposal", "proposal.json")) if os.path.exists(f)]
+    if not src or (os.path.exists(sy) and os.path.getmtime(sy) >= max(map(os.path.getmtime, src))): return False
+    if os.path.exists(sy): shutil.copy2(sy, os.path.join(profile, "style.previous.yaml"))       # hand-made changes are not lost
+    CP.write(profile, a); DOC.write(profile, lang); return True
 
 
 def cli(profile, do_check=False):
+    v4 = TS.is_v4(profile)
     if do_check:
-        bad = check(profile); print("\n".join(bad) if bad else "strategy OK"); return 1 if bad else 0
+        bad = check(profile); print("\n".join(bad) if bad else "strategy OK")
+        if bad or not v4: return 1 if bad else 0
+        if TS.finished(profile) and TS.rules(profile) and _apply(profile): print("style.yaml, brief.yaml and their document are up to date with the rules")
+        st = TS.stage(profile)["id"]
+        print({"look": "NEXT: open the page, in the background:  ./fyem onboard", "elements": "NEXT: show them their graphics:  ./fyem onboard",
+               "done": "NEXT: their first video."}.get(st, ""))
+        return 0
+    if v4 and TS.stage(profile)["id"] == "handoff1": _prepare(profile)
     print(bundle(profile)); return 0

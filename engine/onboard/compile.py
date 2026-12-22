@@ -95,7 +95,7 @@ def compile_all(profile_dir, a, taste=True):
     acc_style = card(a, "C4").get("pick") or "italic"
     if acc_style == "marker": acc_style = "marker_underline"            # an older answers file
     accent_font = {"italic": it, "bold": bold}.get(acc_style, reg if acc_style == "color" else it)   # the markers draw the word in the italic accent
-    style = {"name": brand.get("name") or "Your Brand", "handle": (brand.get("handle") or "yourhandle").lstrip("@"),
+    style = {"name": brand.get("name") or "Your Brand", "handle": (brand.get("handle") or brand.get("name") or "yourhandle").lstrip("@"),      # shown in the phone mockup: never a placeholder
              "language": "ro" if (brand.get("language") or "ro") == "both" else (brand.get("language") or "ro"),
              "languages": ["ro", "en"] if brand.get("language") == "both" else [brand.get("language") or "ro"],
              "content_formats": fmts,
@@ -173,7 +173,7 @@ def compile_all(profile_dir, a, taste=True):
              "measured": measured(profile_dir),
              "style_priority": "references_first: the reference videos set how visuals, motion graphics, fonts and captions look; the brand book gives only the colours" if (((a.get("C0") or {}).get("path") if isinstance(a.get("C0"), dict) else a.get("C0")) == "refs") else "brand_book_first: the brand book sets fonts and colours (no reference videos given)",
              "brand_book": {"files": (a.get("A4") or {}).get("files") or [], "link": (a.get("A4") or {}).get("link") or ""},
-             "strategy": "strategy.md + strategy.yaml in this profile: the assistant's personal-brand analysis of everything above (docs/STRATEGY.md). Missing = not done yet.",
+             "strategy": None if TS.is_v4(profile_dir) and not os.path.exists(os.path.join(profile_dir, "strategy.yaml")) else "strategy.md + strategy.yaml in this profile: the assistant's personal-brand analysis of everything above (docs/STRATEGY.md). Missing = not done yet.",
              "formats": fmts, "has_brand_book": bool((a.get("A4") or {}).get("files") or (a.get("A4") or {}).get("link")),
              "test_clips": (a.get("A3") or {}).get("files") or []}
     if taste and TS.has_results(profile_dir):              # onboarding v4: the taste (taste/) on top of the cards
@@ -182,6 +182,10 @@ def compile_all(profile_dir, a, taste=True):
         brief["taste"] = TS.brief(profile_dir, a.get("A1") if a.get("A1") in ("ro", "en") else "ro")
         if notes: brief["taste"]["compiled"] = notes
         brief["style_priority"] = "taste_first: the client's chosen direction, eye-test picks and confirmed rules (taste/) set the look; the brand book gives the colours unless a rule says otherwise"
+    if TS.is_v4(profile_dir):                              # the short onboarding asks nothing about the business: no empty lines about it
+        for k in ("business", "domain", "mission", "persona", "platforms", "content_types", "tone", "rhythm", "cta", "references", "best_videos", "understood", "strategy", "style_path", "reference_metrics"):
+            v = brief.get(k)
+            if not (any(v.values()) if isinstance(v, dict) else v) or k == "style_path": brief.pop(k, None)
     warn += check_keys(style)
     return style, brief, warn
 
@@ -212,14 +216,14 @@ def check_keys(style):
 def summary(style, brief):
     """a short human summary of the choices (shown at the end and returned to the assistant)"""
     L = []
-    L.append(f"{style['name']} (@{style['handle']}), formats {', '.join(style['content_formats'])}, language {style['language']}")
-    if brief["business"]: L.append(f"business: {brief['business']}")
-    if brief["mission"]: L.append(f"mission: {brief['mission']}")
-    p = brief["persona"]
+    L.append(f"{style['name']}{'' if style['handle'] in (style['name'], 'yourhandle') else ' (@' + style['handle'] + ')'}, formats {', '.join(style['content_formats'])}, language {style['language']}")
+    if brief.get("business"): L.append(f"business: {brief['business']}")
+    if brief.get("mission"): L.append(f"mission: {brief['mission']}")
+    p = brief.get("persona") or {}
     if p.get("who"): L.append(f"audience: {p['who']}; problem: {p.get('problem', '')}; wants: {p.get('desire', '')}; objection: {p.get('objection', '')}")
-    if brief["platforms"]: L.append("platforms: " + ", ".join(brief["platforms"]))
-    if brief["content_types"]: L.append("content: " + ", ".join(brief["content_types"]))
-    if brief["tone"]: L.append("tone (-2..2): " + ", ".join(f"{k} {v:+d}" for k, v in brief["tone"].items()))
+    if brief.get("platforms"): L.append("platforms: " + ", ".join(brief["platforms"]))
+    if brief.get("content_types"): L.append("content: " + ", ".join(brief["content_types"]))
+    if brief.get("tone"): L.append("tone (-2..2): " + ", ".join(f"{k} {v:+d}" for k, v in brief["tone"].items()))
     f = style["fonts"]; L.append(f"font {f['caption_regular']} / accent {f['caption_accent']}; captions {style['captions']}")
     if "formats" in style: L.append(f"16:9 captions {style['formats']['16:9']['captions']}")
     L.append(f"key zoom: {style['rhythm']['key_zoom']}; entrance: {style.get('photos', {}).get('enter', 'pop')}")

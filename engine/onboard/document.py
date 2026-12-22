@@ -6,7 +6,7 @@ The creator downloads it at the end of the onboarding (Markdown, or a .zip with 
 The assistant of this repo reads the same text through `./fyem strategy` (with the local file paths added).
 
 Onboarding v4 (a profile with taste/): the taste constitution comes right after the brief (signature, rules, never list, look and sound),
-then what the creator showed (their writing, the images they love and dislike, the screenshots) and the mirror, then the rest as in v3.
+then what the creator showed (screenshots; in older profiles also their writing, images and the mirror), then the rest as in v3.
 
     build(profile, lang="ro", local=False) -> markdown text
     zip_bytes(profile, lang) -> a .zip with the document + the reference and viral sheets (+ the taste files and evidence sheets)"""
@@ -17,19 +17,25 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 import steps as ST
 import taste as TS
 
-TASTE_NOTE = {"ro": """**Onboarding v4.** Stilul meu nu e o listă de preferințe: e citit din ce am arătat (texte, imagini, capturi, clipul meu), verificat
-în oglindă și în testul ochiului, și scris ca reguli „când X, fă Y, pentru că Z”. Aplică-le la fiecare video, spune ce regulă ai folosit la
-fiecare decizie, iar o regulă „în test” încerc-o și întreabă-mă. Nu face nimic din lista „Niciodată”.
-""", "en": """**Onboarding v4.** My style is not a list of preferences: it was read from what I showed (texts, images, screenshots, my clip), checked
-in the mirror and the eye test, and written as rules “when X, do Y, because Z”. Apply them to every video, say which rule each decision
-comes from, and try a “testing” rule and ask me. Never do anything on the “Never” list.
+BRIEF4 = {"ro": """## Pentru asistentul tău AI (citește asta întâi)
+
+Acesta e stilul meu video: cum arată și cum sună clipurile mele. E ales de mine pe clipul meu, verificat în testul ochiului și scris ca
+reguli „când X, fă Y, pentru că Z”. Aplică-l la fiecare video: eu sunt pe primul plan, grafica stă în spatele meu sau deasupra capului,
+textul din față stă sub bărbie. Spune ce regulă ai folosit la fiecare decizie, iar o regulă „în test” încearc-o și întreabă-mă. Nu face
+nimic din lista „Niciodată” și nu inventa cifre, citate sau imagini realiste făcute cu AI.
+""", "en": """## For your AI assistant (read this first)
+
+This is my video style: how my videos look and sound. I chose it on my own clip, checked it in the eye test, and it is written as rules
+“when X, do Y, because Z”. Apply it to every video: I come first, graphics stand behind me or above my head, text in front stays below the
+chin. Say which rule each decision comes from, and try a “testing” rule and ask me. Never do anything on the “Never” list, and never invent
+figures, quotes or realistic AI-generated pictures.
 """}
 
 
 def _taste(profile, lang, local, a):
     """the v4 sections: the constitution, what I showed, the mirror"""
     import compile as CP
-    ro = lang == "ro"; L = [TASTE_NOTE[lang]]
+    ro = lang == "ro"; L = []
     r = TS.rules(profile)
     if r and not TS.validate_rules(r, profile):
         L += TS.constitution(profile, lang, CP.compile_all(profile, a)[0])
@@ -42,8 +48,8 @@ def _taste(profile, lang, local, a):
             if x.get("text_file") and os.path.exists(os.path.join(profile, x["text_file"])):
                 with open(os.path.join(profile, x["text_file"]), encoding="utf-8") as f: txt = f.read().strip()
             L += [f"### {x['id']} · {x['name']}", "", "> " + "\n> ".join(txt[:2500].splitlines()) + (" […]" if len(txt) > 2500 else ""), ""]
-        lab = {"love": "Iubesc" if ro else "I love", "dislike": "Nu suport" if ro else "I can't stand", "screenshot": "Grafice care îmi plac" if ro else "Graphics I like"}
-        for kind in ("love", "dislike", "screenshot"):
+        lab = {"love": "Iubesc" if ro else "I love", "dislike": "Nu suport" if ro else "I can't stand", "caption": "Subtitrări care îmi plac" if ro else "Captions I like", "screenshot": "Capturi din videoclipuri care îmi plac" if ro else "Screenshots of videos I like"}
+        for kind in ("love", "dislike", "caption", "screenshot"):
             xs = [x for x in ev if x["kind"] == kind]
             if not xs: continue
             L += [f"**{lab[kind]}:**", ""]
@@ -236,7 +242,7 @@ def build(profile, lang="ro", local=False):
     a = json.load(open(f, encoding="utf-8"))["answers"] if os.path.exists(f) else {}
     name = (a.get("A5") or {}).get("name") or os.path.basename(profile.rstrip("/"))
     ro = lang == "ro"
-    L = [f"# {'Identitatea mea video' if ro else 'My video identity'}: {name}", f"_{time.strftime('%Y-%m-%d')} · Framing You Editing Machine_", "", BRIEF[lang]]
+    L = [f"# {'Identitatea mea video' if ro else 'My video identity'}: {name}", f"_{time.strftime('%Y-%m-%d')} · Framing You Editing Machine_", "", (BRIEF4 if TS.is_v4(profile) else BRIEF)[lang]]
     if TS.has_evidence(profile): L += _taste(profile, lang, local, a)
     path = (a.get("C0") or {}).get("path") if isinstance(a.get("C0"), dict) else a.get("C0")
     def section(title, ids):
@@ -247,7 +253,7 @@ def build(profile, lang="ro", local=False):
             x = answer_text(s, a[s["id"]], lang)
             if x: rows.append(f"**{s['id']} · {t(s['title'], lang)}** — _{t(s.get('question'), lang) or t(s['title'], lang)}_\n\n{x}\n")
         if rows: L.extend([f"## {title}", ""] + rows)
-    section("Despre mine" if ro else "About me", {"A2", "A5", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"})
+    section(("Detalii" if ro else "Details") if TS.is_v4(profile) else "Despre mine" if ro else "About me", {"A2", "A5", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"})
     # how they speak: their uploaded clip
     pd = os.path.join(profile, "test", ".prep"); clips = []
     for c in sorted(os.listdir(pd)) if os.path.isdir(pd) else []:
@@ -298,7 +304,7 @@ def build(profile, lang="ro", local=False):
                              else "_The screenshots and frame sheets are in the document's .zip (folder refs/). The full videos are on my computer if you need them._"), ""]
     section("Alegerile mele de stil" if ro else "My style choices", {f"C{i}" for i in range(1, 18)})
     section("Livrarea" if ro else "Delivery", {"D1"})
-    if local:
+    if local and (not TS.is_v4(profile) or [x for x in (os.listdir(os.path.join(profile, "brand")) if os.path.isdir(os.path.join(profile, "brand")) else []) if not x.startswith(".")]):
         bd = os.path.join(profile, "brand"); files = sorted(x for x in os.listdir(bd) if not x.startswith(".")) if os.path.isdir(bd) else []
         L += ["## Brand book (read these files)", "", ("Regulă: dacă există clipuri de referință (C0), ele conduc stilul vizual și motion graphics; din brand book iei doar culorile." if ro else "Rule: if there are reference videos (C0), they lead the visual style and the motion graphics; from the brand book take only the colours."), ""] + [f"- {os.path.join(bd, x)}" for x in files] + ([] if files else ["- (none)"])
         if (a.get("A4") or {}).get("link"): L.append(f"- link: {a['A4']['link']}")
@@ -307,10 +313,19 @@ def build(profile, lang="ro", local=False):
     return "\n".join(L).rstrip() + "\n"
 
 
+def file_name(lang): return "identitatea-mea-video.md" if lang == "ro" else "my-video-identity.md"
+
+
+def write(profile, lang="ro"):
+    doc = build(profile, lang)
+    with open(os.path.join(profile, file_name(lang)), "w", encoding="utf-8") as f: f.write(doc)
+    return doc
+
+
 def zip_bytes(profile, lang="ro"):
     buf = io.BytesIO(); doc = build(profile, lang)
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("identitatea-mea-video.md" if lang == "ro" else "my-video-identity.md", doc)
+        z.writestr(file_name(lang), doc)
         for kind in ("refs", "viral"):
             d = os.path.join(profile, kind)
             for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:

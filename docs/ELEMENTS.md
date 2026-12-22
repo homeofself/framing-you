@@ -1,7 +1,7 @@
 # The client's own graphics
 
 The onboarding asks for screenshots of graphics the creator likes and promises original ones, inspired by them and never copied. This is
-how the assistant keeps that promise: 3–5 **elements**, designed once at hand-off 3, approved on the page (step V14), then used in every video.
+how the assistant keeps that promise: 3–5 **elements**, designed once after the creator clicks Finish (hand-off 2), approved on the page (step V14), then used in every video.
 
 | Step | Who | What |
 |---|---|---|

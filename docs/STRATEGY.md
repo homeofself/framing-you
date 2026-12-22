@@ -1,4 +1,7 @@
-# The personal-brand strategy (the assistant's analysis after the onboarding)
+# The personal-brand strategy (optional: only when a creator asks for it)
+
+**The onboarding no longer asks about the business** and no video needs this file. It is kept for creators who already have a
+`strategy.yaml` (the v3 page still collects those answers) and for the ones who ask their assistant for one.
 
 The onboarding collects what the creator says about themselves. This step turns it into a strategy, the way a personal-brand strategist
 would: who they are for, what they stand for, what every video should reinforce, and how that shows on screen. It is done once after the

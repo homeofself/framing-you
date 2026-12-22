@@ -39,8 +39,7 @@ Use a mid-range laptop **without** an NVIDIA card first (the common case), then 
 2. `install.ps1`: every line OK? How long? Disk used (`.venv`, `%USERPROFILE%\.cache\huggingface`, the npm cache)?
 3. `.\fyem.cmd steps` prints the steps, and `./fyem steps` in Git Bash does too. In a terminal opened **before** the install,
    `.\fyem.cmd doctor` still finds ffmpeg and node.
-4. `.\fyem.cmd onboard`: the v4 page opens; upload a 30–60 s clip in Romanian with diacritics in what is said, a .docx and a .pdf
-   text, images and screenshots; the three hand-offs through `.\fyem.cmd strategy`; the full previews render with sound and play in
+4. `.\fyem.cmd onboard`: the v4 page opens; with a 30–60 s clip in Romanian with diacritics in what is said, and 5 screenshots; the two hand-offs through `.\fyem.cmd strategy`; the full previews render with sound and play in
    the browser; the eye test; "Finalizează" writes `style.yaml`, `brief.yaml` and the document with correct ă, â, î, ș, ț. Then
    `/v3`: "see it on my clip", the reference download, "open the folder" (Explorer).
 5. A full video: `.\fyem.cmd new` + `run` on a 60 s phone clip (4K or 30 fps, to see the 25 fps copy made) with one photo card

@@ -162,19 +162,35 @@ cd ~/FramingYou && ./fyem materials --lang ro      # or: --lang en
 It makes the folders, puts the shortcut **Framing You** on their Desktop, takes in what is new and prints **the one thing to ask for
 next**, in words you can use as they are. So:
 
-1. Show them the progress line it prints ("2 of 7 done"), say that one thing, and wait.
+1. Show them the progress line it prints ("1 of 3 done"), say that one thing, and wait.
 2. When they say it's done (or paste something in the chat: save it into that folder), run `./fyem materials` again.
 3. Not enough? It says how many are missing. If they have no more, or none: `./fyem materials --enough <item>`. Only the clip is required.
 4. Repeat until it says everything is in.
 
-The order: the clip of 20–60 seconds, 5 captions they love, 5 graphics they love, their brand, texts they wrote, images they love, images
-they can't stand. Their files are copied; the originals stay where they are. While they look for the next thing you may read what they
-already gave you, but don't start another conversation about it.
+Three things, in this order: a clip of 20–60 seconds of them talking (the only one that is required), 5 screenshots of videos whose
+captions, titles or graphics they like, and their logo or colours. If they write their colour or name in the chat:
+`./fyem materials --set accent=#c8553d name="Ana Pop"`. The format and the language come from the clip. Their files are copied; the originals stay
+where they are. **Don't ask about their business, customers or goals**: this is only about how their videos look and sound.
 
-### 5. The onboarding page (about 40 minutes, once, in two sittings)
+The clip starts being prepared in the background as soon as it is in, so don't hurry them.
 
-Only now: `./fyem onboard` refuses to open before the materials are in. Say what will happen: *"I'm opening a page in your browser. It
-only shows things on your computer. Answer there; when it tells you to come back to me, come back here."* Start it **in the background**, so you can keep talking to them:
+### 5. Study what they gave you (before the page opens)
+
+Say: *"I'm studying your clip and your screenshots now. I'll open the page when it's ready, in a few minutes."* Then:
+
+```bash
+cd ~/FramingYou && ./fyem strategy --profile profiles/me          # prints what you read, and which files to write
+cd ~/FramingYou && ./fyem strategy --check --profile profiles/me  # fix what it reports, until it says "strategy OK"
+```
+
+You write two short files in `profiles/me/taste/`, each with a draft to start from: `storyboard.yaml` (four scenes of their clip, and what you
+recommend for each category) and `pairs.yaml` (the eye test: 4–8 pairs, 6 is right, each with your prediction).
+
+### 6. The page (about 10 minutes, once)
+
+`./fyem onboard` refuses to open before step 5 is done, so that nobody waits in the middle of it. Say: *"I'm opening a page in your
+browser. Four short steps, about 10 minutes. It only shows things on your computer. Tell me when you click Finish."* Start it **in the
+background**, so you can keep talking to them:
 
 ```bash
 cd ~/FramingYou && ./fyem onboard
@@ -183,56 +199,50 @@ cd ~/FramingYou && ./fyem onboard
 (Windows: `.\fyem.cmd onboard` in `~\FramingYou`. Everywhere below, `./fyem` is `.\fyem.cmd` in PowerShell or cmd; in Git Bash
 `./fyem` works as written.)
 
-It opens a page in their browser (it runs only on this computer). Every click is saved; running `./fyem onboard` again continues
-where they left off. **You have four hand-offs.** The page tells them what to say to you; each time:
+Every click is saved; running it again continues where they left off.
 
-```bash
-cd ~/FramingYou && ./fyem strategy --profile profiles/me          # prints what you read, and which files to write
-cd ~/FramingYou && ./fyem strategy --check --profile profiles/me  # fix what it reports; the page moves on by itself
-```
-
-| They say | You write, in `profiles/me/taste/` |
+| Step | What they do |
 |---|---|
-| "I filled in my business facts" | `profiles/me/strategy.md` and `strategy.yaml` (`docs/STRATEGY.md`): who their customer is, what they sell, what hurts, the promise, the pillars, the action |
-| "I finished session 1" | `hypotheses.yaml` (10–15, each with evidence) and `storyboard.yaml` (the four scenes of their clip and what you recommend) |
-| "I picked my storyboard" | `pairs.yaml` (15–20, each with your prediction) |
-| "I finished the test" | `rules.yaml` (signature, never, rules), then their own graphics (below) |
+| Details | check the format, language, name and colour you filled in |
+| Your look | choose text, graphics, how much of them, movement and colour on four frames of their own clip; what you recommend is already picked |
+| Eye test | about 6 pairs: which one is more you? |
+| Finish | click it. Their style is saved: they can already make videos |
 
-The first hand-off comes early, while they are still on the page: understand the business before anything is designed (read their
-website if they gave one; put doubts under `questions:`, never guesses as facts). They correct a one-page summary and confirm it.
+**The looks.** Six looks, each drawn on their own clip with a demo to play, and how much graphics they want: none, about 20% or about
+40% of a video (`docs/LOOKS.md`). Recommend the one that fits their screenshots, and say why in one line. Never push them towards more: a video
+of only them talking, with good captions, is a complete choice.
 
-**The looks.** On the storyboard step they see six looks on their own clip, each with a demo to play, and choose how much graphics they
-want: none, about 20% or about 40% of a video (`docs/LOOKS.md`). Recommend the one that fits their screenshots and their customer, and
-say why in one line. Never push them towards more: a video of only them talking, with good captions, is a complete choice.
+### 7. After Finish: their rules and their own graphics
 
-**Their own graphics.** From the screenshots they gave you, design 3–5 original elements (`docs/ELEMENTS.md`; the bundle lists what to write), then:
+Run `./fyem strategy --profile profiles/me` again. It prints their choices, where your predictions were wrong, and what to write:
+
+1. `taste/rules.yaml`: what you learned, as rules (signature, never, rules).
+2. **Their own graphics**, only if they gave screenshots: design 3–5 original elements inspired by them (`docs/ELEMENTS.md`), then:
 
 ```bash
 cd ~/FramingYou && ./fyem elements --profile profiles/me   # renders each on their clip; look at every still it names
 ```
 
-Fix what is small, crowded or plain before they see it. On the page they keep, change or drop each one; if they ask for changes, redo
-those and render again. It takes a while: tell them so.
+Fix what is small, crowded or plain before they see it. `./fyem onboard` then shows only these: they keep, change or drop each one. It takes
+a while, so tell them, and don't make them wait for it: their first video can start now.
 
 Look at the images and screenshots yourself (the bundle lists the contact sheets). Never tell them your predictions before they
-choose. `docs/ONBOARDING.md` has the schemas and the reasons. When they click **Finish**, the command prints a summary and writes
-`style.yaml`, `brief.yaml` and their document. Read them.
+choose. `docs/ONBOARDING.md` has the schemas and the reasons. Finish writes `style.yaml`, `brief.yaml` and their document; read them.
+`./fyem strategy --check` brings them up to date after you change the rules.
 
 The page with video examples of every option (layouts, interface graphics, mockups, textured effects, zoom, sound) is at `/v3` on the
 same server; `./fyem onboard --step C7` opens one card.
 
-### 6. After the onboarding
+### 8. Their first video
 
-Follow `CLAUDE.md`:
-1. The personal-brand strategy (`docs/STRATEGY.md`): you wrote it at the first hand-off and they corrected it. Add what the rest of
-   the onboarding taught you (their best videos, their brand book) without undoing their corrections, and ask the open questions.
-2. Ask for their first video: *"Put your raw video in a folder and tell me what it's about."*
+Ask for it: *"Put your raw video in the Raw videos folder and tell me it's there."*
 
 Next time, they can open their assistant directly in `~/FramingYou`, so it reads these notes by itself.
 
 ## Making a video
 
-Before each video read `profiles/me/brief.yaml`, `strategy.yaml`, `taste/rules.yaml` and the reactions in `taste/log.yaml`.
+Before each video read `profiles/me/brief.yaml`, `taste/rules.yaml` and the reactions in `taste/log.yaml`. What the video says, and what people
+should do at the end, comes from the video itself: never invent an offer, a claim or a figure.
 
 **Raw footage** (the usual case; `docs/ROUGH_CUT.md`):
 1. `./fyem new <project> --raw <file or folder> --profile profiles/me` (add `--script <file>` if they have one).

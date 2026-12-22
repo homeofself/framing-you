@@ -1,6 +1,6 @@
 """The client's own graphics, from the screenshots (or videos) they like: `./fyem elements --profile profiles/<name>`.
 
-The assistant designs 3-5 original elements at hand-off 3 (docs/ELEMENTS.md) and lists them in <profile>/proposal/proposal.json. This
+The assistant designs 3-5 original elements after the creator clicks Finish, hand-off 2 (docs/ELEMENTS.md) and lists them in <profile>/proposal/proposal.json. This
 renders each one on the client's own clip, in their chosen style, with their captions and their cutout, by the same path a video takes
 (X.element), into proposal/<name>.mp4 + a still <name>.jpg for the assistant to look at. The page (step V14) then shows them: the client
 keeps, changes or drops each one."""

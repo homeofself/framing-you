@@ -13,8 +13,8 @@ what it is doing, and so any assistant can follow along.
 1. [How it works](#1-how-it-works)
 2. [What you need](#2-what-you-need)
 3. [Install (once, 10–20 minutes)](#3-install-once-1020-minutes)
-4. [The onboarding: your taste (once, about 40 minutes)](#4-the-onboarding-your-taste-once-about-40-minutes)
-5. [After the onboarding: your strategy and your document](#5-after-the-onboarding-your-strategy-and-your-document)
+4. [The onboarding: your style (once, about 10 minutes)](#4-the-onboarding-your-style-once-about-10-minutes)
+5. [After the onboarding: your own graphics and your document](#5-after-the-onboarding-your-own-graphics-and-your-document)
 6. [Making a video](#6-making-a-video)
 7. [Asking for changes](#7-asking-for-changes)
 8. [What can appear on screen](#8-what-can-appear-on-screen)
@@ -67,11 +67,8 @@ Every edit is tied to a **spoken word**, never to a hand-typed second. So the ph
 **What you will be asked for** (one thing at a time, before the page opens; none of it has to be polished):
 - a 20–60 second clip of you talking to the camera, in each format you use. A phone video is fine. **This one is required:** every
   choice is shown on your own face;
-- 5 screenshots of **captions you love** and 5 of **graphics you love** (from anyone's videos or posts). You don't need reference videos;
-- 2–5 texts you wrote: posts, emails to clients, the page that describes your offer;
-- 5–10 images of anything you love, and 2–3 you can't stand;
-- your logo, and your brand book if you have one (a PDF or images);
-- optional: links to your best-performing videos.
+- 5 screenshots of **videos you like**: the captions, the titles, the graphics (from anyone's videos). You don't need reference videos;
+- your logo or your colours, and your brand book if you have one (a PDF or images).
 
 ---
 
@@ -110,9 +107,9 @@ You never have to open that folder. On your Desktop you get a shortcut called **
 
 ```
 Framing You/
-  1 Your clip … 7 Images you can't stand     what I ask you for, once
-  Raw videos/                                put a new video here
-  Finished videos/                           and find it here
+  1 Your clip, 2 Videos you like, 3 Your brand     what I ask you for, once
+  Raw videos/                                      put a new video here
+  Finished videos/                                 and find it here
 ```
 
 ### What a finished install looks like
@@ -123,54 +120,25 @@ The installer ends with a few self-checks, then your assistant tells you somethi
 
 ---
 
-## 4. The onboarding: your taste (once, about 40 minutes)
+## 4. The onboarding: your style (once, about 10 minutes)
 
-Most people can't describe their style, so the onboarding doesn't ask you to. You **show** what you love and what you can't stand,
-the assistant tells you what it sees, you correct it, and then you choose between pairs of versions of your own clip.
+It is only about how your videos look and sound: captions, titles, graphics, movement, colour, sound. Nobody asks about your business.
 
-**First your files, then the page.** Your assistant asks for one thing, tells you how to get it and which folder it goes in, and waits:
-a clip, captions you love, graphics you love, your brand, a few texts, images you love, images you can't stand. Only the clip is required;
-for the others "I don't have any" is a fine answer.
+**First your files, then the page.** Your assistant asks for one thing, tells you how to get it and which folder it goes in, and waits: a
+clip, screenshots of videos you like, your logo or colours. Only the clip is required; for the others "I don't have any" is a fine answer. It
+tells you how many of the three are done.
 
-It tells you how many of the seven are done. When everything is in, a page opens in your browser. A bar at the top shows the step you are
-on and how many are left. It runs only on your computer (its address starts with `http://127.0.0.1`). Every click is saved, so
-you can close it at any time and continue later: ask your assistant to *"continue my onboarding"*, or double-click **Start
-Onboarding Process** in the `FramingYou` folder.
+**Then it studies them**, for a few minutes: how you speak, where you pause, what your screenshots have in common. When it is ready, a page
+opens in your browser. The bar at the top shows the step you are on and how many are left. The page runs only on your computer (its address starts with
+`http://127.0.0.1`). Every click is saved, so you can close it at any time and continue later: ask your assistant to *"continue my
+onboarding"*, or double-click **Start Onboarding Process** in the `FramingYou` folder.
 
-Four times the page waits for your assistant to think. It shows you the sentence to say to it, and moves on by itself when it's ready.
-
-### Session 1: what you show (about 15 minutes)
-
-| What you do | Tip |
+| Step | What you do |
 |---|---|
-| Choose your language and format (9:16, 16:9 or both) | |
-| Answer a few facts: what you do, who you talk to, their problem, where you publish, how long, what people should do at the end, your website | The more specific, the better. *"Women aged 30–45 who run a service business alone and feel guilty about raising their prices."* |
-| **Check your customer profile** | Your assistant writes what it understood about your business and your customer. Correct anything that isn't so, then confirm. Everything else is built on it. |
-| Check your name and colours | What you already gave in your files is filled in and not asked again. |
-| Add your best videos | Optional links, downloaded to your computer and studied for their hooks and structure. |
-
-Then tell your assistant: **"I finished session 1."** While you wait, your clip is prepared in the background (about 10 minutes for a
-3-minute 4K clip).
-
-### Session 2: the mirror, your eye and your graphics (about 20 minutes, plus the waiting)
-
-1. **The mirror.** 10–15 statements about you, each with its proof (something you wrote, an image, a moment in your clip). Answer
-   *true*, *false*, or *true, but I want to change it*.
-2. **Your storyboard:** four moments from your own clip (opening, main point, example, ending). Choose the text, the
-   motion and the colour, and one of **six looks for the graphics**, each drawn on your own clip with a demo to play: big words behind
-   you, torn paper, a scrapbook, thin lines, a clean page, a drawn world. Then choose **how much**: only you and the captions, a few moments
-   (about 20%) or more (about 40%). You always stay in front. What your assistant recommends is already picked.
-3. **The eye test.** 15–20 pairs: which one is more you? Before you choose, the assistant has already written down what it thinks
-   you'll pick. When it guesses wrong, it asks why. At the end it tells you how many it got right.
-4. **Your graphics.** From your screenshots your assistant designs 3–5 graphics that are only yours: inspired by what you liked, never
-   copied, shown on your own clip. Keep them, ask for something else, or drop them. Drawing them takes your assistant 10–30 minutes.
-5. **Your taste constitution.** The rules it learned (when, what, why), your signature moves and your **never** list. Click
-   **Finish**.
-
-### Session 3: your first video
-
-Your assistant edits your first real video and writes down every decision with the rule it comes from. You watch it on the review
-page and say what isn't you; the rules get corrected (section 7).
+| **1. Details** | Check what was filled in from your files: the format (9:16, 16:9 or both), the language you speak in, your name, your colour. |
+| **2. Your look** | Four moments from your own clip. Choose the text, the movement and the colour, and one of **six looks for the graphics**, each drawn on your own clip with a demo to play: big words behind you, torn paper, a scrapbook, thin lines, a clean page, a drawn world. Then choose **how much**: only you and the captions, a few moments (about 20%) or more (about 40%). You always stay in front. What your assistant recommends is already picked. |
+| **3. The eye test** | About 6 pairs: which one is more you? Before you choose, the assistant has already written down what it thinks you'll pick. At the end it tells you how many it got right. |
+| **4. Finish** | Click it. Your style is saved and you can make your first video. |
 
 ### The layout and effect cards
 
@@ -179,20 +147,19 @@ still there: ask your assistant to *"open the style cards"*, or to reopen one of
 
 ---
 
-## 5. After the onboarding: your strategy and your document
+## 5. After the onboarding: your own graphics and your document
 
-When you click Finish, your assistant takes over:
+When you click Finish, your assistant goes on by itself:
 
-1. **Your reference videos** (if you gave any): it writes `references.md` (what makes each one distinctive, the shared design
-   language, and what must *not* be copied), then designs 3–5 **original** elements in that spirit, in your colours, and shows each
-   on your clip. You keep the ones you like.
-2. **Your personal-brand strategy:** it reads all your answers, your clip and your brand book as a strategist would, and writes
-   `strategy.md` for you: your positioning, your audience and how aware they are of their problem, 3–5 content pillars, your
-   voice, your offers, your call to action, hook patterns, key messages, and open questions. **Read it and correct it.** Every
-   video is planned against it: which pillar it serves, which idea deserves a graphic or a zoom, the end card.
-3. **Your video identity document** (`identitatea-mea-video.md` in Romanian, `my-video-identity.md` in English): everything you
-   showed and chose, in words, with your taste constitution and a brief for any AI assistant on top. Download it from the page (.md, or .zip with your frame sheets and
-   brand book) if you want to use it with another assistant.
+1. **Your rules.** It writes down what it learned from your choices: your signature moves, what never to do, and when to do what.
+2. **Your own graphics** (if you gave screenshots). It designs 3–5 graphics that are only yours: inspired by what you liked, never
+   copied, shown on your own clip. When they are ready the page opens once more, with only those: keep them, ask for something else, or
+   drop them. Drawing them takes your assistant 10–30 minutes, and you don't have to wait for it: start your first video.
+3. **Your video identity document** (`identitatea-mea-video.md` in Romanian, `my-video-identity.md` in English): your style in words,
+   with a brief for any AI assistant on top. Download it from the page (.md, or .zip with your screenshots and brand book) if you want to use
+   it with another assistant.
+
+After each video you can say what isn't you on the review page, and the rules get better (section 7).
 
 ---
 
@@ -247,7 +214,7 @@ Open your assistant **inside the `FramingYou` folder**, so it reads its notes. T
 > New video: Videos/raising-prices/raising-prices.mp4. It's about why I raised my prices. The photos are in the same folder.
 
 **With your intentions**
-> Edit Videos/raising-prices/raising-prices.mp4. It's for my "pricing confidence" pillar. The key moment is when I say "you don't
+> Edit Videos/raising-prices/raising-prices.mp4. It's about pricing with confidence. The key moment is when I say "you don't
 > sell hours". Put the invoice photo on "invoice" and the calendar on "empty". At the end, people should get my free guide.
 
 **Only captions**
@@ -261,7 +228,7 @@ Open your assistant **inside the `FramingYou` folder**, so it reads its notes. T
 With raw footage, the rough cut and your approval come first (6.1b). Then:
 
 1. **Creates a project** for the video (in `FramingYou/projects/`), converting a copy of the video if needed.
-2. **Transcribes** and times every word, then **reads** the transcript with your strategy in mind.
+2. **Transcribes** and times every word, then **reads** the transcript with your style in mind.
 3. **Proposes a plan** in plain words, for example:
    > I'll put the invoice on "invoice" (0:12) and the calendar on "empty" (0:19), a doodle flow for "cost → value → price" while you
    > explain it, accent words *price* and *value*, and a push-in on "you don't sell hours". OK?
@@ -374,9 +341,9 @@ Everything below follows your style (fonts, colours, accent, sound) and appears 
   pop."*
 - **Choose from the cards:** *"Open the captions card"*. Your assistant runs `./fyem onboard --step C3`, you choose, click
   Finish, and your style is updated.
-- **Redo part of your taste:** *"Continue my onboarding, I want to change my storyboard"*.
+- **Redo part of your style:** *"Continue my onboarding, I want to change my look"*.
 - **For one video only:** say "only for this video".
-- **New things you like:** *"Here are more screenshots of graphics I like, update my taste."*
+- **New things you like:** *"Here are more screenshots of graphics I like, update my style."*
 
 ---
 
@@ -388,7 +355,6 @@ FramingYou/
     onboarding.json                  every answer you gave
     style.yaml                       your style, as the editor reads it
     brief.yaml                       who you are, for your assistant
-    strategy.md / strategy.yaml      your personal-brand strategy
     identitatea-mea-video.md         your video identity document (my-video-identity.md in English)
     references.md                    the study of your reference videos (if any)
     elements/                        the original elements designed for you
@@ -447,7 +413,7 @@ everyone.
 
 - **The editor runs on your computer.** Your videos, your photos and your answers stay there. The onboarding page runs only on your
   computer (`127.0.0.1`), not on a website.
-- **Your AI assistant is an online service.** What it reads (your transcripts, the frames it checks, your answers, your strategy)
+- **Your AI assistant is an online service.** What it reads (your transcripts, the frames it checks, your answers)
   goes to the company behind it (Anthropic, OpenAI, Google, Cursor), under your plan's terms with them.
 - **Nothing else leaves your computer**, except downloading the tools and models, and the videos you paste links to.
 - **"Use my browser's login"** (for Instagram links) lets the downloader use the login your own browser already has, on your computer
@@ -468,7 +434,7 @@ everyone.
 **Update:** ask *"Update my Framing You editor."* Your assistant downloads the latest version and re-runs the installer. Your profile
 and projects are kept.
 
-**Back up:** copy `FramingYou/profiles/me` somewhere safe (a USB drive, your cloud storage). It holds your whole style, strategy and
+**Back up:** copy `FramingYou/profiles/me` somewhere safe (a USB drive, your cloud storage). It holds your whole style and
 document, and is small. Videos you finished are already next to their originals.
 
 **Move to a new computer:** install as in [section 3](#3-install-once-1020-minutes), then copy your `profiles/me` folder into the new
@@ -503,8 +469,8 @@ assistant which profile a video is for.
 **Does it work without the internet?** Stay connected: the install, the first video (the models download then), updates and
 reference downloads need the internet. The editing itself runs on your computer.
 
-**Will my videos look like everyone else's?** No. Your style comes from your answers, your brand and the videos you like, and your
-assistant plans each video against your own strategy.
+**Will my videos look like everyone else's?** No. Your style comes from your own choices, your brand and the videos you like, your graphics are
+drawn only for you, and what each video says is yours.
 
 **I'm on Windows. Is it safe to try?** Yes. It's labelled beta because it's new, not because it's risky: it installs only standard
 tools (Python, Node, ffmpeg, Git), keeps the editor in the `FramingYou` folder (the models go to the usual cache folders), and
@@ -524,7 +490,7 @@ your assistant never turns off a security protection to make it work.
 | **Doodle** | A hand-drawn icon, arrow, underline or note. |
 | **LUFS** | The unit of loudness the platforms use; −14 LUFS is their standard. |
 | **Onboarding** | The one-time page where you set your style. |
-| **Profile** | Your folder of style, strategy and document (`profiles/me`). |
+| **Profile** | Your folder of style and document (`profiles/me`). |
 | **Project** | One video's folder, with its settings and working files. |
 | **Render** | Making the final video file. |
 | **Rough cut** | Your footage with the pauses, retakes and mistakes taken out, before any graphics. |
@@ -548,7 +514,7 @@ You never need these, but here they are. On Windows, write `.\fyem.cmd` instead 
 | `./fyem cut projects/raising-prices` | Propose the rough cut; add `--render` to make it. |
 | `./fyem review projects/raising-prices` | The review page: the rough cut or the storyboard to approve, or the finished video to react to. |
 | `./fyem handmade` | Make your own paper, tape, marks and transitions in your profile. |
-| `./fyem strategy --profile profiles/me` | Gather everything for the taste hand-off that is due and for the strategy; `--check` validates the files written. |
+| `./fyem strategy --profile profiles/me` | Show your assistant what to study and write next; `--check` validates it and brings your style up to date. |
 | `./fyem refs --profile profiles/me` | Finish downloading and measuring reference videos; `--add <link>` adds one. |
 | `./fyem new projects/raising-prices --source ~/Videos/raising-prices/raising-prices.mp4 --profile profiles/me` | Create a project for a video (a converted copy is made if it isn't 1080×1920 / 1920×1080 at 25 fps). |
 | `./fyem run projects/raising-prices` | Run every step. |
@@ -560,4 +526,4 @@ The steps, in order: `audio`, `transcribe`, `align`, `cuts`, `edl`, `faces`, `pl
 `graphics`, `captions`, `music`, `sfx`, `master`, `render`, `export`, `qa`. Each writes a log in `<project>/work/logs/<step>.log`.
 
 For how the editor works inside, see [ENGINE.md](ENGINE.md). The rough cut: [ROUGH_CUT.md](ROUGH_CUT.md). For how the assistant runs the onboarding, see
-[ONBOARDING.md](ONBOARDING.md). For the strategy, see [STRATEGY.md](STRATEGY.md). Windows details: [WINDOWS.md](WINDOWS.md).
+[ONBOARDING.md](ONBOARDING.md). Windows details: [WINDOWS.md](WINDOWS.md).

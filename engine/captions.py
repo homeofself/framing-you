@@ -198,8 +198,33 @@ def highlight(text, size):
     box = Image.new("RGBA", out.size, (0, 0, 0, 0)); ImageDraw.Draw(box).rounded_rectangle((x0, y0, x1, y1), int(size * 0.2), fill=ACC); out.alpha_composite(box)
     ink = Image.new("RGBA", out.size, tuple(CS.get("highlight_ink", [20, 18, 16])) + (255,)); ink.putalpha(g); out.alpha_composite(ink)
     return out, asc
+ROOM = {"highlight": 0.14, "marker_swipe": 0.08, "marker_box": 0.22, "marker_circle": 0.5}      # a phrase line: air on both sides of a boxed or circled word (x size)
+def line_marked(text, size):
+    """a phrase line whose accent words carry the highlight or the hand-drawn marker, on the same baseline as the rest of the line"""
+    bold = ImageFont.truetype(FONT["Bold"], size); asc, desc = bold.getmetrics(); x = 40.0; plain, marked = [], []; room = ROOM.get(AS, 0) * size
+    toks = text.split(" ")
+    for j, tk in enumerate(toks):
+        word = re.sub(r"[.,?!:;…”\"]+$", "", tk); tail = tk[len(word):] + (" " if j < len(toks) - 1 else "")
+        if word and word.lower() in ACCENT_ANY:
+            im, a = highlight(word, size) if HL else marker(word, size, MK); pt = _PT[0] if MK else 0
+            ox = 40 + int(size * (0.25 if HL else 0.55 if MK in ("marker_circle", "marker_box") else 0.22)); x += room if j else 0
+            marked.append((im, x - ox, a + 30 + pt)); x += ImageFont.truetype(FONT["ExtraBold"], size).getlength(word) + room; tk = tail
+        else: tk = word + tail
+        plain.append((tk, x)); x += bold.getlength(tk)
+    up = max([30] + [b - asc for _, _, b in marked]); left = max([0] + [-px for _, px, _ in marked]); base = up + asc      # room for a loop that goes above or beside the line
+    wid = int(max([x + 40] + [px + im.size[0] for im, px, _ in marked]) + left); hgt = int(max([base + desc + 30] + [base - b + im.size[1] for im, _, b in marked]))
+    img = Image.new("RGBA", (wid, hgt), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    for t, px in plain: d.text((px + left, up), t, font=bold, fill=TXT)
+    alpha = img.split()[3]; sh = Image.new("RGBA", img.size, (0, 0, 0, 0)); sh.putalpha(alpha.point(lambda v: int(v * CS["shadow_opacity"])))
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0)); out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(CS["shadow_blur"])), (0, 5))
+    edge = Image.new("RGBA", img.size, (0, 0, 0, 0)); edge.putalpha(alpha.filter(ImageFilter.MaxFilter(5)).point(lambda v: int(v * 0.8)))
+    out.alpha_composite(edge.filter(ImageFilter.GaussianBlur(2.2)), (0, 1))
+    for im, px, b in marked:                                  # the box or the stroke first, the plain words on top of its edges
+        lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); lay.paste(im, (int(px + left), int(base - b))); out.alpha_composite(lay)
+    out.alpha_composite(img); _PT[0] = int(up - 30); return out, asc
 def render_line(text, size, dark=False):
-    """a phrase line: regular words in the caption font, accent words (project.yaml accents) in the accent font and colour"""
+    """a phrase line: regular words in the caption font, accent words (project.yaml accents) in the accent font and colour, or with the marker of accent_style"""
+    if (HL or MK) and not dark and any(re.sub(r"[.,?!:;…”\"]+$", "", w).lower() in ACCENT_ANY for w in text.split(" ")): return line_marked(text, size)
     toks = text.split(" "); segs = []
     for j, tk in enumerate(toks):
         a = re.sub(r"[.,?!:;…]+$", "", tk).lower() in ACCENT_ANY
@@ -239,7 +264,7 @@ for k, c in enumerate(chunks):
     c["x"] = int(config.CX - wid / 2); c["y"] = int(cy - 30 - _PT[0] - asc * 0.62)
     rows = np.where(np.array(im.split()[3]) > 40)[0]
     c["g0"], c["g1"] = int(rows[0]), int(rows[-1])            # glyph rows inside the png (accents and commas included)
-    if PHRASE and not config.PORTRAIT: c["y"] = int(config.H - CS["bottom_margin"] - asc - 30)   # 16:9 subtitle: baseline bottom_margin above the frame bottom
+    if PHRASE and not config.PORTRAIT: c["y"] = int(config.H - CS["bottom_margin"] - asc - 30 - _PT[0])   # 16:9 subtitle: baseline bottom_margin above the frame bottom
     c["png"] = f"cap/{k:03d}.png"; im.save(c["png"])
 # Hair rule (fear): the top captions stay clear of the top of the head. Hair top per frame ~ face box top - 0.29 x box
 # height (measured on this footage), through the zoom; per shot the glyph bottom goes >= 12 px above the 3rd-percentile hair

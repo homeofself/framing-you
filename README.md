@@ -16,10 +16,9 @@ You don't need an account and you never have to log in anywhere. What happens, o
 
 1. **Your assistant installs the editor** (10–20 minutes). On a Mac it first opens the installer of Homebrew, a free tool that brings the
    video programs: you click through a normal window and type your Mac's password there, once. Never type it in the chat.
-2. **It asks for your files, one at a time**, and tells you how to get each: a 20–60 s clip of you talking to the camera (a phone is
-   perfect), 5 captions you love, 5 graphics you love, your logo or colours, a few texts you wrote, images you love, images you can't
-   stand. You put them in a folder called **Framing You** on your Desktop.
-3. **Then a page opens in your browser.** You see every style on your own face and choose (about 40 minutes, once, in two sittings).
+2. **It asks for three things, one at a time**, and tells you how to get each: a 20–60 s clip of you talking to the camera (a phone is
+   perfect), 5 screenshots of videos you like, your logo or colours. You put them in a folder called **Framing You** on your Desktop.
+3. **Then a page opens in your browser.** You see every style on your own face and choose. Four short steps, about 10 minutes, once.
 
 **Where it lives:** in one folder, `FramingYou`, in your home folder. You never have to open it; your own files are behind the Desktop
 shortcut.
@@ -45,7 +44,8 @@ repository and follow "First run" step by step.** In short:
 4. On a Mac run `./setup/homebrew.sh` and follow what it prints (the person types their password in the window it opens). Then
    `./setup/install.sh` (Windows: only `setup\install.ps1`). It brings the programs that are missing.
 5. Run `./fyem materials` and ask the person for **the one thing it names**. Repeat until it says everything is in.
-6. **Only then** start `./fyem onboard` in the background and guide the person through the page.
+6. Run `./fyem strategy`, study what it lists and write the two short files it asks for.
+7. **Only then** start `./fyem onboard` in the background and guide the person through the page.
 
 Never ask the person to log in, to use a terminal, or to write a password in the chat.
 
@@ -57,8 +57,8 @@ Never ask the person to log in, to use a terminal, or to write a password in the
 engine/            the engine (the same for everyone)
   onboard/         the onboarding page, its server, the example videos
 profiles/_template the starter profile (open-source fonts, synthesised sounds)
-docs/              USER_GUIDE.md (for the creator), ENGINE.md (how it works), ONBOARDING.md (the process), STRATEGY.md,
-                   ROUGH_CUT.md, LOOKS.md, ELEMENTS.md, WINDOWS.md, HANDMADE_LIBRARY.md, an example edit.py
+docs/              USER_GUIDE.md (for the creator), ENGINE.md (how it works), ONBOARDING.md (the process), ROUGH_CUT.md,
+                   LOOKS.md, ELEMENTS.md, WINDOWS.md, HANDMADE_LIBRARY.md, an example edit.py
 setup/             install.sh, the pinned requirements, self-checks
 AGENTS.md          the guide for any AI assistant (first run, rules)
 CLAUDE.md          the engine notes for the assistant

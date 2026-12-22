@@ -1,18 +1,21 @@
-"""./fyem materials: what the creator gives before the onboarding page opens, one item at a time (client/AGENTS.md, step 4).
+"""./fyem materials: what the creator gives before the onboarding page opens, one item at a time (client/AGENTS.md, step 4). Three things:
+a clip of them talking, screenshots of videos they like, their logo or colours.
 
 One folder holds everything that is theirs, inside the editor's folder, with a shortcut "Framing You" on their Desktop:
 
   FramingYou/                     the editor itself (nothing to open here)
     files/                        <- the Desktop shortcut opens this
-      1 Your clip/ ... 7 Images you can't stand/
+      1 Your clip/  2 Videos you like/  3 Your brand/
       Raw videos/  Finished videos/
 
   ./fyem materials [--lang ro|en]       makes the folders, takes in what is new, says which ONE thing to ask for next (exit code 3)
   ./fyem materials --enough <item>      the creator has no more of it (or none at all): go on
-  exit code 0: everything is in, and ./fyem onboard opens the page (it refuses before that)
+  ./fyem materials --set accent=#e8a15a name="Ana Pop"      what they say in the chat (also speaks=ro|en|both, format=9:16|16:9|both)
+  exit code 0: everything is in; next comes ./fyem strategy, then the page (./fyem onboard refuses to open before both)
 
-What is found is copied into the profile (the originals stay where the creator put them). State: <profile>/materials.json."""
-import json, os, shutil, subprocess, sys
+What is found is copied into the profile (the originals stay where the creator put them). State: <profile>/materials.json. As soon as the clip
+is in, it is prepared in the background (previews.prepare), so that the page has less to wait for."""
+import json, os, re, shutil, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import taste as TS
 
@@ -22,23 +25,13 @@ VIDEO = (".mp4", ".mov", ".m4v", ".mkv", ".webm")
 ITEMS = [
     dict(id="clip", want=1, to="test", accept=VIDEO, ro=("1 Clipul tău", "Filmează-te 20–60 de secunde vorbind la cameră, așa cum vorbești de obicei. Un telefon e perfect. Pune videoclipul în folderul „1 Clipul tău”. Pe fața ta îți arăt toate stilurile, de asta începem cu el."),
          en=("1 Your clip", "Film yourself talking to the camera for 20–60 seconds, the way you usually talk. A phone is perfect. Put the video in the folder “1 Your clip”. I show you every style on your own face, so this comes first.")),
-    dict(id="caption", want=5, to="taste/evidence/captions", accept=TS.IMAGE, ro=("2 Subtitrări care îți plac", "Găsește 5 videoclipuri cu subtitrări care îți plac. Pune pauză pe subtitrare, fă o captură de ecran și pune capturile în „2 Subtitrări care îți plac”."),
-         en=("2 Captions you love", "Find 5 videos whose captions you like. Pause on the caption, take a screenshot, and put the screenshots in “2 Captions you love”.")),
-    dict(id="screenshot", want=5, to="taste/evidence/screenshots", accept=TS.IMAGE, ro=("3 Grafică care îți place", "Acum 5 capturi cu grafică ce îți place: titluri, liste, desene, carduri, din videoclipuri sau postări. Pune-le în „3 Grafică care îți place”. Din ele îți desenez grafica ta."),
-         en=("3 Graphics you love", "Now 5 screenshots of graphics you like: titles, lists, drawings, cards, from videos or posts. Put them in “3 Graphics you love”. I draw your own graphics from these.")),
-    dict(id="brand", want=1, to="brand", accept=TS.IMAGE + (".pdf", ".zip", ".svg", ".txt", ".md"), ro=("4 Brandul tău", "Ai un logo sau un brand book? Pune-l în „4 Brandul tău”. Dacă știi doar culorile, spune-mi-le aici. Dacă nu ai nimic, spune „nu am” și mergem mai departe."),
-         en=("4 Your brand", "Do you have a logo or a brand book? Put it in “4 Your brand”. If you only know your colours, tell me here. If you have nothing yet, say “I don't have any” and we go on.")),
-    dict(id="writing", want=2, to="taste/evidence/writing", accept=TS.TEXT, ro=("5 Texte scrise de tine", "Dă-mi 2–5 texte scrise de tine: o postare, un email, pagina ofertei. Lipește-le aici sau pune fișierele în „5 Texte scrise de tine”. Nu le corecta."),
-         en=("5 Texts you wrote", "Give me 2–5 texts you wrote: a post, an email, your offer page. Paste them here or put the files in “5 Texts you wrote”. Don't polish them.")),
-    dict(id="love", want=5, to="taste/evidence/love", accept=TS.IMAGE, ro=("6 Imagini care îți plac", "Pune în „6 Imagini care îți plac” 5–10 imagini care îți plac. Orice: o cameră, o copertă, un afiș, o fotografie."),
-         en=("6 Images you love", "Put 5–10 images you love in “6 Images you love”. Anything: a room, a book cover, a poster, a photograph.")),
-    dict(id="dislike", want=2, to="taste/evidence/dislike", accept=TS.IMAGE, ro=("7 Imagini pe care nu le suporți", "Ultimul lucru: 2–3 imagini sau capturi pe care nu le suporți, în „7 Imagini pe care nu le suporți”. Așa știu ce să nu fac niciodată."),
-         en=("7 Images you can't stand", "Last one: 2–3 images or screenshots you can't stand, in “7 Images you can't stand”. That tells me what never to do.")),
+    dict(id="screenshot", want=5, to="taste/evidence/screenshots", accept=TS.IMAGE, ro=("2 Videoclipuri care îți plac", "Găsește 5 videoclipuri care îți plac ca stil. Pune pauză când vezi subtitrări, titluri sau grafică bune, fă o captură de ecran și pune capturile în „2 Videoclipuri care îți plac”. Din ele îți aleg stilul și îți desenez grafica ta."),
+         en=("2 Videos you like", "Find 5 videos whose style you like. Pause when you see good captions, titles or graphics, take a screenshot, and put the screenshots in “2 Videos you like”. From these I choose your look and draw your own graphics.")),
+    dict(id="brand", want=1, to="brand", accept=TS.IMAGE + (".pdf", ".zip", ".svg", ".txt", ".md"), ro=("3 Brandul tău", "Ultimul lucru: ai un logo sau un brand book? Pune-l în „3 Brandul tău”. Dacă știi doar culorile, spune-mi-le aici. Dacă nu ai nimic, spune „nu am” și mergem mai departe."),
+         en=("3 Your brand", "Last one: do you have a logo or a brand book? Put it in “3 Your brand”. If you only know your colours, tell me here. If you have nothing yet, say “I don't have any” and we go on.")),
 ]
 BY_ID = {i["id"]: i for i in ITEMS}
 VIDEOS = {"ro": ("Videoclipuri brute", "Videoclipuri gata"), "en": ("Raw videos", "Finished videos")}
-# the steps of the page that ask for the same things: left out once the materials are in
-STEPS = {"A3", "A4", "V1", "V2", "V3", "V4", "V16"}
 
 
 def state_file(p): return os.path.join(p, "materials.json")
@@ -115,15 +108,63 @@ def enough(p, kind): return kind in ((state(p) or {}).get("enough") or [])
 def ready(p): return state(p) is not None and not left(p)
 
 
+def _prepared(p):
+    """what the clip preparation found in their first ready clip (previews.py), or {}"""
+    it = BY_ID["clip"]
+    return next((j for n in visible(os.path.join(p, it["to"])) if n.lower().endswith(it["accept"]) for j in [TS.read_json(os.path.join(TS.prep_dir(p, n), "prep.json"))] if j), {})
+
+
 def answers(p, a):
-    """the answers of the steps the page leaves out -> True when something changed"""
+    """fills in what the files already say: language, format, clip, brand files -> True when something changed. What they chose is never replaced"""
     st = state(p); before = json.dumps(a, sort_keys=True)
     if not st: return False
-    a.setdefault("A1", st["lang"])
+    a["A1"] = st["lang"]
     for sid, kind in (("A3", "clip"), ("A4", "brand")):
         it = BY_ID[kind]; files = [n for n in visible(os.path.join(p, it["to"])) if n.lower().endswith(it["accept"])]
         if files: a[sid] = {**(a.get(sid) if isinstance(a.get(sid), dict) else {}), "files": files}
+    j = _prepared(p)
+    if j.get("fmt"): a.setdefault("A2", j["fmt"])
+    if j.get("language") and not (a.get("A5") or {}).get("language"): a["A5"] = {**(a.get("A5") or {}), "language": j["language"]}
     return json.dumps(a, sort_keys=True) != before
+
+
+SET = {"accent": ("A5", "color_accent"), "text": ("A5", "color_text"), "name": ("A5", "name"), "handle": ("A5", "handle"), "website": ("A5", "website"),
+       "speaks": ("A5", "language"), "format": ("A2", None)}
+
+
+def save_answers(p, said=()):
+    """onboarding.json before the page has ever opened: what the files say and what the creator told the assistant (`key=value`)"""
+    f = os.path.join(p, "onboarding.json"); d = TS.read_json(f, {}) or {}; a = d.setdefault("answers", {}); changed = answers(p, a)
+    for x in said or ():
+        k, _, v = x.partition("="); k, v = k.strip(), v.strip()
+        if k not in SET or not v: raise SystemExit(f"--set {x}: use key=value, with one of: " + ", ".join(SET))
+        if k in ("accent", "text"):
+            v = "#" + v.lstrip("#").lower()
+            if not re.fullmatch(r"#[0-9a-f]{6}", v): raise SystemExit(f"--set {k}: a colour like #e8a15a")
+        if k == "speaks" and v not in ("ro", "en", "both"): raise SystemExit("--set speaks: ro, en or both")
+        if k == "format" and v not in ("9:16", "16:9", "both"): raise SystemExit("--set format: 9:16, 16:9 or both")
+        sid, field = SET[k]; changed = True
+        if field: a[sid] = {**(a.get(sid) or {}), field: v}
+        else: a[sid] = v
+    if changed: TS.write_json(f, d)
+    return a
+
+
+def unprepared(p):
+    it = BY_ID["clip"]; clips = [n for n in visible(os.path.join(p, it["to"])) if n.lower().endswith(it["accept"])]
+    return [n for n in clips if not os.path.exists(os.path.join(TS.prep_dir(p, n), "full", "window.json"))]
+
+
+def prepare_in_background(p):
+    """transcript, faces and cutout of the clip, while the creator looks for the next thing. A program that is closed with the command that
+    started it (some assistants do that) loses nothing: ./fyem strategy and the page do what is still missing"""
+    todo = unprepared(p); locks = [os.path.join(TS.prep_dir(p, n), k) for n in todo for k in (".preparing", ".windowing")]
+    if not todo or any(os.path.exists(f) and time.time() - os.path.getmtime(f) < 45 for f in locks): return False      # done, or being done
+    log = os.path.join(p, "test", ".prep", "prepare.log"); os.makedirs(os.path.dirname(log), exist_ok=True)
+    how = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
+    with open(log, "ab") as fh:
+        subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "previews.py"), p, "--prepare"], stdin=subprocess.DEVNULL, stdout=fh, stderr=fh, **how)
+    return True
 
 
 def shortcut(target, name="Framing You", desktop=None):
@@ -151,7 +192,7 @@ def finished_dir(source):
     return None
 
 
-def cli(p, lang=None, done=None, open_folder=True):
+def cli(p, lang=None, done=None, open_folder=True, said=None, background=True):
     if not os.path.isdir(p): shutil.copytree(os.path.join(ROOT, "profiles", "_template"), p)
     first = state(p) is None; st = make(p, lang)
     if done:
@@ -159,7 +200,8 @@ def cli(p, lang=None, done=None, open_folder=True):
         if done == "clip" and not count(p, BY_ID["clip"]): take_in(p, st)
         if done == "clip" and not count(p, BY_ID["clip"]): raise SystemExit("the clip is the one thing that can't be skipped: every choice is shown on it")
         if done not in st["enough"]: st["enough"].append(done); save(p, st)
-    notes = take_in(p, st); todo = left(p, st)
+    notes = take_in(p, st); save_answers(p, said); todo = left(p, st)
+    if background: prepare_in_background(p)
     link = shortcut(st["dir"]) if first and os.path.basename(p) == "me" else None
     print(f"their folder: {st['dir']}" + (f"\nshortcut on the Desktop: {link}" if link else ""))
     for it in ITEMS:
@@ -168,9 +210,10 @@ def cli(p, lang=None, done=None, open_folder=True):
     k = len(ITEMS); have = k - len(todo); bar = "■" * have + "□" * (k - have); ro = st["lang"] == "ro"
     print("\nPROGRESS (show them this line):  " + bar + "  " + (f"{have} din {k} gata" if ro else f"{have} of {k} done"))
     if not todo:
-        print("\nEVERYTHING IS IN. Say that the page is next and has its own progress bar. Now, and only now, open the page:  ./fyem onboard"); return 0
+        print("\nEVERYTHING IS IN. Tell them you are studying their files now and that a short page comes next (about 10 minutes). Then:"
+              f"\n  ./fyem strategy --profile {p}\nand write what it asks for. The page opens after that."); return 0
     it, n = todo[0]
     if open_folder: reveal(folder(st, it) if not first else st["dir"])
     print(f"\nASK FOR ONE THING ONLY, then wait for their answer: {it['id']} ({n} of {it['want']})\nSAY: {it[st['lang']][1]}"
-          f"\nTHEN: ./fyem materials" + ("" if it["id"] == "clip" else f"   (they have no more, or none:  ./fyem materials --enough {it['id']})") + "\nDo not open the onboarding page yet.")
+          f"\nTHEN: ./fyem materials" + ("" if it["id"] == "clip" else f"   (they have no more, or none:  ./fyem materials --enough {it['id']})") + "\nDo not open the onboarding page yet." + ("" if it["id"] != "brand" else "\nColours or a name said in the chat:  ./fyem materials --set accent=#e8a15a name=\"Ana Pop\""))
     return 3

@@ -86,6 +86,7 @@ def recommended(p, a=None):
     """what the matching recipes would recommend (the AI's starting point)"""
     a = TS.answers_of(p) if a is None else a; c = TS.context(p, a); t = table()
     ranked = sorted(enumerate(TS.recipes()), key=lambda ir: (-TS.recipe_score(ir[1], c), ir[0]))
+    if not ranked or TS.recipe_score(ranked[0][1], c) <= 0: return dict(t["default"])          # nothing speaks for one of them
     for _, r in ranked:
         if r["id"] in t["by_recipe"]: return dict(t["by_recipe"][r["id"]])
     return dict(t["default"])
@@ -103,6 +104,27 @@ def draft(p, a=None):
     n = len(words)
     scenes = [{"role": r, "at": pick(int(n * f)), "title": pick(int(n * f)), "points": [pick(int(n * f) + 1), pick(int(n * f) + 2)]} for r, f in zip(ROLES, (0.0, 0.3, 0.55, 0.8))]
     return {"scenes": scenes, "recommend": recommended(p, a), "why": {k: "…" for k in ids()}}
+
+
+def draft_pairs(p, a=None):
+    """six questions the screenshots rarely answer, for the AI to make theirs: accent, graphics, movement, sound, size, the word that matters"""
+    a = TS.answers_of(p) if a is None else a; ro = TS.lang_of(p, a) == "ro"; L = lambda r, e: r if ro else e
+    words = []
+    for it in TS.index(p, False).get("items", []):
+        if it["kind"] == "clip":
+            win = it.get("window") or {}; words = [w["w"] for w in TS.clip_words(p, it["name"]) if w["s"] >= win.get("t0", 0) - 0.01 and w["e"] <= win.get("t1", 1e9) + 0.01]; break
+    sent = words[:9] or L("aici vine o propoziție din clip", "here goes a sentence from the clip").split()
+    end = next((i + 1 for i, w in enumerate(sent) if i >= 2 and w[-1:] in ".?!"), len(sent)); sent = sent[:end]
+    big, small = (64, 50) if a.get("A2") == "16:9" else (96, 74); q = L("Care e mai mult tu?", "Which one is more you?")
+    ab = lambda i, axis, la, sa, lb, sb, why, ga=None: {"id": f"P{i:02d}", "axis": axis, "question": q, "a": {"label": la, **({"style": sa} if sa else {}), **({"graphic": ga} if ga else {})},
+                                                       "b": {"label": lb, **({"style": sb} if sb else {})}, "predict": "a", "because": why}
+    return {"pairs": [
+        ab(1, "emphasis", L("cuvântul în culoare", "the word in colour"), {"captions": {"accent_style": "color"}}, L("cuvântul evidențiat", "the word highlighted"), {"captions": {"accent_style": "highlight"}}, "…"),
+        ab(2, "density", L("doar tu", "only you"), None, L("cu grafică", "with a graphic"), None, "…", "none"),
+        ab(3, "motion", L("camera stă", "the picture stays still"), {"rhythm": {"key_zoom": "none"}}, L("se apropie încet", "it moves in slowly"), {"rhythm": {"key_zoom": "push_in"}}, "…"),
+        ab(4, "sound", L("liniște", "silence"), {"preferences": {"pop_density": "none"}}, L("cu un pop", "with a pop"), {"preferences": {"pop_density": "rare"}}, "…"),
+        ab(5, "size", L("litere mari", "big letters"), {"captions": {"size": big}}, L("litere mai mici", "smaller letters"), {"captions": {"size": small}}, "…"),
+        {"id": "P06", "kind": "word", "axis": "words", "question": L("Ce cuvânt contează aici?", "Which word matters here?"), "sentence": " ".join(sent), "predict": max(sent, key=len).strip(" .,!?:;„”\"")}]}
 
 
 def option_style(cat, oid, p, a):
@@ -161,6 +183,8 @@ def choose(p, choice):
     if not d or validate(d, p): raise ValueError("the storyboard is not ready")
     known = ids()
     if not isinstance(choice, dict) or set(choice) != set(known) or any(choice[k] not in known[k] for k in known): raise ValueError("pick one option in each category")
+    f = TS.tfile(p, "choices.yaml")
+    if d.get("choice") and d["choice"] != dict(choice) and os.path.exists(f): os.remove(f)      # the eye test was taken inside the other look
     d["choice"] = dict(choice)
     TS.save(path(p), d, HEAD)
     return d
