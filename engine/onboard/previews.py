@@ -19,7 +19,14 @@ import contextlib, os, sys, re, json, copy, hashlib, shutil, subprocess, threadi
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ENGINE = os.path.dirname(HERE); ROOT = os.path.dirname(ENGINE)
-with open(os.path.abspath(__file__), "rb") as _f: REV = hashlib.sha1(_f.read()).hexdigest()[:8]     # a new version of this file renders the cached full previews again
+def _rev():
+    h = hashlib.sha1(); e = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); d = os.path.join(e, "looks")
+    for p in [os.path.abspath(__file__), os.path.join(e, "look_surfaces.py")] + [os.path.join(d, x) for x in sorted(os.listdir(d)) if x.endswith(".py")]:
+        with open(p, "rb") as f: h.update(f.read())
+    return h.hexdigest()[:8]
+
+
+REV = _rev()     # a new version of this file or of the looks renders the cached full previews again
 sys.path.insert(0, HERE)
 import compile as CP
 import steps as ST
@@ -159,7 +166,7 @@ def edit_py(graphic, words, end, key_zoom="none", pop=True):
     acc = accent_in(words, 0, end) or (max((w["w"] for w in words), key=len) if words else "")
     first = " ".join(w["w"] for w in words[:4]).strip(" ,.") if words else ""
     L = ['"""a preview (written by engine/onboard/previews.py): the creator\'s own clip with its graphics"""',
-         "import json", "import timeline as TL, shots_lib as S, extras as X, gx, layout, rhythm", "from gx import T",
+         "import json", "import timeline as TL, shots_lib as S, extras as X, gx, layout, rhythm, looks", "from gx import T",
          "END = TL.N / TL.FPS", "def at(word, default):",
          "    try: return T(word) if word else default", "    except KeyError: return default"]
     if k == "board": L += _board_lines(g.get("scenes") or [], words, acc, first, key_zoom, pop)
@@ -191,7 +198,7 @@ def _board_lines(scenes, words, acc, first, key_zoom, pop):
             own = dict(g, at=None)
             L += _graphic_lines(own, words, acc, first)
         if draws and pop: L.append("gx.snd(T0, 'pop', 'preview graphic')")
-        slow = any(g.get("kind") in ("flow", "icon_list", "search") for g in draws)
+        slow = any(g.get("kind") in ("flow", "icon_list", "search", "look") for g in draws)
         L.append(f"_stills.append(int(min(T1 - 0.4, T0 + max((T1 - T0) * 0.6, {1.9 if slow else 1.2})) * TL.FPS))")       # drawn, not yet leaving
         if i == zoom_at: L += ["_a, _b = T0 + 0.3, min(T0 + 3.0, LIM)", "if _b - _a > 1.0: rhythm.idea(_a, _b, 'preview idea')"]
     L += ["_stills = [min(TL.N - 1, max(0, k)) for k in _stills]",
@@ -230,6 +237,11 @@ def _graphic_lines(g, words, acc, first):
         L.append(f"X.searchbar(T0, T1, {_py(str(g.get('text') or first or acc))}, name='preview search')")
     elif k == "element":              # one of the client's own designed graphics (elements.py)
         L.append(f"X.element(min(T0, max(0.0, END - 4.0)), {_py(g['file'])}, {_py(g.get('variables') or {})}, front={bool(g.get('front'))}, note='preview graphic')")
+    elif k == "look":                 # one of the looks (engine/looks): in their room, or above the moved-down picture
+        lk = f"look={_py(g.get('look'))}"; txt = str(g.get("text") or acc or "…")
+        if g.get("do") == "points": L.append(f"looks.points(T0, T1, {_py([str(x) for x in g.get('items') or [acc or '…']][:3])}, {lk})")
+        elif g.get("do") == "number": L.append(f"looks.number(T0, T1, {_py(txt)}, {_py(str(g.get('label') or ''))}, {lk})")
+        else: L.append(f"looks.{'ending' if g.get('do') == 'ending' else 'title'}(T0, T1, {_py(txt)}, {_py(g.get('sub'))}, {lk})")
     elif k == "layout":
         L.append(f"X.background(T0, min(END - 0.2, LIM, T0 + 4.5), mode={_py(g.get('mode', 'split'))}, bg={_py(g.get('bg', 'dark'))}, note='preview layout')")
         L.append("T1 = min(END - 0.2, LIM, T0 + 4.5)")
@@ -240,8 +252,9 @@ GFX_INDEPENDENT = ("captions", "sound", "music", "master", "preferences", "trans
 
 
 @contextlib.contextmanager
-def _one_at_a_time(path, stale=1800):
-    """the page and `./fyem elements` use the same prepared window: one render at a time (a lock older than `stale` s was left by a crash)"""
+def _one_at_a_time(path, stale=45):
+    """the page and `./fyem elements` use the same prepared window: one render at a time. The lock is touched while its owner lives, so the
+    one left by a page that was closed in the middle of a render is taken over after `stale` seconds"""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     while True:
         try: os.close(os.open(path, os.O_CREAT | os.O_EXCL)); break
@@ -250,8 +263,15 @@ def _one_at_a_time(path, stale=1800):
                 if time.time() - os.path.getmtime(path) > stale: os.remove(path); continue
             except OSError: continue
             time.sleep(1)
+    over = threading.Event()
+    def alive():
+        while not over.wait(10):
+            try: os.utime(path)
+            except OSError: pass
+    threading.Thread(target=alive, daemon=True).start()
     try: yield
     finally:
+        over.set()
         try: os.remove(path)
         except OSError: pass
 
@@ -260,7 +280,7 @@ class Previews:
     def __init__(self, profile, answers_fn, work=True):
         self.profile = profile; self.answers = answers_fn
         self.test = os.path.join(profile, "test"); self.prep_dir = os.path.join(self.test, ".prep"); self.out = os.path.join(self.test, ".previews")
-        self.q = queue.Queue(); self.lock = threading.Lock(); self.prep = {}; self.window = {}; self.jobs = {}; self.full = {}; self.n = 0
+        self.q = queue.Queue(); self.idle = []; self.lock = threading.Lock(); self.prep = {}; self.window = {}; self.jobs = {}; self.full = {}; self.n = 0
         self.working = work; self.full_wanted = False; self._base = (None, None)       # full_wanted: onboarding v4 (the window + its cutout)
         if work: threading.Thread(target=self._worker, daemon=True).start()
 
@@ -316,7 +336,7 @@ class Previews:
 
     def job(self, jid): return self.jobs.get(jid) or {"state": "error", "error": "unknown job"}
 
-    def full_request(self, overrides, graphic=None, short=False, fmt=None):
+    def full_request(self, overrides, graphic=None, short=False, fmt=None, idle=False):
         """a full preview of a style (overrides on top of the answers so far) with one graphic -> {"key", "state", "url"?}; idempotent"""
         c = self.clip_for(fmt)
         if not c: return {"state": "error", "error": "no clip uploaded"}
@@ -329,12 +349,13 @@ class Previews:
         with self.lock:
             cur = self.full.get(key)
             if not cur:
-                self.full[key] = {"state": "queued"}; self.ensure_prep(); self.q.put(("full", key, spec))
+                self.full[key] = {"state": "queued"}; self.ensure_prep(); self._put(("full", key, spec), idle)
+        if not idle: self.first(key)
         return {"key": key, **self.full[key]}
 
     def full_state(self, key): return self.full.get(key) or {"state": "none"}
 
-    def board_request(self, overrides, scenes, fmt=None):
+    def board_request(self, overrides, scenes, fmt=None, idle=False):
         """the storyboard of a style: one still per scene -> {"key", "state", "stills"?: [url]}; idempotent, seconds once the window is ready"""
         c = self.clip_for(fmt)
         if not c: return {"state": "error", "error": "no clip uploaded"}
@@ -346,7 +367,8 @@ class Previews:
         with self.lock:
             cur = self.full.get(key)
             if not cur:
-                self.full[key] = {"state": "queued"}; self.ensure_prep(); self.q.put(("board", key, spec))
+                self.full[key] = {"state": "queued"}; self.ensure_prep(); self._put(("board", key, spec), idle)
+        if not idle: self.first(key)
         return {"key": key, **self.full[key]}
 
     def _do_board(self, key, spec):
@@ -388,9 +410,29 @@ class Previews:
                 with open(p, encoding="utf-8", errors="replace") as f: out += [l.strip() for l in f if l.startswith(("HEAD CHECK", "TEXT CHECK"))]
         return out
 
+    def _put(self, item, idle):
+        """idle: rendered when nothing else waits (the demos of the looks): stills before films, in the order asked"""
+        if not idle: self.q.put(item); return
+        i = next((n for n, x in enumerate(self.idle) if x[0] == "full"), len(self.idle)) if item[0] == "board" else len(self.idle)
+        self.idle.insert(i, item)
+
+    def first(self, key):
+        """somebody is waiting for this one now: out of the idle list, into the queue"""
+        with self.lock:
+            it = next((x for x in self.idle if x[1] == key), None)
+            if it: self.idle.remove(it)
+        if it: self.q.put(it)
+
+    def _next(self):
+        while True:
+            try: return self.q.get(timeout=1.0 if self.idle else 5.0)
+            except queue.Empty:
+                with self.lock:
+                    if self.idle: return self.idle.pop(0)
+
     def _worker(self, once=False):
         while True:
-            item = self.q.get()
+            item = self._next()
             try:
                 if item[0] == "prep": self._do_prep(item[1])
                 elif item[0] == "window": self._do_window(item[1])

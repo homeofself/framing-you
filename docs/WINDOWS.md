@@ -8,7 +8,7 @@ the checklist below passes on a real Windows PC, the client guide calls Windows 
 | Part | macOS (unchanged) | Windows |
 |---|---|---|
 | Launcher | `./fyem` | `fyem.cmd` in PowerShell or cmd, `./fyem` in Git Bash; double-click `Start Onboarding Process.cmd`. All of them re-read the saved PATH (`engine/winpath.py`), so tools installed after the assistant's terminal opened are found |
-| Install | `setup/install.sh`, then `setup/install.py` | `setup/install.ps1` (checks the tools, makes `.venv`, warns about OneDrive and long paths), then the same `setup/install.py` (packages, HyperFrames, self-checks). Python 3.11, Node LTS, ffmpeg and Git come from one winget line that the **creator** runs (licence terms and the Windows "Yes" are theirs to accept) |
+| Install | `setup/install.sh`, then `setup/install.py` | `setup/install.ps1` (checks the tools, makes `.venv`, warns about OneDrive and long paths), then the same `setup/install.py` (packages, HyperFrames, self-checks). Python 3.11, Node and ffmpeg, when missing, are downloaded into `.tools\` in fixed versions with verified checksums (`setup/tools.txt`): no winget, no administrator rights, no "Yes" prompt |
 | Transcription | mlx-whisper, exactly the same call as before | faster-whisper (`engine/asr.py`): CUDA float16 only when an NVIDIA card **and** its cuBLAS 12 / cuDNN 9 libraries are found (the package ships neither, and without them CTranslate2 can stop the program at the first sentence), else the processor in int8; a card that fails mid-way starts again on the processor. Model `large-v3` from Hugging Face, no account. Style keys `transcribe.backend` (auto / mlx / faster-whisper) and `transcribe.faster_model` |
 | Word timing | the CTC aligner (`align_auto.py`, torchaudio MMS_FA) | the same |
 | Cutout | HyperFrames remove-background on CoreML | the same tool with `--device auto` (CUDA or the processor); style key `matte.device`; `npx` is found as `npx.cmd` |
@@ -34,11 +34,11 @@ were added later: their code was read for Mac-only calls (none found), and the l
 Use a mid-range laptop **without** an NVIDIA card first (the common case), then one with. Write down each time and anything odd.
 
 1. Fresh Windows user, no Python or Node. Give an AI assistant the public link and the sentence from the README. Does it follow
-   `AGENTS.md`, hand the winget line to the creator instead of running it, and repair errors itself ("When something fails") with
+   `AGENTS.md`, install without any "Yes" prompt, ask for the materials one at a time, and repair errors itself ("When something fails") with
    one plain sentence to the creator, never switching off a security check?
 2. `install.ps1`: every line OK? How long? Disk used (`.venv`, `%USERPROFILE%\.cache\huggingface`, the npm cache)?
-3. `.\fyem.cmd steps` prints the steps, and `./fyem steps` in Git Bash does too. In a terminal opened **before** the winget line,
-   `.\fyem.cmd doctor` still finds ffmpeg, node and git.
+3. `.\fyem.cmd steps` prints the steps, and `./fyem steps` in Git Bash does too. In a terminal opened **before** the install,
+   `.\fyem.cmd doctor` still finds ffmpeg and node.
 4. `.\fyem.cmd onboard`: the v4 page opens; upload a 30–60 s clip in Romanian with diacritics in what is said, a .docx and a .pdf
    text, images and screenshots; the three hand-offs through `.\fyem.cmd strategy`; the full previews render with sound and play in
    the browser; the eye test; "Finalizează" writes `style.yaml`, `brief.yaml` and the document with correct ă, â, î, ș, ț. Then

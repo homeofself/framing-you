@@ -1,4 +1,4 @@
-# The onboarding storyboard (step V8): four categories, six looks each. Every client gets the same table; the AI only writes the four
+# The onboarding storyboard (step V8): text, graphics, how much of them, motion, colour. Every client gets the same table; the AI only writes the four
 # scenes and which option it recommends (<profile>/taste/storyboard.yaml). `picks` use the v3 card vocabulary (compiled by
 # compile.py); `style` is plain style.yaml keys.
 categories:
@@ -31,32 +31,71 @@ categories:
         picks: {C1: mono, C2: geist_mono, "C3@9:16": long_line, "C3@16:9": phrase, C4: marker_box}
   - id: graphics
     label: {ro: "Grafică", en: "Graphics"}
-    # per scene role: the graphic(s) drawn there, from the scene's title / points / number
+    # `look` = a look of engine/looks (docs/LOOKS.md); it draws the scenes that `amount` below allows.
+    # `retired`: the first six, kept so that a profile which chose one still works; the page does not offer them.
+    # their `scenes`: per scene role, the graphic(s) drawn there, from the scene's title / points / number
     options:
+      - id: depth
+        label: {ro: "Adâncime", en: "Depth"}
+        note: {ro: "cuvinte mari în camera ta, în spatele tău", en: "big words in your room, behind you"}
+        look: depth
+      - id: paper
+        label: {ro: "Hârtie ruptă", en: "Torn paper"}
+        note: {ro: "fâșii de hârtie, bandă adezivă, marker", en: "paper strips, tape, a highlighter"}
+        look: paper
+      - id: scrapbook
+        label: {ro: "Album de decupaje", en: "Scrapbook"}
+        note: {ro: "litere decupate, fișe pe sfoară, gravuri", en: "cut-out letters, cards on a string, engravings"}
+        look: scrapbook
+      - id: lines
+        label: {ro: "Linii fine", en: "Thin lines"}
+        note: {ro: "desene albe subțiri pe negru, liniștite", en: "quiet white hairlines on black"}
+        look: lines
+      - id: page
+        label: {ro: "Pagină curată", en: "Clean page"}
+        note: {ro: "alb, litere clare, liste și mesaje", en: "white, clear type, lists and messages"}
+        look: page
+      - id: world
+        label: {ro: "Lume desenată", en: "Drawn world"}
+        note: {ro: "un orizont cald, un copac care crește", en: "a warm horizon, a tree that grows"}
+        look: world
       - id: quiet
+        retired: true
         label: {ro: "Aproape nimic", en: "Almost nothing"}
         note: {ro: "text mare doar la început și la final", en: "big text at the start and the end only"}
         scenes: {hook: [banner], point: [], example: [], ending: [banner]}
       - id: words
+        retired: true
         label: {ro: "Cuvinte mari", en: "Big words"}
         note: {ro: "ideea, scrisă mare deasupra capului", en: "the idea, large above your head"}
         scenes: {hook: [banner], point: [points], example: [number], ending: [banner]}
       - id: titles
+        retired: true
         label: {ro: "Titluri", en: "Titles"}
         note: {ro: "titlu cu subtitlu la fiecare idee", en: "title and subtitle for each idea"}
         scenes: {hook: [title], point: [title], example: [title], ending: [title]}
       - id: drawn
+        retired: true
         label: {ro: "Desenat", en: "Hand-drawn"}
         note: {ro: "scheme și liste care se desenează", en: "flows and lists that draw themselves"}
         scenes: {hook: [banner], point: [flow], example: [icon_list], ending: [banner]}
       - id: interface
+        retired: true
         label: {ro: "Ecrane", en: "Screens"}
         note: {ro: "o bară de căutare care scrie singură", en: "a search bar that types itself"}
         scenes: {hook: [search], point: [icon_list], example: [number], ending: [search]}
       - id: layout
+        retired: true
         label: {ro: "Pagină", en: "Page"}
         note: {ro: "tu cobori, sus apare un fundal cu text", en: "you move down, a page with text opens above"}
         scenes: {hook: [layout, banner], point: [points], example: [layout, number], ending: [banner]}
+  - id: amount
+    label: {ro: "Cât de multă grafică", en: "How much of it"}
+    # `scenes`: which of the four scenes hold a graphic; `amount`: the share of a real video (graphics.amount, the BUDGET CHECK)
+    options:
+      - {id: none, label: {ro: "Doar eu și subtitrările", en: "Just me and the captions"}, note: {ro: "fără grafică", en: "no graphics"}, scenes: [], amount: 0}
+      - {id: few, label: {ro: "Câteva momente", en: "A few moments"}, note: {ro: "cam 20% din video", en: "about 20% of the video"}, scenes: [point], amount: 0.2}
+      - {id: more, label: {ro: "Mai multă", en: "More"}, note: {ro: "cam 40% din video, tu rămâi în prim-plan", en: "about 40% of the video, you stay in front"}, scenes: [hook, point], amount: 0.4}
   - id: motion
     label: {ro: "Mișcare", en: "Motion"}
     options:
@@ -78,9 +117,9 @@ categories:
 
 # what is recommended when the AI says nothing: by the best-matching recipe of engine/matching_rules.yaml
 by_recipe:
-  quiet_editorial: {text: serif, graphics: quiet, motion: calm, colour: brand}
-  bold_kinetic: {text: bold, graphics: words, motion: punchy, colour: brand}
-  handmade_notebook: {text: hand, graphics: drawn, motion: cinematic, colour: warm}
-  clean_interface: {text: clean, graphics: interface, motion: still, colour: brand}
-  warm_story: {text: editorial, graphics: titles, motion: soft, colour: warm}
-default: {text: serif, graphics: words, motion: soft, colour: brand}
+  quiet_editorial: {text: serif, graphics: lines, amount: few, motion: calm, colour: brand}
+  bold_kinetic: {text: bold, graphics: depth, amount: more, motion: punchy, colour: brand}
+  handmade_notebook: {text: hand, graphics: scrapbook, amount: more, motion: cinematic, colour: warm}
+  clean_interface: {text: clean, graphics: page, amount: few, motion: still, colour: brand}
+  warm_story: {text: editorial, graphics: paper, amount: few, motion: soft, colour: warm}
+default: {text: serif, graphics: depth, amount: few, motion: soft, colour: brand}

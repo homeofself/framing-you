@@ -6,7 +6,7 @@ set "PYTHONUTF8=1"
 echo Framing You Editing Machine: onboarding
 echo.
 if not exist ".venv\Scripts\python.exe" (
-  echo First start: installing, this takes a few minutes...
+  echo First start: installing, this takes 10-20 minutes and asks for no password...
   powershell -NoProfile -ExecutionPolicy Bypass -File "setup\install.ps1"
   if errorlevel 1 (
     echo.
@@ -14,6 +14,14 @@ if not exist ".venv\Scripts\python.exe" (
     pause
     exit /b 1
   )
+)
+rem first the files, one thing at a time; the page opens when they are in
+".venv\Scripts\python.exe" engine\cli.py materials
+if errorlevel 1 (
+  echo.
+  echo Your folder is open. Add what is asked for above, then double-click this file again.
+  pause
+  exit /b 0
 )
 ".venv\Scripts\python.exe" engine\cli.py onboard
 pause

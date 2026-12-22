@@ -10,13 +10,15 @@ apply to every assistant, not only Claude.
 - Their questions about what the editor does, the onboarding, privacy or files: answer from `docs/USER_GUIDE.md`, which is
   written for them. Don't promise what it lists as not built yet.
 - Before each step, say what you are about to do and how long it takes. After it, say what happened.
-- When they must do something themselves (a password prompt, a click), say exactly what they will see and what to do.
+- When they must do something themselves (a click, a file to find), say exactly what they will see and what to do.
+- **One thing at a time.** Never ask for the next thing, open a page or start a step while they are still busy with the one before.
 
 ## Rules
 
 - **Never** ask the creator to log in to GitHub, Hugging Face or any other service. Nothing here needs an account.
-- **Never** type a password, never run `sudo` or an administrator prompt, and never accept licence terms for them. Steps that need
-  their password, a "Yes" in a Windows prompt or an "I agree" are done by the creator, with the exact words to follow (below).
+- **Never** type a password, never run `sudo` or an administrator prompt, and never accept licence terms for them. The install needs
+  none of these. If something asks for a password, you have left these steps: stop and come back to them.
+- **Never** ask them to install Homebrew, Apple's developer tools, winget packages or anything else, or to type in a terminal.
 - **Never** change their source videos. Outputs go next to them.
 - **Never** put a creator's values into `engine/`. Their style lives in `profiles/<name>/`.
 - Nothing leaves the computer except downloading the tools and models, and the videos they paste links to (to study them).
@@ -34,7 +36,7 @@ above all on Windows:
 4. **Tell** them in one plain sentence what happened and what you did, without jargon or a pasted error. For example: *"Windows
    didn't know yet where the video tool was installed; I fixed that, continuing."*
 5. **Hand over** only what is theirs by law or by Windows: a password, the Windows "Yes" prompt, accepting licence terms, restarting
-   the computer. Give the exact words and what they will see, then wait.
+   the computer. Give the exact words and what they will see, then wait. (The usual path below needs none of these.)
 6. **Stop** after three different fixes for the same error. Tell them plainly what works and what doesn't. Write
    `~/FramingYou/support-report.txt` with the error, what you tried, the Windows version (`winver`), the processor, the memory and
    the graphics card. They can send it to whoever gave them the link.
@@ -47,15 +49,25 @@ above all on Windows:
 - change their source videos, or edit `engine/` (it would be lost at the next update). Get around an engine problem with a setting,
   and note it in the report.
 
+### Mac: the usual errors and their fix
+
+| What you see | Cause | Fix (you do it) |
+|---|---|---|
+| a window offers to install "command line developer tools" | you ran `git`, `python3` or `make` on a Mac that doesn't have them | tell them to click **Cancel**; nothing here needs it. Use `curl`, `./setup/install.sh` and `./fyem` only |
+| "Could not download …" | the connection dropped, or a company network blocks the address | run `./setup/install.sh` again (what is there is kept). Twice in a row: try another network, for example the phone's hotspot |
+| "is not the expected file, so it was deleted" | the download was cut or changed on the way | run the installer again. Twice in a row: stop, don't work around it, and write the support report |
+| "needs macOS 14 or newer" | an older system | the creator updates it: System Settings > General > Software Update. It can take an hour; continue after |
+| "cannot be opened because Apple cannot check it" on a double-clicked file | the file was downloaded by a browser | don't turn anything off. You start it yourself: `./fyem …` from your terminal |
+
 ### Windows: the usual errors and their fix
 
 | What you see | Cause | Fix (you do it unless it says *creator*) |
 |---|---|---|
-| `ffmpeg`, `node`, `npx`, `git` or `py` "is not recognized", right after the winget line | your terminal started before they were installed | the editor's commands and `install.ps1` already re-read the PATH. For your own commands, start them with `$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User");` |
+| `ffmpeg`, `node` or `python` "is not recognized" | your own terminal doesn't see the editor's copies in `.tools\` | run things through `.\fyem.cmd` and `.venv\Scripts\python`, which do; or run the installer again |
 | "running scripts is disabled on this system" | the PowerShell execution policy | run `powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1` (that one run only). Don't change the policy |
-| `py -3.11` not found, or "No suitable Python runtime" | Python 3.11 missing (another version doesn't count) | *creator* runs `winget install -e --id Python.Python.3.11`, then run the installer again |
+| "Python was not found; run without arguments to install from the Microsoft Store" | Windows answers for a Python that isn't installed | don't open the Store: run the installer, which brings its own |
 | "DLL load failed" or "The specified module could not be found" when importing torch, onnxruntime, cv2 or ctranslate2 | the Microsoft Visual C++ runtime is missing | *creator* runs `winget install -e --id Microsoft.VCRedist.2015+.x64` and clicks Yes. Then repeat the step |
-| `pip` can't find a version of a package | Python is not 3.11 64-bit, or the network dropped | check `py -3.11 -c "import struct; print(struct.calcsize('P') * 8)"` gives 64; otherwise run the installer again |
+| `pip` can't find a version of a package | Python is not 3.11 64-bit, or the network dropped | delete `.venv` and run the installer again |
 | "path too long", or files that can't be found deep inside `.venv` | the folder is too deep | move `FramingYou` to `C:\Users\<name>\FramingYou` and run the installer again (it rebuilds `.venv`; `profiles` and `projects` move with it) |
 | the folder is in OneDrive, "cloud file provider", videos that won't read | OneDrive keeps files online only | move `FramingYou` out of OneDrive as above. For a video kept in OneDrive, copy it into the project folder (a copy; the original stays) |
 | "asr: … transcribing on the processor" | no NVIDIA card, or its libraries (cuBLAS, cuDNN) aren't installed | nothing to fix: this is normal and only slower. Don't install CUDA unless the creator asks for speed |
@@ -64,7 +76,7 @@ above all on Windows:
 | `UnicodeDecodeError` or `'charmap' codec` | a command ran without UTF-8 | run through `.\fyem.cmd`, or set `$env:PYTHONUTF8 = "1"` first |
 | a reference link doesn't download (403, "Sign in to confirm") | the site changed, or wants a login | `.venv\Scripts\python -m pip install -U yt-dlp`, then retry. Instagram: the creator ticks "use my browser's login" on the page, or drops the video file instead |
 | "No space left on device" | the disk is full | tell them how much is free and how much is needed (about 8 GB to install, plus a few GB per video while it renders). Offer to remove the `work/` folders of finished videos, and ask first |
-| Windows Defender or SmartScreen blocks a file | a security check | don't turn it off. Tell them what was blocked and ask; usually cloning with `git` (not the zip) avoids it |
+| Windows Defender or SmartScreen blocks a file | a security check | don't turn it off. Tell them what was blocked and ask; usually downloading again with the command in step 2 avoids it |
 | the onboarding page didn't open | the browser wasn't launched | open the address the command printed (`http://127.0.0.1:<port>`) |
 
 ## First run
@@ -82,49 +94,32 @@ uname -sm
   in **beta**: tell the creator in one line. When a step fails, repair it yourself ("When something fails", below).
 - Anything else (an Intel Mac, Linux, Windows on ARM): tell them kindly it isn't supported yet, and stop.
 
-### 2. The tools the installer needs (Mac)
+### 2. Get the editor
+
+**Where it lives.** Everything goes into one folder, `FramingYou`, in their home folder (Mac: `~/FramingYou`, Windows:
+`C:\Users\<name>\FramingYou`): the editor, the programs it needs, their style and their videos. Nothing is installed elsewhere, except
+the speech and cutout models in the usual cache folder. Tell them this in one sentence. They never need to open that folder: their own
+files are behind a shortcut called **Framing You** on their Desktop (step 4).
+
+Mac:
 
 ```bash
-command -v brew; command -v git; command -v ffmpeg; command -v python3.11; command -v node
+mkdir -p ~/FramingYou && curl -fsSL https://github.com/homeofself/framing-you/archive/refs/heads/main.tar.gz | tar xz --strip-components 1 -C ~/FramingYou
 ```
 
-- **No `brew` (Homebrew):** it asks for the Mac password, so the creator installs it. Tell them: *"Open the Terminal app (press
-  Cmd+Space, type Terminal, press Enter), paste the line from https://brew.sh, press Enter, type your Mac password when asked (you
-  won't see the letters, that's normal), and tell me when it says it's done."* If it prints "Next steps" with two or three commands,
-  ask them to run those too. Then check again.
-- **No `git`:** macOS offers to install the Command Line Tools: ask them to click **Install** in the window that appears and to
-  tell you when it finishes.
-- Then install the rest yourself:
-
-```bash
-brew install ffmpeg python@3.11 node
-```
-
-### 2. The tools the installer needs (Windows)
-
-Check in PowerShell: `Get-Command ffmpeg, py, node, git -ErrorAction SilentlyContinue`. If any is missing, the creator installs them
-(winget asks them to accept the licence terms, and Windows asks them to click **Yes**). Tell them: *"Open PowerShell (Start menu,
-type PowerShell, press Enter), paste this line, press Enter, answer Y when it asks about the terms and click Yes when Windows asks.
-Tell me when it's done."*
+Windows (PowerShell):
 
 ```powershell
-winget install -e --id Python.Python.3.11; winget install -e --id OpenJS.NodeJS.LTS; winget install -e --id Gyan.FFmpeg; winget install -e --id Git.Git
+New-Item -ItemType Directory -Force "$HOME\FramingYou" | Out-Null; curl.exe -fsSL -o "$env:TEMP\fy.zip" https://github.com/homeofself/framing-you/archive/refs/heads/main.zip; if ($?) { tar.exe -xf "$env:TEMP\fy.zip" --strip-components 1 -C "$HOME\FramingYou" }
 ```
 
-No `winget`: ask them to install **App Installer** from the Microsoft Store first.
+No account, no `git`. **On a Mac never run `git`, `python3`, `make` or `brew` yourself:** on a new Mac they open an Apple install window
+that frightens people. Don't use the Desktop or Documents instead: they are often synced to iCloud or OneDrive, which breaks large
+videos. If `~/FramingYou` already has the editor, run `./fyem update` in it instead.
 
-### 3. Get the editor (no account needed)
+### 3. Install (10–20 minutes the first time)
 
-```bash
-git clone --depth 1 https://github.com/homeofself/framing-you.git ~/FramingYou
-```
-
-On Windows: `git clone --depth 1 https://github.com/homeofself/framing-you.git "$HOME\FramingYou"`.
-
-Use `~/FramingYou` (Windows: `C:\Users\<name>\FramingYou`), not the Desktop or Documents: they are often synced to iCloud or OneDrive,
-which breaks large videos. If the folder already exists, don't clone again: `git pull` inside it.
-
-### 4. Install (10–20 minutes the first time)
+Say: *"I'm installing the editor now. It takes about 15 minutes, you don't have to do anything and nothing will ask for your password."*
 
 ```bash
 cd ~/FramingYou && ./setup/install.sh
@@ -136,32 +131,35 @@ On Windows, in `~\FramingYou`:
 powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1
 ```
 
-It checks the tools, builds a local Python environment, fetches HyperFrames and runs the self-checks. Tell the creator it is working
-and roughly how long it takes. If it stops, the last line says what is missing and how to fix it; fix it and run it again (it is safe
-to run again). The first video later downloads the speech-recognition model (about 3 GB) once.
+Whatever this computer doesn't have (Python, Node, ffmpeg) is downloaded into `~/FramingYou/.tools`, in fixed versions whose checksums
+are verified. Then it makes the Python environment, fetches HyperFrames and runs the self-checks. If it stops, the last line says why;
+repair it (above) and run it again: it continues where it stopped. The first video later downloads the speech model (about 3 GB) once.
 
-### 5. Before the onboarding: collect their things, one at a time
+### 4. Their materials, one at a time
 
-First make a folder `FramingYou materials` on their Desktop and open it for them. Then ask for **one item per message**, say in one
-sentence why you want it and how to get it, and **wait** until they have it (or say they don't) before asking for the next:
+**The page opens only after this step.** You can't guess a style from nothing, and a page with questions on top of a list of files to
+find is two jobs at once.
 
-1. **A clip** of 20–60 s talking to the camera, in each format they use (9:16 vertical, 16:9 wide). A phone video is fine.
-   **Required:** every choice is shown on **their own** face.
-2. **5 captions they love:** screenshots of videos whose captions they like (pause on the caption, take a screenshot; tell them the
-   keys on their computer or phone).
-3. **5 graphics they love:** screenshots of titles, cards, lists, drawings from videos or posts. Most creators have no reference
-   videos: screenshots are the main path.
-4. **Their brand:** logo, brand book (PDF or images) or just the colour codes. Nothing yet is fine.
-5. **2–5 texts they wrote:** posts, emails, an offer page. Unpolished.
-6. **5–10 images of anything they love, and 2–3 they can't stand.**
-7. **Their website or social page**, and optionally links to their own best videos.
+```bash
+cd ~/FramingYou && ./fyem materials --lang ro      # or: --lang en
+```
 
-Don't send the whole list at once. Never do anything with what is in the folder beyond this onboarding. They add each item on the
-page at the step that asks for it.
+It makes the folders, puts the shortcut **Framing You** on their Desktop, takes in what is new and prints **the one thing to ask for
+next**, in words you can use as they are. So:
 
-### 6. The onboarding (about 40 minutes, once, in two sittings)
+1. Show them the progress line it prints ("2 of 7 done"), say that one thing, and wait.
+2. When they say it's done (or paste something in the chat: save it into that folder), run `./fyem materials` again.
+3. Not enough? It says how many are missing. If they have no more, or none: `./fyem materials --enough <item>`. Only the clip is required.
+4. Repeat until it says everything is in.
 
-Start it **in the background**, so you can keep talking to them:
+The order: the clip of 20–60 seconds, 5 captions they love, 5 graphics they love, their brand, texts they wrote, images they love, images
+they can't stand. Their files are copied; the originals stay where they are. While they look for the next thing you may read what they
+already gave you, but don't start another conversation about it.
+
+### 5. The onboarding page (about 40 minutes, once, in two sittings)
+
+Only now: `./fyem onboard` refuses to open before the materials are in. Say what will happen: *"I'm opening a page in your browser. It
+only shows things on your computer. Answer there; when it tells you to come back to me, come back here."* Start it **in the background**, so you can keep talking to them:
 
 ```bash
 cd ~/FramingYou && ./fyem onboard
@@ -188,6 +186,10 @@ cd ~/FramingYou && ./fyem strategy --check --profile profiles/me  # fix what it 
 The first hand-off comes early, while they are still on the page: understand the business before anything is designed (read their
 website if they gave one; put doubts under `questions:`, never guesses as facts). They correct a one-page summary and confirm it.
 
+**The looks.** On the storyboard step they see six looks on their own clip, each with a demo to play, and choose how much graphics they
+want: none, about 20% or about 40% of a video (`docs/LOOKS.md`). Recommend the one that fits their screenshots and their customer, and
+say why in one line. Never push them towards more: a video of only them talking, with good captions, is a complete choice.
+
 **Their own graphics.** From the screenshots they gave you, design 3–5 original elements (`docs/ELEMENTS.md`; the bundle lists what to write), then:
 
 ```bash
@@ -204,7 +206,7 @@ choose. `docs/ONBOARDING.md` has the schemas and the reasons. When they click **
 The page with video examples of every option (layouts, interface graphics, mockups, textured effects, zoom, sound) is at `/v3` on the
 same server; `./fyem onboard --step C7` opens one card.
 
-### 7. After the onboarding
+### 6. After the onboarding
 
 Follow `CLAUDE.md`:
 1. The personal-brand strategy (`docs/STRATEGY.md`): you wrote it at the first hand-off and they corrected it. Add what the rest of
@@ -236,6 +238,15 @@ line it prints. Write `<project>/decisions.md`: each choice with the rule it com
 and ask them again. Once they approve, the same command renders. **Never approve for them** and never edit `storyboard.status`.
 Then deliver the MP4 with and without captions and the SRT.
 
+**Them first.** The person talking is the video. Graphics stand behind and above them, key words in front stay under the chin and never
+touch it, a full screen is a rare exception, and fix every `BUDGET CHECK` and `CHIN CHECK` line (`docs/LOOKS.md`).
+
+**Pictures.** When a sentence names something real (a place, a person, a historic moment, a product), a true picture beats a drawing. Use
+theirs first: ask for it, or for a screenshot, in one sentence that says which moment it is for. For public things, `./fyem photos
+"apollo 11" --project <project>` finds free ones (NASA, Wikimedia Commons, museums) and writes their credits: look at them, and put the
+credit lines in the text of the post. Not Google Images: most of what it finds belongs to somebody. Never make AI-generated realistic
+pictures or videos.
+
 Any size or frame rate is fine: when a file isn't 1080x1920 / 1920x1080 at 25 fps, `new` writes a converted copy into the project
 folder (the original is never changed). Tell the creator in one line when that happens. HDR footage looks washed out: ask for an SDR
 export.
@@ -247,9 +258,9 @@ there too.
 ## Updating
 
 ```bash
-cd ~/FramingYou && git pull && ./setup/install.sh
+cd ~/FramingYou && ./fyem update
 ```
 
-(Windows: `git pull`, then `powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1`.)
+(Windows: `.\fyem.cmd update`.) It downloads the newest version, keeps what is theirs and runs the installer.
 
 `profiles/` and `projects/` are never touched by an update.

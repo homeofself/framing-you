@@ -82,6 +82,15 @@ backgrounds:                    # background layouts (X.background)
   top_cut: 0.3333               # top: the background covers the frame above this share of the height
   folder: backgrounds           # the creator's own background videos (relative to the profile)
 
+graphics:                       # the looks (engine/looks, docs/LOOKS.md): graphics behind and above the person
+  look: null                    # depth | paper | scrapbook | lines | page | world; null = the engine's older graphics only
+  amount: null                  # the share of a video that may hold graphics: 0 (only captions) | 0.2 | 0.4; null = not checked
+  full_screen_max: 1            # full-screen moments in one video, at most (an exception: the person is the video)
+  full_screen_len: 4            # and at most this many seconds each
+  lowest_chin: 1470             # when the picture moves down (a close shot), the chin never goes below this line
+  push: 0.10                    # looks.push: how much nearer the person comes
+  display_font: null            # the heavy font of the big words behind the head (a file in the profile's fonts/); null = Anton
+
 titles:                         # X.title: a title + subtitle, fade with a little blur, no graphics
   size: 72
   sub_size: 34

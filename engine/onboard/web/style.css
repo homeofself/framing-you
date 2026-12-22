@@ -18,8 +18,13 @@ aside h1 { font: 400 28px/1.1 "Instrument Serif", Georgia, serif; margin: 0 0 20
 .ph a { display: flex; gap: 8px; padding: 5px 8px; border-radius: 8px; color: var(--mute); text-decoration: none; font-size: 14px; cursor: pointer; }
 .ph a:hover { background: var(--card); } .ph a.on { background: var(--card2); color: var(--ink); } .ph a.done::before { content: "✓"; color: var(--acc); } .ph a:not(.done)::before { content: "·"; }
 main { max-width: 980px; width: 100%; padding: 22px 32px 120px; margin: 0 auto; }
-#top { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; } #bar { flex: 1; height: 4px; background: var(--line); border-radius: 9px; overflow: hidden; } #barfill { display: block; height: 100%; background: var(--acc); width: 0; transition: width .3s; }
-#saved { font-size: 12px; color: var(--mute); min-width: 80px; text-align: right; }
+#top { position: sticky; top: 0; z-index: 5; margin: -8px 0 28px; padding: 14px 0 12px; background: var(--bg); }
+#where { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; font-size: 15px; font-variant-numeric: tabular-nums; } #where #left { color: var(--mute); }
+#bar { display: flex; gap: 6px; } #bar .part { min-width: 96px; display: grid; gap: 6px; } #bar i { display: block; height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; } #bar u { display: block; height: 100%; border-radius: 99px; background: var(--acc); transition: width .3s cubic-bezier(.2,.8,.2,1); }
+#bar small { font-size: 13px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #bar .part.on small { color: var(--ink); font-weight: 600; }
+@media (max-width: 640px) { #bar .part { min-width: 24px; } #bar .part:not(.on) small { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { #bar u { transition: none; } }
+#saved { font-size: 12px; color: var(--mute); margin-left: auto; }
 .kicker { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); font-weight: 700; margin: 0 0 6px; }
 h2.t { font: 400 44px/1.1 "Instrument Serif", Georgia, serif; margin: 0 0 10px; }
 .help { color: var(--mute); max-width: 720px; margin: 0 0 22px; } .q { font-size: 20px; font-weight: 600; margin: 24px 0 14px; }
@@ -45,7 +50,7 @@ textarea { min-height: 92px; resize: vertical; } input[type=color] { width: 64px
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-top: 18px; } .seg button { background: var(--card); color: var(--ink); border: 0; padding: 8px 18px; cursor: pointer; font: inherit; } .seg button.on { background: var(--acc); color: #111; }
 .more { margin-top: 14px; background: none; border: 0; color: var(--mute); cursor: pointer; text-decoration: underline; font: inherit; } a.ext { color: var(--mute); }
 .drop { border: 2px dashed var(--line); border-radius: 18px; padding: 34px; text-align: center; color: var(--mute); background: var(--card); }
-.drop.over { border-color: var(--acc); } .files { margin-top: 14px; display: grid; gap: 8px; } .file { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 14px; } .file button { background: none; border: 0; color: var(--mute); cursor: pointer; }
+.drop.over { border-color: var(--acc); } .files { margin-top: 14px; display: grid; gap: 8px; } .file { display: flex; justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 14px; white-space: nowrap; } .file button { background: none; border: 0; color: var(--mute); cursor: pointer; }
 .prog { height: 4px; background: var(--line); border-radius: 9px; overflow: hidden; margin-top: 10px; } .prog i { display: block; height: 100%; background: var(--acc); width: 0; }
 .sum { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px; } .sum p { margin: 0 0 10px; } .sum b { color: var(--acc); font-weight: 600; }
 pre.out { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; max-height: 340px; overflow: auto; white-space: pre-wrap; font-size: 13px; }
@@ -121,4 +126,9 @@ table.mix { width: 100%; border-collapse: collapse; font-size: 14px; } table.mix
 .cat { margin-top: 22px; } .cat-h { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; } .cat-h small { color: var(--mute); }
 .chip.look { display: flex; gap: 8px; align-items: center; text-align: left; border-radius: 14px; } .chip.look span { display: grid; } .chip.look small { font-size: 12px; opacity: .75; } .chip.look em { font-size: 11px; font-style: normal; color: var(--acc); }
 .chip.look.on em { color: inherit; } .chip.look .sw { width: 16px; height: 16px; border-radius: 999px; border: 1px solid var(--line); flex: none; }
-@media (max-width: 640px) { .frames { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 18px; } .lookc { display: grid; gap: 8px; align-content: start; }
+.lookc .pic { padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card2); cursor: pointer; font: inherit; color: var(--mute); } .lookc.on .pic { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc); }
+.lookc .pic img, .lookc .pic .ph { display: block; width: 100%; aspect-ratio: 9/16; object-fit: cover; } .lookc .pic .ph { display: grid; place-items: center; box-sizing: border-box; font-size: 14px; }
+.lookc .t { display: grid; gap: 2px; } .lookc .t small { color: var(--mute); font-size: 13px; line-height: 1.35; } .lookc .t em { font-size: 12px; font-style: normal; color: var(--acc); } .lookc .chip { justify-self: start; padding: 8px 14px; font-size: 14px; white-space: nowrap; }
+.demo:not(:empty) { margin-top: 18px; display: grid; gap: 10px; justify-items: start; } .demo .media { width: min(320px, 100%); border-radius: 14px; }
+@media (max-width: 640px) { .frames { grid-template-columns: repeat(2, minmax(0, 1fr)); } .looks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

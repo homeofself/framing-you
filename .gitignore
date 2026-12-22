@@ -1,4 +1,8 @@
 .venv/
+# the programs the installer brings (setup/tools.txt), an update being unpacked, the creator's materials and videos
+.tools/
+.update/
+/files/
 node_modules/
 __pycache__/
 *.pyc

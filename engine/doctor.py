@@ -9,6 +9,8 @@ ENGINE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(ENGINE)
 WIN = os.name == "nt"
 HF_VERSION = "hyperframes@0.9.10"
+sys.path.insert(0, ENGINE)
+import tools_path; tools_path.add()
 rows = []
 
 
@@ -50,19 +52,15 @@ def check_python():
 
 def check_tools():
     for t, why in (("ffmpeg", "reads and writes every video"), ("ffprobe", "measures the videos"), ("node", "runs HyperFrames (cutout, interface graphics)"),
-                   ("npx", "starts HyperFrames"), ("git", "updates the editor")):
+                   ("npx", "starts HyperFrames"), ("git", "updates a copy made with git")):
         p = shutil.which(t)
         if not p:
-            fix = {"ffmpeg": "winget install -e --id Gyan.FFmpeg" if WIN else "brew install ffmpeg",
-                   "ffprobe": "it comes with ffmpeg: " + ("winget install -e --id Gyan.FFmpeg" if WIN else "brew install ffmpeg"),
-                   "node": "winget install -e --id OpenJS.NodeJS.LTS" if WIN else "brew install node",
-                   "npx": "it comes with Node.js: " + ("winget install -e --id OpenJS.NodeJS.LTS" if WIN else "brew install node"),
-                   "git": "winget install -e --id Git.Git" if WIN else "xcode-select --install"}[t]
-            (bad if t != "git" else warn)(t, f"not found ({why})", fix + ("; then close this window and open a new one" if WIN else ""))
+            if t == "git": ok("git", "not here, and not needed (./fyem update works without it)")
+            else: bad(t, f"not found ({why})", INSTALL + " (it downloads what is missing into the editor's folder)")
             continue
         if t == "node":
             _, out = run([p, "--version"]); m = re.match(r"v(\d+)", out)
-            if m and int(m.group(1)) < 20: bad("node", f"{out} is too old (20 or newer)", "winget upgrade -e --id OpenJS.NodeJS.LTS" if WIN else "brew upgrade node")
+            if m and int(m.group(1)) < 20: bad("node", f"{out} is too old (20 or newer)", INSTALL)
             else: ok("node", out)
         elif t == "ffmpeg":
             _, out = run([p, "-version"]); ok("ffmpeg", out.splitlines()[0][:60] if out else p)
@@ -107,7 +105,7 @@ def check_models():
     else: warn("cutout model", "not downloaded yet", "it downloads by itself at the first cutout: keep the internet on")
     yunet = os.path.join(ROOT, "models", "face_detection_yunet_2023mar.onnx")
     if os.path.isfile(yunet): ok("face model", "YuNet")
-    else: bad("face model", "models/face_detection_yunet_2023mar.onnx is missing", "update the editor: git pull (or download it again)")
+    else: bad("face model", "models/face_detection_yunet_2023mar.onnx is missing", "update the editor: ./fyem update")
     npm = shutil.which("npm")
     if npm:
         _, cache = run([npm, "config", "get", "cache"])

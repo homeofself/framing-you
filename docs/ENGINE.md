@@ -49,6 +49,11 @@ approves them on `review` ([STORYBOARD.md](STORYBOARD.md)). `review` on a finish
 | export | export_layers.py, export_xml.py | Media/ + FCP7 XML (V1 footage, V3 graphics, V4 captions; A1 voice, A3 sfx, A5 music) |
 | qa | qa.py | qa/ contact and safe-zone sheets, frame count, loudness |
 
+## The looks
+
+`import looks as L`: titles, lists, numbers, photos and endings in the creator's look, behind and above the person ([LOOKS.md](LOOKS.md)). Use these
+first when the style has `graphics.look`; the blocks below are for what they don't cover. `./fyem photos` finds free photographs with credits.
+
 ## Building blocks for edit.py
 
 | block | use |

@@ -102,6 +102,7 @@ def reset_windows():
     """for a run of edit.py (shots_lib calls it): no background / B-roll windows but the ones this run declares. The later
     steps don't call it, they read windows.json as the last run wrote it."""
     WIN.update(bg=[], broll=[]); BROLL.clear()
+    for k_ in ("push", "nocap"): WIN.pop(k_, None)
 def broll_at(k):
     t = k / FPS
     for a, b, path, off in BROLL:
@@ -143,4 +144,17 @@ def shift(k):
     for a, b, px in _SH:
         if f(a) <= k < f(b): return int(px)
     w = bg_at(k)
-    return int(w.get("dy", 0)) if w else 0
+    return int(round(w.get("dy", 0) * bg_ramp(w, k))) if w else 0
+def bg_ramp(w, k):
+    """0..1: how far a background layout with `ease` (s) has come in (or gone out) at frame k; without it, always there"""
+    e = w.get("ease")
+    if not e: return 1
+    a, b = f(w["t0"]), f(w["t1"]); u = min(1.0, max(0.0, min((k - a) / (e * FPS), (b - 1 - k) / (e * FPS)))); return u * u * (3 - 2 * u)
+def push_at(k):
+    """the slow push at frame k (looks.push): (person scale, room scale, room blur px, pivot x, pivot y) or None"""
+    for w in WIN.get("push", []):
+        a, b = f(w["t0"]), f(w["t1"])
+        if a <= k < b:
+            u = (k - a) / max(1, b - a); o = min(1.0, (b - k) / (0.3 * FPS)) if w.get("back") else 1.0; u = u * u * (3 - 2 * u) * o * o * (3 - 2 * o)
+            return 1 + (w["person"] - 1) * u, 1 + (w["room"] - 1) * u, w["blur"] * u, w["x"], w["y"]
+    return None

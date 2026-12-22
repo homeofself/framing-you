@@ -35,12 +35,18 @@ def main():
         raise SystemExit("X  Could not fetch HyperFrames (needs Node and, the first time, internet).")
     ok(HF_VERSION.replace("hyperframes@", "HyperFrames "))
 
-    for name, test in (("onboarding", "test_onboard.py"), ("rhythm", "test_rhythm.py"), ("captions", "test_phrases.py"), ("text", "test_legible.py"), ("storyboard", "test_storyboard.py")):
-        run(f"The {name} self-check", [sys.executable, os.path.join("setup", test)], quiet=True)
-        ok(f"{name} self-check")
+    print("Fetching the browser that draws the graphics (a separate one, used only by the editor) ...", flush=True)
+    if subprocess.run([npx, "--yes", HF_VERSION, "browser", "ensure"], stdout=subprocess.DEVNULL).returncode: print("!  not now; it downloads by itself at the first graphic")
+    else: ok("browser for the graphics")
+
+    checks = [("onboarding", "test_onboard.py"), ("materials", "test_materials.py"), ("rhythm", "test_rhythm.py"), ("captions", "test_phrases.py"), ("text", "test_legible.py"), ("storyboard", "test_storyboard.py"), ("looks", "test_looks.py")]
+    running = [(name, subprocess.Popen([sys.executable, os.path.join("setup", test)], cwd=ROOT, stdout=subprocess.DEVNULL)) for name, test in checks]      # side by side: seconds instead of a minute
+    bad = [name for name, r in running if r.wait()]
+    if bad: raise SystemExit(f"X  self-check failed: {', '.join(bad)}. Read the lines above.")
+    ok(f"{len(checks)} self-checks")
 
     fyem = ".\\fyem.cmd" if WIN else "./fyem"
-    print(f"\nInstalled. Next:  {fyem} onboard      (about 40 minutes, once: sets your style)")
+    print(f"\nInstalled. Next:  {fyem} materials      (the creator's files, one thing at a time; then {fyem} onboard)")
     print("The first transcription downloads the speech model (about 3 GB), the first cutout downloads the background-removal model.")
     if WIN:
         print("Without an NVIDIA graphics card both run on the processor: it works, only slower.")

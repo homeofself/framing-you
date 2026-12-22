@@ -196,7 +196,7 @@ TS.save(TS.tfile(P, "hypotheses.yaml"), H)
 DR = TS.draft_directions(P)
 assert len(DR["directions"]) == 3 and TS.validate_directions(DR, P) == [], TS.validate_directions(DR, P)
 import board as BD
-assert all(len(c_["options"]) == 6 for c_ in BD.categories()) and len(BD.categories()) == 4
+assert {c_["id"]: len(BD.offered(c_)) for c_ in BD.categories()} == {"text": 6, "graphics": 6, "amount": 3, "motion": 6, "colour": 6}
 same = {"directions": [dict(DR["directions"][0], id=k) for k in ("D1", "D2", "D3")]}
 assert any("differ on 0 axes" in x for x in TS.validate_directions(same, P))
 bogus = json.loads(json.dumps(DR)); bogus["directions"][0]["style"]["type"] = {"fonts": {"caption_regular": "Nope.ttf"}, "captions": {"wobble": 3}}; bogus["directions"][1]["graphic"] = {"kind": "map"}
@@ -214,6 +214,9 @@ import previews as PV2
 for fam in BD.ids()["graphics"]:
     g_ = BD.graphics(BDD, fam); assert [x["role"] for x in g_] == list(BD.ROLES) and all(x["kind"] in TS.GRAPHICS for s__ in g_ for x in s__["draw"])
     compile(PV2.edit_py({"kind": "board", "scenes": g_}, [{"w": "unu", "s": 0.2, "e": 0.6}], 12.0, "punch_in"), fam, "exec")
+assert [len(x["draw"]) for x in BD.graphics(BDD, "paper", "none")] == [0] * 4 and [len(x["draw"]) for x in BD.graphics(BDD, "paper", "more")] == [1, 1, 0, 0]
+assert BD.style_of(P, dict(BDD["recommend"], graphics="world", amount="few"), TS.answers_of(P))["graphics"] == {"look": "world", "amount": 0.2}
+old_ = {k: v for k, v in dict(BDD["recommend"], graphics="drawn").items() if k != "amount"}; assert BD.validate(dict(BDD, recommend=old_, choice=old_), P) == [], "a choice made before the looks stays valid"
 TS.save(BD.path(P), BDD)
 assert STG.check(P) == [], STG.check(P)
 assert TS.stage(P)["id"] == "session2"
@@ -225,7 +228,7 @@ for i, x in enumerate(m_["statements"]):
 assert m_["answered"] == 12 and [c["pair"] for c in m_["conflicts"]] == [["H03", "H07"]] and TS.stage(P)["id"] == "session2"
 m_ = call("/api/taste/settle", {"pair": ["H03", "H07"], "keep": "H03", "note": "pauzele sunt ale mele"}); assert m_["conflicts"] == []
 assert call("/api/taste/answer", {"id": "H01", "answer": "maybe"}, ok=False) == 400
-bv = call("/api/taste/board"); assert bv["ready"] and len(bv["categories"]) == 4 and bv["choice"] is None and bv["preview"]["state"] == "queued" and len(bv["scenes"]) == 4, bv
+bv = call("/api/taste/board"); assert bv["ready"] and len(bv["categories"]) == 5 and bv["choice"] is None and bv["preview"]["state"] == "queued" and len(bv["scenes"]) == 4, bv
 njob = lambda kind: sum(1 for q_ in list(pv_.q.queue) if q_[0] == kind)      # the clip's own preparation is queued too (not run here)
 nfull = lambda: njob("full")
 assert njob("board") == 1 and call("/api/taste/board") and njob("board") == 1            # asking again queues nothing new

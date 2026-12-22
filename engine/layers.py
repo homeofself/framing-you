@@ -25,7 +25,9 @@ def _head_rect(rid, i):
 def head_check(rid, i, back, front, A):
     """problems on this frame: front graphics on the head, back graphics on the head with no cutout, or a cutout that
     misses the face (an object taken for the face, e.g. a pillow on a chair)"""
-    x0, y0, x1, y1 = _head_rect(rid, i); out = []
+    k = i + next(r["f0"] for r in TL.RUNS if r["id"] == rid); w = TL.bg_at(k); out = []
+    if w and w["mode"] == "full": return out                          # a full-screen look: there is no head in the picture
+    x0, y0, x1, y1 = _head_rect(rid, i)
     def cover(im):
         if im is None: return 0.0
         a = np.asarray(im.split()[3])[y0:y1, x0:x1]; return float((a > 40).mean()) if a.size else 0.0
@@ -49,6 +51,15 @@ def runs_with_layer():
     ts = [(t0, t1) for t0, t1, _ in S.POPS] + [(s["t_in"], s["t_out"] + 0.45) for s in gx.SC]
     return [r for r in TL.RUNS if any(TL.f(a) < r["f1"] and TL.f(b) > r["f0"] for a, b in ts)]
 
+def check_budget():
+    """BUDGET CHECK: how much of the video holds graphics, against what the creator chose (style graphics.amount); the full-screen exceptions"""
+    if config.S("graphics.look", "") in (None, "") and "looks" not in sys.modules: return
+    import looks
+    full = [w for w in TL.WIN.get("bg", []) if w["mode"] == "full"]
+    ws = [dict(t0=a, t1=b, full=False) for a, b, _ in S.POPS + S.FRONT] + [dict(t0=sc["t_in"], t1=sc["t_out"], full=False) for sc in gx.SC] + [dict(t0=w["t0"], t1=w["t1"], full=True) for w in full] + [dict(t0=b[0], t1=b[1], full=True) for b in TL.WIN.get("broll", [])]
+    amount = config.S("graphics.amount", "")
+    for p in looks.budget(ws, TL.N / TL.FPS, None if amount in ("", None) else float(amount), int(config.S("graphics.full_screen_max", 1)), float(config.S("graphics.full_screen_len", 4))): print("BUDGET CHECK:", p, flush=True)
+
 def render():
     with open("windows.json", "w", encoding="utf-8") as fh: json.dump(TL.WIN, fh, indent=0)   # background layouts + full-screen B-roll, for captions / render
     onscreen.save(gx.SC)                                              # the words drawn on screen, for captions.hide_repeated
@@ -56,6 +67,7 @@ def render():
     for i, why in rhythm.save(busy):                                  # key ideas for the zoom (rhythm.py): none where a picture or doodle is on screen
         if config.S("rhythm.key_zoom") != "none": print(f"  note: no zoom on the idea {i['t0']:.1f}-{i['t1']:.1f} s ({why})")
     bgw = [(w["t0"], w["t1"]) for w in TL.WIN.get("bg", [])]
+    bgw += [(w["t0"], w["t1"]) for w in TL.WIN.get("push", [])]
     photo_runs = [r["id"] for r in TL.RUNS if r in runs_with_layer() or any(TL.f(a) < r["f1"] and TL.f(b) > r["f0"] for a, b in bgw)]   # every shot with graphics behind the speaker (head rule) or a background layout gets a cutout
     open("matte_runs.txt", "w").write(" ".join(photo_runs))
     ev = [dict(t=round(e["t"], 3), type=e["type"], note=e["note"], **({"d": e["d"]} if "d" in e else {})) for e in S.SOUNDS if e["type"] in ("pop", "marker")] + gx.SND
@@ -66,6 +78,7 @@ def render():
         for b0, b1, sn in gx.SCENES:
             if a0 < b1 - 0.05 and b0 < a1 - 0.05: print("  WARNING overlap picture / doodle:", _f.__qualname__, sn)
     legible.graphics(gx.SC, gx._font)                                 # text too small, too fast or under the app's buttons
+    check_budget()
     if "--dry" in sys.argv: return
     only = None                                  # a storyboard draws single frames (stills.json), not the whole shot
     if os.environ.get("FYEM_STILLS") == "storyboard":

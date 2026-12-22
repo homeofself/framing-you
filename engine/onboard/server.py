@@ -17,6 +17,7 @@ import refs as RF
 import document as DOC
 import taste as TS
 import board as BD
+import materials as MA
 
 HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, "web"); EX = os.path.join(HERE, "examples")
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -62,10 +63,12 @@ def missing_examples():
     return out
 
 
-def steps_for_page(version=3):
+def steps_for_page(version=3, profile=None):
     """the steps the page draws: v3 (phases A-D, the example cards) or v4 (sessions S1-S3). C13 is left out while engine/effects/effects.yaml
     is missing (no textured effects to offer); its cards show the effect's own preview."""
-    if version == 4: return {"version": 4, "sessions": ST.SESSIONS, "steps": ST.steps_v4()}
+    if version == 4:                                 # what the creator already gave (./fyem materials) is not asked again
+        given = MA.STEPS if profile and MA.ready(profile) else set()
+        return {"version": 4, "sessions": ST.SESSIONS, "steps": [s for s in ST.steps_v4() if s["id"] not in given]}
     out = []
     for s in ST.STEPS:
         s = json.loads(json.dumps(s))
@@ -89,7 +92,18 @@ def doc_name(lang): return "identitatea-mea-video.md" if lang == "ro" else "my-v
 def board_job(state, pv, choice):
     """the four stills of one combination of the storyboard (rendered once, then served from the cache)"""
     d = BD.load(state.dir)
-    return pv.board_request(BD.style_of(state.dir, choice, state.data["answers"]), BD.graphics(d, choice["graphics"]))
+    return pv.board_request(BD.style_of(state.dir, choice, state.data["answers"]), BD.graphics(d, choice["graphics"], choice.get("amount")))
+
+
+def look_jobs(state, pv, pick):
+    """every look on the client's own clip: {look: {"stills": job, "demo": job}}. The stills and the demos (with sound) render when the machine has
+    nothing else to do; a demo somebody presses play on goes first (`first`)"""
+    d = BD.load(state.dir); out = {}
+    for g in BD.looks():
+        st = BD.style_of(state.dir, dict(pick, graphics=g, amount="more"), state.data["answers"]); sc = BD.graphics(d, g)
+        st = TS.merge(st, {"rhythm": {"key_zoom": "none"}})                     # a zoom would take the place of one of the scenes
+        out[g] = {"stills": pv.board_request(st, sc, idle=True), "demo": pv.full_request(st, {"kind": "board", "scenes": sc}, idle=True)}
+    return out
 
 
 def taste_previews(state, pv, queue_pairs=True):
@@ -156,7 +170,7 @@ def make_handler(state, finish_cb, pv, rf, rv):
             if p in ("/", "/index.html"): return self._file(os.path.join(WEB, "index.html"))
             if p in ("/v3", "/v3/"): return self._file(os.path.join(WEB, "index.html"))          # app.js reads the path: v3 mode
             if p in ("/app.js", "/style.css", "/v3/app.js", "/v3/style.css"): return self._file(os.path.join(WEB, p.split("/")[-1]))
-            if p == "/api/steps": return self._send(200, steps_for_page(3 if (parse_qs(u.query).get("v") or ["4"])[0] == "3" else 4))
+            if p == "/api/steps": return self._send(200, steps_for_page(3 if (parse_qs(u.query).get("v") or ["4"])[0] == "3" else 4, state.dir))
             if p == "/api/state":
                 d = dict(state.data); d["profile"] = state.dir; d["files"] = {k: sorted(f for f in os.listdir(os.path.join(state.dir, v)) if not f.startswith(".")) if os.path.isdir(os.path.join(state.dir, v)) else [] for k, v in UP.items()}
                 return self._send(200, d)
@@ -176,6 +190,9 @@ def make_handler(state, finish_cb, pv, rf, rv):
                 out = BD.public(state.dir, lang_of(state))
                 if out["ready"] and pv.clip_for(): out["preview"] = board_job(state, pv, out["choice"] or out["recommend"])
                 return self._send(200, out)
+            if p == "/api/taste/board/looks":
+                if not BD.ready(state.dir) or not pv.clip_for(): return self._send(200, {})
+                b = BD.public(state.dir, lang_of(state)); return self._send(200, look_jobs(state, pv, b["recommend"]))
             if p == "/api/taste/mirror": return self._send(200, TS.mirror(state.dir, lang_of(state)))
             if p == "/api/taste/directions":
                 d = TS.directions(state.dir) or {}; bad = TS.validate_directions(d, state.dir) if d else ["directions.yaml is not written yet"]
@@ -265,13 +282,17 @@ def make_handler(state, finish_cb, pv, rf, rv):
                 except ValueError as e: return self._send(400, {"error": str(e)})
                 state.data["answers"]["V15"] = {"confirmed": True}; state.save()
                 return self._send(200, {"ok": True, "stage": TS.stage(state.dir)})
-            if u.path in ("/api/taste/board/preview", "/api/taste/board/play", "/api/taste/board/choose"):
+            if u.path in ("/api/taste/board/preview", "/api/taste/board/play", "/api/taste/board/choose", "/api/taste/board/demo"):
                 pick = body.get("pick") or {}; known = BD.ids()
                 if not BD.ready(state.dir) or set(pick) != set(known) or any(pick[k] not in known[k] for k in known): return self._send(400, {"error": "pick one option in each category"})
+                if u.path.endswith("/demo"):                                 # play one look, all of its scenes, before anything else that waits
+                    job = look_jobs(state, pv, BD.public(state.dir, lang_of(state))["recommend"]).get(pick["graphics"])
+                    if not job: return self._send(400, {"error": "no demo for this one"})
+                    pv.first(job["demo"]["key"]); return self._send(200, job["demo"])
                 if u.path.endswith("/preview"): return self._send(200, board_job(state, pv, pick))
                 if u.path.endswith("/play"):
                     bd = BD.load(state.dir)
-                    return self._send(200, pv.full_request(BD.style_of(state.dir, pick, state.data["answers"]), {"kind": "board", "scenes": BD.graphics(bd, pick["graphics"])}))
+                    return self._send(200, pv.full_request(BD.style_of(state.dir, pick, state.data["answers"]), {"kind": "board", "scenes": BD.graphics(bd, pick["graphics"], pick["amount"])}))
                 BD.choose(state.dir, pick)
                 return self._send(200, {"ok": True, "stage": TS.stage(state.dir)})
             if u.path == "/api/taste/answer":
@@ -359,10 +380,16 @@ def copy_text(state):
 
 def main(profile, step=None, open_browser=True):
     profile = os.path.abspath(profile)
+    if step is None and not os.path.exists(os.path.join(profile, "onboarding.json")) or MA.state(profile):       # their files first, the page after
+        if MA.state(profile): MA.take_in(profile, MA.state(profile))
+        if not MA.ready(profile):
+            print("The page opens after the creator's files are in: every choice on it is shown on their clip and comes from their screenshots.\nRun  ./fyem materials  and ask for one thing at a time.")
+            return 2
     if not os.path.isdir(profile):                      # a new profile starts from the template (fonts, sfx, music folders)
         shutil.copytree(os.path.join(ROOT, "profiles", "_template"), profile)
     for sub in ("test", "brand", "backgrounds"): os.makedirs(os.path.join(profile, sub), exist_ok=True)
     state = State(profile, step)
+    if MA.answers(profile, state.data["answers"]): state.save()
     result = {}
     srv = ThreadingHTTPServer(("127.0.0.1", 0), None)
     def finish(text, warn, version=3):

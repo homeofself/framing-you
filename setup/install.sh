@@ -1,22 +1,56 @@
 #!/bin/zsh
-# Framing You Editing Machine: one-time install (macOS, Apple Silicon). Safe to run again.
+# Framing You Editing Machine: the install (macOS 14 or newer, Apple Silicon). Safe to run again.
 #   ./setup/install.sh
-# Checks the tools and makes .venv; setup/install.py does the rest (packages from the lock file, HyperFrames, self-checks).
+# It never asks for a password and needs neither Homebrew nor Apple's developer tools: a program that is missing is downloaded into
+# .tools/ in this folder (setup/tools.txt: fixed versions, checksums). Then it makes .venv; setup/install.py does the rest.
 set -e
 cd "$(dirname "$0")/.."
 ok()   { print -P "%F{green}✓%f $1"; }
 fail() { print -P "%F{red}✗%f $1"; exit 1; }
+LIST="${FYEM_TOOLS_LIST:-setup/tools.txt}"                      # another list: setup/test_install.py
+OWN="$PWD/.tools"
+export PATH="$OWN/bin:$OWN/node/bin:$OWN/python/bin:$PATH"
 
-[[ "$(uname -s)" == "Darwin" && "$(uname -m)" == "arm64" ]] || fail "This engine needs a Mac with Apple Silicon (M1 or newer)."
-ok "Mac with Apple Silicon"
-command -v ffmpeg >/dev/null  || fail "ffmpeg is missing. Install it with:  brew install ffmpeg"
-ok "ffmpeg $(ffmpeg -version | head -1 | awk '{print $3}')"
-PY=$(command -v python3.11 || true); [[ -n "$PY" ]] || fail "Python 3.11 is missing. Install it with:  brew install python@3.11"
-ok "$($PY --version)"
-command -v node >/dev/null || fail "Node 20 or newer is missing. Install it with:  brew install node"
-NODE_MAJOR=$(node --version | sed 's/v\([0-9]*\).*/\1/'); [[ "$NODE_MAJOR" -ge 20 ]] || fail "Node $NODE_MAJOR is too old; need 20 or newer (brew upgrade node)."
-ok "node $(node --version)"
+[[ "$(uname -s)" == "Darwin" && "$(uname -m)" == "arm64" ]] || fail "This editor needs a Mac with Apple Silicon (M1 or newer)."
+[[ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ]] || fail "This editor needs macOS 14 or newer; this Mac has $(sw_vers -productVersion). Update it in System Settings > General > Software Update, then run this again."
+ok "Mac with Apple Silicon, macOS $(sw_vers -productVersion)"
 
-if [[ ! -x .venv/bin/python ]]; then print "Creating .venv ..."; $PY -m venv .venv; fi
+# is the program here, and good enough? (python3 and git from Apple are never tried: without the developer tools they open an Apple window)
+have() {
+  local p; p=$(whence -p $2 2>/dev/null) || return 1
+  [[ -n "$FYEM_OWN_TOOLS" && "$p" != "$OWN"/* ]] && return 1          # FYEM_OWN_TOOLS=1: only the editor's own copies
+  case $1 in
+    python)  "$p" -c "import sys, venv; sys.exit(sys.version_info[:2] != (3, 11))" >/dev/null 2>&1 ;;
+    node)    [[ "$("$p" --version 2>/dev/null | sed 's/v\([0-9]*\).*/\1/')" -ge 20 ]] && whence -p npx >/dev/null ;;
+    ffmpeg)  "$p" -hide_banner -encoders 2>/dev/null | grep -q libx264 ;;
+    ffprobe) "$p" -version >/dev/null 2>&1 ;;
+  esac
+}
+get() {
+  local name=$1 row sha mb url f
+  row=$(awk -v n="$name" '$1 == "mac" && $2 == n' "$LIST"); [[ -n "$row" ]] || fail "$name is not in $LIST"
+  read -r _ _ sha mb url <<< "$row"
+  mkdir -p "$OWN/bin" "$OWN/download"; f="$OWN/download/$name"
+  print "Downloading $name (about $mb MB) ..."
+  curl --fail --location --silent --show-error --retry 4 --retry-delay 2 --connect-timeout 20 -o "$f" "$url" || fail "Could not download $name. Check the internet connection and run this again."
+  if [[ "$(shasum -a 256 "$f" | cut -d' ' -f1)" != "$sha" ]]; then rm -f "$f"; fail "The download of $name is not the expected file, so it was deleted. Run this again; if it happens twice, tell whoever gave you the editor."; fi
+  case $name in
+    ffmpeg|ffprobe) gunzip -c < "$f" > "$OWN/bin/$name"; chmod +x "$OWN/bin/$name" ;;
+    *) rm -rf "$OWN/$name"; mkdir -p "$OWN/$name"; tar -xzf "$f" --strip-components 1 -C "$OWN/$name" ;;
+  esac
+  rm -f "$f"; rehash
+  have $name $2 || fail "$name was downloaded but does not start on this Mac. Run ./fyem doctor, or tell whoever gave you the editor."
+}
+for t in "python python3.11" "node node" "ffmpeg ffmpeg" "ffprobe ffprobe"; do
+  name=${t%% *}; cmd=${t##* }
+  have $name $cmd || get $name $cmd
+  [[ "$(whence -p $cmd)" == "$OWN"/* ]] && ok "$name (the editor's own copy)" || ok "$name (already on this Mac)"
+done
+[[ -d "$OWN/download" ]] && rmdir "$OWN/download" 2>/dev/null || true
+
+# the Python environment; a moved folder or a removed Python breaks it, so it is made again then
+if [[ -d .venv ]] && ! .venv/bin/python -c "import pip" >/dev/null 2>&1; then print "Making the Python environment again (the old one no longer starts) ..."; rm -rf .venv; fi
+if [[ ! -x .venv/bin/python ]]; then print "Creating .venv ..."; "$(whence -p python3.11)" -m venv .venv; fi
 chmod +x fyem
+[[ -n "$FYEM_TOOLS_ONLY" ]] && exit 0
 .venv/bin/python setup/install.py

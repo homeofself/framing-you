@@ -10,7 +10,8 @@ on 21 Dec 2026 on the project's own page (PyPI, Hugging Face, GitHub or npm).
 - **The example videos** in `engine/onboard/examples/` show Framing You's founder. They are here only to show the effects inside the
   onboarding. Don't reuse them elsewhere.
 - **The fonts** in `profiles/_template/fonts/` are under the **SIL Open Font License 1.1**. Each font's licence file sits next to it:
-  Caveat, Fraunces, Geist Mono, Instrument Serif, Inter, Manrope, Plus Jakarta Sans.
+  Caveat, Fraunces, Geist Mono, Instrument Serif, Inter, Manrope, Plus Jakarta Sans. The same licence covers Anton and Courier Prime in
+  `engine/looks/fonts/`.
 - **YuNet face detection**, `models/face_detection_yunet_2023mar.onnx`, from OpenCV Zoo: MIT licence,
   Copyright (c) 2020 Shiqi Yu.
 
@@ -40,15 +41,23 @@ because it times Romanian and English speech precisely. Framing You does not cha
 non-commercial use (for example, videos that promote a business) is for you to judge. If you need a model licensed for commercial use,
 ask your assistant to replace the aligner in `engine/align_auto.py`.
 
-## Installed separately, not part of this repository
+## Downloaded by the installer when your computer doesn't have them
 
-The tools the installer asks for come from their own makers under their own licences:
-- ffmpeg: LGPL-2.1+ or GPL, depending on the build;
-- Python 3.11: PSF licence;
+They go into `.tools/`, unchanged, from the addresses in `setup/tools.txt`, and are not part of this repository:
+- Python 3.11 (PSF licence), the python-build-standalone builds by Astral (their build scripts: MPL-2.0);
 - Node.js: MIT;
-- Git: GPL-2.0.
+- ffmpeg and ffprobe, the static builds published by the `ffmpeg-static` project: GPL-3.0-or-later.
+
+## Inspiration
+
+The looks in `engine/looks/` are our own code and drawings. Their ideas owe a lot to these open-source projects, with thanks:
+- [ghost-editor](https://github.com/kurbaitaev/ghost-editor) by kurbaitaev, MIT;
+- [claude-animation-skills](https://github.com/artemnovitckii/claude-animation-skills) by artemnovitckii, MIT;
+- [facecammaxxing](https://github.com/aaksa/facecammaxxing) by aaksa, MIT, based on claude-video-effects by Vibha Ramprakash, MIT;
+- [anidoodle](https://github.com/alexgreensh/anidoodle) by Alex Greenshpun, Apache-2.0.
 
 ## What you add
 
 The reference videos, screenshots, photos, music and fonts that you add stay on your computer and keep their owners' rights. Reference
 material is studied, never copied into your videos. Use only music, photos and fonts you have the right to use.
+Photographs found with `./fyem photos` keep their own licence: the credit lines are in the project's `photos/CREDITS.txt`.

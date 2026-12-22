@@ -5,6 +5,7 @@ const UI = {
   ro: { back: "Înapoi", next: "Continuă", finish: "Finalizează", saved: "salvat ✓", saving: "se salvează…", skip: "Sari peste", more: "vezi mai multe", less: "mai puține",
         da: "da", poate: "poate", nu: "niciodată", rec: "recomandat pentru tine", soon: "exemplu în pregătire", drop: "Trage fișierele aici sau",
         choose: "alege fișiere", own: "Încarcă fontul tău (.ttf / .otf)", catalog: "Vezi mai multe efecte (catalogul HyperFrames, 400+)", copy: "Copiază răspunsurile",
+        stepOf: (i, n) => `Pasul ${i} din ${n}`, stepsLeft: k => k === 0 ? "ultimul" : k === 1 ? "mai e unul" : `mai sunt ${k}${k % 100 >= 20 || (k % 100 === 0) ? " de" : ""} pași`,
         copied: "Copiat ✓", done: "Gata! Am scris stilul în profil. Poți închide pagina: asistentul tău are acum rezumatul.", sample: "Aceeași frază, pe cadrul tău", title: "Onboarding",
         sumh: "Ce am înțeles", nothing: "(încă nimic)", fmt: "Format", step: "pas", brand: "Brand book-ul tău are prioritate la fonturi și culori: asistentul le ia de acolo.",
         rfGo: "Descarcă și analizează", rfCookies: "Folosește login-ul meu din Chrome (pentru postări care cer cont, ex. Instagram). Rămâne pe calculatorul tău.",
@@ -22,6 +23,7 @@ const UI = {
   en: { back: "Back", next: "Continue", finish: "Finish", saved: "saved ✓", saving: "saving…", skip: "Skip", more: "see more", less: "show fewer",
         da: "yes", poate: "maybe", nu: "never", rec: "recommended for you", soon: "example coming", drop: "Drop files here or",
         choose: "choose files", own: "Upload your own font (.ttf / .otf)", catalog: "See more effects (HyperFrames catalog, 400+)", copy: "Copy my answers",
+        stepOf: (i, n) => `Step ${i} of ${n}`, stepsLeft: k => k === 0 ? "the last one" : `${k} left`,
         copied: "Copied ✓", done: "Done! Your style is written to the profile. You can close this page: your assistant has the summary now.", sample: "The same phrase, on your frame", title: "Onboarding",
         sumh: "What I understood", nothing: "(nothing yet)", fmt: "Format", step: "step", brand: "Your brand book comes first for fonts and colours: the assistant takes them from there.",
         rfGo: "Download and analyse", rfCookies: "Use my Chrome login (for posts that need an account, e.g. Instagram). It stays on your computer.",
@@ -97,6 +99,16 @@ function rail() {
     r.append(box);
   }
 }
+function progress() {                                         // where they are: one bar in parts (the sessions), the step, how many are left
+  const all = steps(), n = all.length, left = n - 1 - idx, bar = $("#bar"); bar.innerHTML = "";
+  for (const ph of groups()) {
+    const at = all.map((s, i) => groupOf(s) === ph.id ? i : -1).filter(i => i >= 0); if (!at.length) continue;
+    const done = Math.max(0, Math.min(at.length, idx + 1 - at[0]));
+    bar.append(h("div", { class: "part" + (at.includes(idx) ? " on" : done ? " past" : ""), style: `flex:${at.length}` }, h("i", {}, h("u", { style: `width:${(done / at.length) * 100}%` })), h("small", {}, L(ph.title))));
+  }
+  $("#stepno").textContent = tr("stepOf")(idx + 1, n); $("#left").textContent = tr("stepsLeft")(left);
+  bar.setAttribute("aria-valuemin", 1); bar.setAttribute("aria-valuemax", n); bar.setAttribute("aria-valuenow", idx + 1); bar.setAttribute("aria-valuetext", tr("stepOf")(idx + 1, n));
+}
 const answered = s => ans(s.id) !== undefined && ans(s.id) !== null && ans(s.id) !== "";
 
 // ---------------------------------------------------------------- step renderers
@@ -115,7 +127,7 @@ function render() {
   $("#back").style.visibility = idx ? "visible" : "hidden";
   const last = idx === steps().length - 1 || s.type === "constitution";
   $("#next").textContent = last ? "" : tr("next"); $("#next").style.display = last ? "none" : "";
-  $("#back").textContent = tr("back"); $("#barfill").style.width = `${(idx / (steps().length - 1)) * 100}%`;
+  $("#back").textContent = tr("back"); progress();
   rail(); window.scrollTo(0, 0);
 }
 function rChoice(s, root) {
@@ -358,7 +370,7 @@ const U4 = {
         pilotDone: "Onboarding-ul e gata. Poți închide pagina.",
         audYes: "Da, asta e afacerea mea", audDone: "Confirmat ✓ Poți continua.", audSave: "Salvează corecturile", audWait: "Asistentul scrie profilul. Apare aici singur.",
         scene: { hook: "Începutul", point: "Ideea", example: "Exemplul", ending: "Finalul" }, play: "▶ Redă cu mișcare și sunet", boardYes: "Ăsta e storyboard-ul meu", boardDone: "Ales ✓ Poți continua.",
-        boardWait: "Pregătesc cadrele pe clipul tău…", rec: "✦ recomandat" },
+        boardWait: "Pregătesc cadrele pe clipul tău…", lookWait: "Îl desenez pe clipul tău…", demo: "▶ Vezi demo", rec: "✦ recomandat" },
   en: { paste: "Paste a text you wrote", ptitle: "Title (optional): e.g. March newsletter", add: "Add the text", words: "words", have: (n, a, b) => `You have ${n}. ${b ? `Add ${a} to ${b}.` : `Add at least ${a}.`}`,
         enough: n => `${n} ✓`, links: "Do you also have links to the videos they come from? (optional)", tell: "Tell your assistant:", copyTell: "Copy", copied: "Copied ✓",
         waiting: "Waiting for the assistant…", ready: "Done ✓ You can continue.", stage: "Where we are:", missing: "Still missing:", kinds: { clip: "your clip", writing: "texts", love: "loved images", dislike: "disliked images", caption: "caption screenshots", screenshot: "graphic screenshots" },
@@ -373,7 +385,7 @@ const U4 = {
         pilotDone: "The onboarding is done. You can close this page.",
         audYes: "Yes, that is my business", audDone: "Confirmed ✓ You can continue.", audSave: "Save my corrections", audWait: "Your assistant is writing the profile. It appears here by itself.",
         scene: { hook: "The opening", point: "The idea", example: "The example", ending: "The ending" }, play: "▶ Play with movement and sound", boardYes: "This is my storyboard", boardDone: "Chosen ✓ You can continue.",
-        boardWait: "Drawing the frames on your clip…", rec: "✦ recommended" },
+        boardWait: "Drawing the frames on your clip…", lookWait: "Drawing it on your clip…", demo: "▶ Play the demo", rec: "✦ recommended" },
 };
 const t4 = k => U4[lang][k];
 const T = { ev: null, polls: [], done: false, doc: null, file: null, mix: null, eye: null };
@@ -600,14 +612,40 @@ async function rAudience(s, root) {
   };
   poll(async () => { const D = await (await fetch("/api/taste/audience")).json(); paint(D); return !D.ready; }, 4000);
 }
-// ---- their storyboard: four scenes on their own clip, four categories with six looks each
+// ---- their storyboard: four scenes on their own clip; the options of every category, and each graphics look as a picture with a demo
 async function rBoard(s, root) {
   const frames = h("div", { class: "frames" }), movie = h("div", { class: "mixv" }), cats = h("div"), foot = h("div", { style: "margin-top:20px" });
   setNext(false);
   let D = await (await fetch("/api/taste/board")).json();
   if (!D.ready) { const old = await (await fetch("/api/taste/directions")).json(); if (old.ready) return rDirections(s, root); }   // a profile from before the storyboard
   const wait = h("p", { class: "sum" }, t4("waiting")); root.append(wait, frames, foot, cats, movie);
-  let pick = null, cur = null, last = [];
+  let pick = null, cur = null, last = [], looks = {}, tick = 0;
+  const demo = h("div", { class: "demo" });
+  const stillsOf = id => { const j = (looks[id] || {}).stills; return j && j.state === "done" ? j.stills : null; };
+  const lookCard = (c, o) => {
+    const st = stillsOf(o.id), j = (looks[o.id] || {}).stills, on = pick[c.id] === o.id;
+    const choose = () => { if (pick[c.id] === o.id) return; pick = { ...pick, [c.id]: o.id }; paintCats(); paintFoot(); render(); };
+    return h("div", { class: "lookc" + (on ? " on" : "") },
+      h("button", { class: "pic", "aria-pressed": String(on), "aria-label": o.label, onclick: choose },
+        st ? h("img", { src: st[tick % st.length], "data-look": o.id, alt: "" }) : h("div", { class: "ph" }, j && j.state === "error" ? t4("err") : t4("lookWait"))),
+      h("div", { class: "t" }, h("b", {}, o.label), h("small", {}, o.note), D.recommend[c.id] === o.id ? h("em", {}, t4("rec")) : null),
+      looks[o.id] ? h("button", { class: "chip", onclick: () => playDemo(o) }, t4("demo")) : null);
+  };
+  const playDemo = async o => {
+    const job = await api("/api/taste/board/demo", { pick: { ...pick, graphics: o.id } }); T.demo = job;
+    const show = j => { demo.innerHTML = ""; demo.append(h("b", {}, o.label), videoOf(j)); }; show(job); watch(job, () => (T.demo || {}).key, show); demo.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+  const pollLooks = () => poll(async () => {
+    if (!cats.isConnected) return false;
+    const was = JSON.stringify(Object.values(looks).map(x => x.stills.state)); looks = await (await fetch("/api/taste/board/looks")).json();
+    if (JSON.stringify(Object.values(looks).map(x => x.stills.state)) !== was) paintCats();
+    return Object.values(looks).some(x => !["done", "error"].includes(x.stills.state));
+  }, 2500);
+  const turn = setInterval(() => {                                     // the pictures go through the four scenes
+    if (!root.isConnected) return clearInterval(turn);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    tick++; cats.querySelectorAll("img[data-look]").forEach(i => { const st = stillsOf(i.dataset.look); if (st) i.src = st[tick % st.length]; });
+  }, 1800);
   const same = (a, b) => a && b && Object.keys(a).every(k => a[k] === b[k]);
   const paintFrames = () => {
     frames.innerHTML = ""; const busy = !cur || cur.state !== "done";
@@ -627,7 +665,8 @@ async function rBoard(s, root) {
   const paintCats = () => {
     cats.innerHTML = "";
     D.categories.forEach(c => cats.append(h("div", { class: "cat" }, h("div", { class: "cat-h" }, h("b", {}, c.label), c.why ? h("small", {}, c.why) : null),
-      h("div", { class: "opts" }, c.options.map(o => h("button", { class: "chip look" + (pick[c.id] === o.id ? " on" : ""), onclick: () => { if (pick[c.id] === o.id) return; pick = { ...pick, [c.id]: o.id }; paintCats(); paintFoot(); render(); } },
+      c.id === "graphics" ? h("div", { class: "looks" }, c.options.map(o => lookCard(c, o))) : null, c.id === "graphics" ? demo : null,
+      c.id === "graphics" ? null : h("div", { class: "opts" }, c.options.map(o => h("button", { class: "chip look" + (pick[c.id] === o.id ? " on" : ""), onclick: () => { if (pick[c.id] === o.id) return; pick = { ...pick, [c.id]: o.id }; paintCats(); paintFoot(); render(); } },
         o.swatch ? h("i", { class: "sw", style: `background:${o.swatch}` }) : null, h("span", {}, h("b", {}, o.label), o.note ? h("small", {}, o.note) : null, D.recommend[c.id] === o.id ? h("em", {}, t4("rec")) : null)))))));
   };
   const watch = (job, mine, show) => {
@@ -647,7 +686,7 @@ async function rBoard(s, root) {
     T.mix = await api("/api/taste/board/play", { pick }); const job = T.mix;
     const show = j => { movie.innerHTML = ""; movie.append(videoOf(j)); }; show(job); watch(job, () => (T.mix || {}).key, show); movie.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
-  const start = () => { wait.remove(); pick = { ...(D.choice || D.recommend) }; cur = D.preview || null; paintFrames(); paintFoot(); paintCats(); if (cur) watch(cur, () => cur.key, paintFrames); };
+  const start = () => { wait.remove(); pick = { ...(D.choice || D.recommend) }; cur = D.preview || null; paintFrames(); paintFoot(); paintCats(); pollLooks(); if (cur) watch(cur, () => cur.key, paintFrames); };
   if (D.ready) return start();
   poll(async () => { D = await (await fetch("/api/taste/board")).json(); if (D.ready) start(); return !D.ready; }, 4000);
 }

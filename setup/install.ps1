@@ -1,46 +1,68 @@
-# Framing You Editing Machine: one-time install on Windows 10/11, 64-bit. Safe to run again.
+# Framing You Editing Machine: the install on Windows 10/11, 64-bit. Safe to run again.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1
-# Checks the tools and makes .venv; setup\install.py does the rest (packages from the lock file, HyperFrames, self-checks).
-# The four tools it needs are installed by the creator with one winget line (printed below when one is missing):
-# winget asks them to accept the licence terms and Windows asks them to click Yes, so an assistant never does it for them.
+# It asks for no administrator rights and no "Yes" prompt: a program that is missing is downloaded into .tools\ in this folder
+# (setup\tools.txt: fixed versions, checksums). Then it makes .venv; setup\install.py does the rest.
 $ErrorActionPreference = "Continue"   # PowerShell 5.1 turns a native tool's stderr into a fatal error under Stop; every step checks its exit code instead
+$ProgressPreference = "SilentlyContinue"      # the progress bar makes downloads many times slower in PowerShell 5.1
 Set-Location (Split-Path -Parent $PSScriptRoot)
 function Ok($m)   { Write-Host "OK  $m" -ForegroundColor Green }
 function Warn($m) { Write-Host "!   $m" -ForegroundColor Yellow }
 function Fail($m) { Write-Host "X   $m" -ForegroundColor Red; exit 1 }
 function Run($what) { if ($LASTEXITCODE -ne 0) { Fail "$what failed (exit code $LASTEXITCODE). Read the lines above." } }
-# tools installed a moment ago are on the saved PATH, not yet on this window's PATH
-$env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+$root = (Get-Location).Path; $own = Join-Path $root ".tools"
+# tools installed a moment ago are on the saved PATH, not yet on this window's PATH; the editor's own copies come first
+$env:Path = "$own\bin;$own\node;$own\python;" + [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
 $env:PYTHONUTF8 = "1"
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-if (-not [Environment]::Is64BitOperatingSystem) { Fail "This engine needs 64-bit Windows 10 or 11." }
+if (-not [Environment]::Is64BitOperatingSystem) { Fail "This editor needs 64-bit Windows 10 or 11." }
 if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { Fail "Windows on ARM is not supported yet: the video libraries need an Intel or AMD processor." }
 Ok "Windows 64-bit"
-if ((Get-Location).Path -match "OneDrive") { Warn "This folder is inside OneDrive, which breaks large videos. Move it to $HOME\FramingYou and run this again." }
-elseif ((Get-Location).Path.Length -gt 80) { Warn "This folder has a long path, and Windows stops at 260 characters. If a step fails on a file, move it to $HOME\FramingYou." }
+if ($root -match "OneDrive") { Warn "This folder is inside OneDrive, which breaks large videos. Move it to $HOME\FramingYou and run this again." }
+elseif ($root.Length -gt 80) { Warn "This folder has a long path, and Windows stops at 260 characters. If a step fails on a file, move it to $HOME\FramingYou." }
 
-$line = "winget install -e --id Python.Python.3.11; winget install -e --id OpenJS.NodeJS.LTS; winget install -e --id Gyan.FFmpeg; winget install -e --id Git.Git"
-$missing = @()
-if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { $missing += "ffmpeg" }
-$py = Get-Command py -ErrorAction SilentlyContinue
-if (-not $py) { $missing += "Python 3.11" } else { & py -3.11 -c "import sys" 2>$null; if ($LASTEXITCODE -ne 0) { $missing += "Python 3.11" } }
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) { $missing += "Node" }
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) { $missing += "Git" }
-if ($missing.Count -gt 0) {
-  Write-Host ""
-  Write-Host "Missing: $($missing -join ', '). Open PowerShell (Start menu, type PowerShell, press Enter), paste this line, press Enter,"
-  Write-Host "answer Y to the licence questions and click Yes when Windows asks. Then run this installer again:"
-  Write-Host ""
-  Write-Host "  $line" -ForegroundColor Cyan
-  Write-Host ""
-  exit 1
+function Python311 {
+  if (Test-Path "$own\python\python.exe") { return "$own\python\python.exe" }
+  if (Get-Command py -ErrorAction SilentlyContinue) { $p = & py -3.11 -c "import sys; print(sys.executable)" 2>$null; if ($LASTEXITCODE -eq 0 -and $p) { return "$p" } }
+  return $null
 }
-Ok ("ffmpeg " + ((& ffmpeg -version | Select-Object -First 1) -split " ")[2])
-Ok (& py -3.11 --version)
-$nodeMajor = [int](((& node --version) -replace "^v", "") -split "\.")[0]
-if ($nodeMajor -lt 20) { Fail "Node $nodeMajor is too old; need 20 or newer: winget upgrade -e --id OpenJS.NodeJS.LTS" }
-Ok ("node " + (& node --version))
+function Have($name) {
+  switch ($name) {
+    "python"  { return [bool](Python311) }
+    "node"    { $c = Get-Command node -ErrorAction SilentlyContinue; if (-not $c) { return $false }
+                $v = [int](((& node --version) -replace "^v", "") -split "\.")[0]; return ($v -ge 20 -and [bool](Get-Command npx -ErrorAction SilentlyContinue)) }
+    "ffmpeg"  { if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { return $false }; return [bool]((& ffmpeg -hide_banner -encoders 2>$null) -match "libx264") }
+    "ffprobe" { return [bool](Get-Command ffprobe -ErrorAction SilentlyContinue) }
+  }
+}
+function Get-Tool($name) {
+  $row = Get-Content setup\tools.txt | Where-Object { $_ -match "^win\s+$name\s" } | Select-Object -First 1
+  if (-not $row) { Fail "$name is not in setup\tools.txt" }
+  $sha, $mb, $url = ($row -split "\s+")[2..4]
+  New-Item -ItemType Directory -Force "$own\bin", "$own\download" | Out-Null
+  $ext = if ($url -match "\.zip$") { ".zip" } elseif ($url -match "\.tar\.gz$") { ".tar.gz" } else { ".gz" }
+  $f = "$own\download\$name$ext"
+  Write-Host "Downloading $name (about $mb MB) ..."
+  $done = $false
+  foreach ($try in 1..4) { try { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $f -ErrorAction Stop; $done = $true; break } catch { Start-Sleep -Seconds (2 * $try) } }
+  if (-not $done) { Fail "Could not download $name. Check the internet connection and run this again." }
+  if ((Get-FileHash $f -Algorithm SHA256).Hash.ToLower() -ne $sha) { Remove-Item $f; Fail "The download of $name is not the expected file, so it was deleted. Run this again; if it happens twice, tell whoever gave you the editor." }
+  if ($ext -eq ".gz") {
+    $in = [IO.File]::OpenRead($f); $gz = New-Object IO.Compression.GzipStream($in, [IO.Compression.CompressionMode]::Decompress); $out = [IO.File]::Create("$own\bin\$name.exe")
+    $gz.CopyTo($out); $out.Close(); $gz.Close(); $in.Close()
+  } else {
+    if (Test-Path "$own\$name") { Remove-Item -Recurse -Force "$own\$name" }
+    New-Item -ItemType Directory -Force "$own\$name" | Out-Null
+    & "$env:SystemRoot\System32\tar.exe" -xf $f --strip-components 1 -C "$own\$name"; Run "Unpacking $name"      # Windows' own tar (also reads .zip)
+  }
+  Remove-Item $f
+  if (-not (Have $name)) { Fail "$name was downloaded but does not start on this computer. Run .\fyem.cmd doctor, or tell whoever gave you the editor." }
+}
+foreach ($t in "python", "node", "ffmpeg", "ffprobe") {
+  if (Have $t) { Ok $t } else { Get-Tool $t; Ok "$t (the editor's own copy)" }
+}
 
 $vpy = ".venv\Scripts\python.exe"
-if (-not (Test-Path $vpy)) { Write-Host "Creating .venv ..."; & py -3.11 -m venv .venv; Run "Creating .venv" }
+if (Test-Path .venv) { & $vpy -c "import pip" 2>$null; if (-not $? -or $LASTEXITCODE -ne 0) { Write-Host "Making the Python environment again (the old one no longer starts) ..."; Remove-Item -Recurse -Force .venv } }
+if (-not (Test-Path $vpy)) { Write-Host "Creating .venv ..."; & (Python311) -m venv .venv; Run "Creating .venv" }
 & $vpy setup\install.py; Run "The install"

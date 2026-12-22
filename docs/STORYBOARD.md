@@ -4,13 +4,14 @@ Two storyboards, both on the creator's own computer: one chooses their look, onc
 
 ## 1. In the onboarding: choosing the look (step V8)
 
-One short board cut from the creator's clip, in four scenes: `hook`, `point`, `example`, `ending`. Four categories with six looks each,
+One short board cut from the creator's clip, in four scenes: `hook`, `point`, `example`, `ending`. Five categories,
 defined in [`engine/onboard/board.yaml`](../engine/onboard/board.yaml):
 
-| Category | Looks |
+| Category | Options |
 |---|---|
 | text | serif, editorial, bold, clean, hand, mono |
-| graphics | quiet, words, titles, drawn, interface, layout |
+| graphics | the looks: depth, paper, scrapbook, lines, page, world ([LOOKS.md](LOOKS.md)); quiet, words, titles, drawn, interface and layout stay valid for profiles that chose them |
+| amount | none (only them and the captions), few (about 20% of a video), more (about 40%) |
 | motion | still, soft, calm, slide, punchy, cinematic |
 | colour | brand, images, warm, white, fresh, strong |
 
@@ -23,12 +24,13 @@ scenes:
   - {role: point, at: "dificil", title: "De ce e greu", points: ["frica", "graba"]}
   - {role: example, at: "trebuie", title: "Primul pas", points: ["mic", "azi"], number: "5 min"}
   - {role: ending, at: "treaba", title: "Începe azi", points: ["scrie", "fă"]}
-recommend: {text: serif, graphics: words, motion: calm, colour: brand}
+recommend: {text: serif, graphics: paper, amount: few, motion: calm, colour: brand}
 why: {text: "one line, in their language", graphics: "…", motion: "…", colour: "…"}
 ```
 
 `at` is a word said inside the preview window, in order. Titles are short enough to read on a phone. The chosen looks become style
-values (`board.style_of`), and the chosen graphics family is saved as `preferences.graphics_family`.
+values (`board.style_of`), the look and the amount as `graphics.look` and `graphics.amount`. On the page each look is a card with its four scenes on their
+clip (drawn in the background, a few seconds each) and a demo with movement and sound; a demo they press goes first.
 
 ## 2. For every video: approval before the render
 

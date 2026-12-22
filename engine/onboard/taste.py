@@ -31,7 +31,7 @@ TEXT = (".txt", ".md", ".pdf", ".docx")
 VIDEO = (".mp4", ".mov", ".m4v", ".mkv", ".webm")
 WANT = {"writing": 2, "love": 5, "dislike": 2, "caption": 1, "screenshot": 1}       # the least session 1 asks for (the page says so)
 ADVICE = {"writing": (2, 30), "love": (5, 10), "dislike": (2, 3), "caption": (5, 10), "screenshot": (3, 30)}
-GRAPHICS = ("none", "banner", "title", "bigstat", "flow", "icon_list", "search", "layout")      # what a preview can draw (previews.edit_py)
+GRAPHICS = ("none", "banner", "title", "bigstat", "flow", "icon_list", "search", "layout", "look")      # what a preview can draw (previews.edit_py)
 N_HYP, N_PAIRS, N_SIGNATURE = (10, 15), (15, 20), (2, 3)
 SETTLE_AFTER = 3            # the eye test stops asking about an axis after this many picks in a row on it that matched the prediction
 
@@ -292,8 +292,9 @@ def session1_missing(p, a=None):
     n = lambda k: sum(1 for it in idx.get("items", []) if it["kind"] == k and not it.get("error"))
     td = os.path.join(p, "test")
     if not (os.path.isdir(td) and any(f.lower().endswith(VIDEO) and not f.startswith(".") for f in os.listdir(td))): out.append(("clip", 0, 1))
+    all_they_have = (read_json(os.path.join(p, "materials.json"), None) or {}).get("enough") or []            # ./fyem materials --enough
     for k, want in WANT.items():
-        if n(k) < want: out.append((k, n(k), want))
+        if n(k) < want and k not in all_they_have: out.append((k, n(k), want))
     return out
 
 
@@ -483,6 +484,11 @@ def _graphic_problems(g, where):
                 icons = _icons()
                 for it in items:
                     if not isinstance(it, dict) or it.get("icon") not in icons: bad.append(f"{where}: unknown icon {it.get('icon') if isinstance(it, dict) else it!r} (gx.py has {', '.join(sorted(icons))})")
+    if k == "look":
+        if g.get("look") not in _bd().looks(): bad.append(f"{where}: graphic.look must be one of {', '.join(_bd().looks())}")
+        if g.get("do", "title") not in ("title", "points", "number", "ending"): bad.append(f"{where}: graphic.do must be title | points | number | ending")
+        if g.get("do") == "points" and (not isinstance(g.get("items"), list) or not 1 <= len(g["items"]) <= 4): bad.append(f"{where}: graphic.items: 1 to 4 short labels")
+        if g.get("do") == "number" and not str(g.get("text") or "").strip(): bad.append(f"{where}: number needs text (a figure they say)")
     if k == "layout":
         if g.get("mode", "split") not in ("split", "top", "green"): bad.append(f"{where}: layout mode must be split | top | green")
         if str(g.get("bg", "dark")) not in ("dark", "light") and not str(g.get("bg", "")).strip(): bad.append(f"{where}: layout bg must be dark | light | a file in backgrounds/")
@@ -797,7 +803,7 @@ def chosen_spec(p):
     """(style, graphic) the eye test stays inside: their storyboard choice (or, in an older profile, the chosen direction)"""
     B = _bd(); ch = B.chosen(p)
     if ch:
-        g = B.graphics(B.load(p), ch["graphics"])
+        g = B.graphics(B.load(p), ch["graphics"], ch.get("amount"))
         first = next((dict(x, at=s["at"]) for s in g for x in s["draw"] if x["kind"] != "layout"), {"kind": "none"})
         return B.style_of(p, ch), first
     d = directions(p)
@@ -1099,6 +1105,7 @@ directions:                    # exactly 3; every two differ on at least 3 axes,
 ```
 graphic kinds: none | banner {text, at} | title {text, sub, at} | bigstat {text, label, at} | flow {items: [{icon, label, at}]} |
 icon_list {items: [{icon, label, at}]} | search {text, at} (a search bar that types itself) |
+look {look: depth|paper|scrapbook|lines|page|world, do: title|points|number|ending, text, sub, items: ["…"], label, at} |
 layout {mode: split|top|green, bg: dark|light|<file in backgrounds/>, at}. `at` = a word spoken in the
 preview window (above); missing words fall back to a third of the way in."""
 
@@ -1227,7 +1234,7 @@ def _handoff1(p, a, lang):
          "   labels) and `number` only if they say one. Then what you recommend in each category and why, from their audience profile",
          "   (strategy.yaml) and their screenshots. The looks themselves are fixed; you only choose among these:", ""]
     B = _bd()
-    for c_ in B.categories(): L.append(f"- **{c_['id']}**: " + ", ".join(f"`{o['id']}` ({_t(o['label'], 'en')}: {_t(o.get('note'), 'en')})" for o in c_["options"]))
+    for c_ in B.categories(): L.append(f"- **{c_['id']}**: " + ", ".join(f"`{o['id']}` ({_t(o['label'], 'en')}: {_t(o.get('note'), 'en')})" for o in B.offered(c_)))
     L += ["", "The board renders on their clip while they answer the mirror.", "", "### Draft (make the words and the picks theirs)", "",
           "```yaml", dump(B.draft(p, a)).rstrip(), "```"]
     return L + [""]

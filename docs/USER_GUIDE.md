@@ -55,7 +55,7 @@ Every edit is tied to a **spoken word**, never to a hand-typed second. So the ph
 
 | | |
 |---|---|
-| **Computer** | A Mac with Apple Silicon (M1 or newer), or a Windows 10/11 PC with an Intel or AMD processor (**beta**). Not yet: Intel Macs, Linux, Windows on ARM (Snapdragon laptops). |
+| **Computer** | A Mac with Apple Silicon (M1 or newer) and macOS 14 or newer, or a Windows 10/11 PC with an Intel or AMD processor (**beta**). Not yet: Intel Macs, Linux, Windows on ARM (Snapdragon laptops). |
 | **Memory** | 16 GB recommended. Minimum requirements are still being measured. |
 | **Free disk space** | About 8 GB for the install (the tools about 2 GB, the transcription model about 3 GB, the word-timing model about 1.5 GB, the animation tools under 1 GB), plus a few GB per video while it renders. Keep 20 GB free to be comfortable. |
 | **Internet** | For the install and your first video (the models download once). |
@@ -64,12 +64,12 @@ Every edit is tied to a **spoken word**, never to a hand-typed second. So the ph
 | **Languages** | Romanian and English (the onboarding page, the captions, the transcription). |
 | **Formats** | 9:16 vertical (Reels, TikTok, Shorts) and 16:9 landscape (YouTube, LinkedIn). |
 
-**Have ready for the onboarding** (none of it has to be polished):
+**What you will be asked for** (one thing at a time, before the page opens; none of it has to be polished):
 - a 20–60 second clip of you talking to the camera, in each format you use. A phone video is fine. **This one is required:** every
   choice is shown on your own face;
+- 5 screenshots of **captions you love** and 5 of **graphics you love** (from anyone's videos or posts). You don't need reference videos;
 - 2–5 texts you wrote: posts, emails to clients, the page that describes your offer;
 - 5–10 images of anything you love, and 2–3 you can't stand;
-- 3–30 **screenshots of graphics you like** (from anyone's videos or posts). You don't need reference videos;
 - your logo, and your brand book if you have one (a PDF or images);
 - optional: links to your best-performing videos.
 
@@ -82,35 +82,34 @@ Open your AI assistant and write one sentence, with the link you were given:
 > Set this up on my computer and start my Framing You onboarding: https://github.com/…
 
 That's it. Your assistant reads the instructions in the repository (`AGENTS.md`), checks your computer, downloads the editor into a
-folder called `FramingYou` in your home folder, installs everything and opens the onboarding in your browser.
+folder called `FramingYou` in your home folder, installs everything. Then it asks for your files, and only then opens the onboarding in your browser.
 
 ### What you'll be asked to do yourself
 
-Your assistant never types a password and never accepts licence terms for you. A few times, it will ask you to do one small thing,
-and tell you exactly what you'll see:
+**Nothing, during the install.** No password, no terminal, no Homebrew, no "I agree". Whatever your computer doesn't have is downloaded into
+the editor's own folder, and each download is checked before it is used. If something ever asks for your password while your
+assistant installs this, say no and tell your assistant.
 
-**On a Mac**, only if a tool is missing:
-1. It asks you to open **Terminal** and paste one line (it installs Homebrew, the standard Mac tool installer).
-2. Terminal asks for your **Mac password**. Type it and press Enter. Nothing shows while you type; that's normal.
-3. You tell the assistant "done", and it continues.
+### Where the editor sits
 
-**On Windows**, only if a tool is missing:
-1. It asks you to open **PowerShell** (Start menu → type *PowerShell* → Enter) and paste this line:
-   ```powershell
-   winget install -e --id Python.Python.3.11; winget install -e --id OpenJS.NodeJS.LTS; winget install -e --id Gyan.FFmpeg; winget install -e --id Git.Git
-   ```
-2. It asks whether you agree to the source agreement terms: type **Y** and press Enter.
-3. Windows asks "Do you want to allow this app to make changes?": click **Yes**. This can happen a few times, once per tool.
-4. You tell the assistant "done", and it continues.
+In one folder, `FramingYou`, in your home folder (on a Mac: Finder > Go > Home > `FramingYou`; on Windows: `C:\Users\<you>\FramingYou`). The
+program, your style and your projects are all there; the large speech models go in your computer's usual cache folder. It is **not** on
+the Desktop or in Documents, because those are often synced to iCloud or OneDrive, which breaks large video files.
 
-Where you put the folder matters. `FramingYou` goes in your home folder (`~/FramingYou` on a Mac, `C:\Users\<you>\FramingYou` on
-Windows), **not** on the Desktop or in Documents: those are often synced to iCloud or OneDrive, which breaks large video files.
+You never have to open that folder. On your Desktop you get a shortcut called **Framing You** with the only folders you need:
+
+```
+Framing You/
+  1 Your clip … 7 Images you can't stand     what I ask you for, once
+  Raw videos/                                put a new video here
+  Finished videos/                           and find it here
+```
 
 ### What a finished install looks like
 
 The installer ends with a few self-checks, then your assistant tells you something like:
 
-> Everything is installed (12 minutes). I'm opening your onboarding in the browser now.
+> Everything is installed (12 minutes). Now I need a few things from you, one at a time. First: film yourself for 20–60 seconds.
 
 ---
 
@@ -119,12 +118,14 @@ The installer ends with a few self-checks, then your assistant tells you somethi
 Most people can't describe their style, so the onboarding doesn't ask you to. You **show** what you love and what you can't stand,
 the assistant tells you what it sees, you correct it, and then you choose between pairs of versions of your own clip.
 
-A page opens in your browser. It runs only on your computer (its address starts with `http://127.0.0.1`). Every click is saved, so
+**First your files, then the page.** Your assistant asks for one thing, tells you how to get it and which folder it goes in, and waits:
+a clip, captions you love, graphics you love, your brand, a few texts, images you love, images you can't stand. Only the clip is required;
+for the others "I don't have any" is a fine answer.
+
+It tells you how many of the seven are done. When everything is in, a page opens in your browser. A bar at the top shows the step you are
+on and how many are left. It runs only on your computer (its address starts with `http://127.0.0.1`). Every click is saved, so
 you can close it at any time and continue later: ask your assistant to *"continue my onboarding"*, or double-click **Start
 Onboarding Process** in the `FramingYou` folder.
-
-Before the page opens, your assistant asks you for your things one at a time (a clip, captions and graphics you love, your brand,
-a few texts, images you love and can't stand) and waits for each.
 
 Four times the page waits for your assistant to think. It shows you the sentence to say to it, and moves on by itself when it's ready.
 
@@ -135,10 +136,7 @@ Four times the page waits for your assistant to think. It shows you the sentence
 | Choose your language and format (9:16, 16:9 or both) | |
 | Answer a few facts: what you do, who you talk to, their problem, where you publish, how long, what people should do at the end, your website | The more specific, the better. *"Women aged 30–45 who run a service business alone and feel guilty about raising their prices."* |
 | **Check your customer profile** | Your assistant writes what it understood about your business and your customer. Correct anything that isn't so, then confirm. Everything else is built on it. |
-| Upload your clip | Talk the way you usually talk. If you make both formats, upload one clip for each. |
-| Add texts you wrote | Don't polish them. Your voice is read from them. |
-| Add images you love, images you can't stand, screenshots of captions and of graphics you like | Anything counts: a book cover, a room, a poster. The screenshots become your own original graphics (session 2). |
-| Add your logo, brand book, name, colours | Optional except your name. |
+| Check your name and colours | What you already gave in your files is filled in and not asked again. |
 | Add your best videos | Optional links, downloaded to your computer and studied for their hooks and structure. |
 
 Then tell your assistant: **"I finished session 1."** While you wait, your clip is prepared in the background (about 10 minutes for a
@@ -148,9 +146,10 @@ Then tell your assistant: **"I finished session 1."** While you wait, your clip 
 
 1. **The mirror.** 10–15 statements about you, each with its proof (something you wrote, an image, a moment in your clip). Answer
    *true*, *false*, or *true, but I want to change it*.
-2. **Your storyboard:** four moments from your own clip (opening, main point, example, ending). Choose the text, graphics, motion
-   and colour, six looks each; the frames change as you choose, and *Play* shows it moving. What your assistant recommends is already
-   picked.
+2. **Your storyboard:** four moments from your own clip (opening, main point, example, ending). Choose the text, the
+   motion and the colour, and one of **six looks for the graphics**, each drawn on your own clip with a demo to play: big words behind
+   you, torn paper, a scrapbook, thin lines, a clean page, a drawn world. Then choose **how much**: only you and the captions, a few moments
+   (about 20%) or more (about 40%). You always stay in front. What your assistant recommends is already picked.
 3. **The eye test.** 15–20 pairs: which one is more you? Before you choose, the assistant has already written down what it thinks
    you'll pick. When it guesses wrong, it asks why. At the end it tells you how many it got right.
 4. **Your graphics.** From your screenshots your assistant designs 3–5 graphics that are only yours: inspired by what you liked, never
@@ -215,7 +214,7 @@ approve it before anything else happens. If you prefer to cut yourself (CapCut, 
 
 ### 6.2 Gather what should appear
 
-Put your video and everything you want on screen in one folder. Name the files after what you say when they should appear:
+Put your video and everything you want on screen in one folder (inside **Raw videos** in your Framing You folder). Name the files after what you say when they should appear:
 
 ```
 Videos/raising-prices/
@@ -226,7 +225,9 @@ Videos/raising-prices/
   pricing-page.mov          ← a screen recording of your website
 ```
 
-No pictures? That's fine. Your assistant can build the video from captions, doodles, interface graphics and zooms alone.
+No pictures? That's fine. Your assistant can build the video from captions and your graphics alone, and it asks you for a photo or a
+screenshot when a sentence deserves one. For public things (a historic moment, a place, a planet) it can find free photographs from NASA,
+Wikimedia Commons and museums, with the credit line to put under your post. It never makes AI-generated realistic pictures or videos.
 
 ### 6.3 Tell your assistant
 
@@ -406,7 +407,7 @@ in one sentence what happened. You don't have to choose between technical option
 
 > Your graphics card isn't set up for this, so I'm transcribing on the processor; it's a bit slower, nothing else changes.
 
-It only asks you for what is yours to do: a password, the Windows **Yes** prompt, accepting licence terms, or restarting the computer.
+It almost never needs you; if it does (updating macOS, restarting the computer), it tells you exactly what you will see.
 It never switches off your antivirus, Windows Defender, the firewall or other security checks to make something work, and never
 deletes your files without asking.
 

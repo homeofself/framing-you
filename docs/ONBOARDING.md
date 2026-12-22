@@ -1,6 +1,7 @@
 # Onboarding v4: "understands your style better than you"
 
-`./fyem onboard` opens the v4 page; the v3 page with the example cards stays at `/v3` on the same server. Everything runs on the
+`./fyem materials` first asks for the creator's files, one thing at a time (`engine/onboard/materials.py`); the page opens only when they are
+in, and leaves out the steps that would ask again. `./fyem onboard` opens the v4 page; the v3 page with the example cards stays at `/v3` on the same server. Everything runs on the
 creator's computer (the server listens on 127.0.0.1 only, no account, nothing is uploaded). Every answer is saved at once, so the page can
 be closed and reopened at any step.
 
@@ -57,15 +58,15 @@ words of the preview window, the fonts and music in the profile, the schemas bel
 - `taste/hypotheses.yaml`: 10–15 statements about the creator, specific and checkable, each with evidence (a quote and its source, a
   clip timestamp, an image id, a fact). `contradicts: [H07]` flags two statements the page asks the creator to settle.
 - `taste/storyboard.yaml`: four scenes (`hook`, `point`, `example`, `ending`), each with `at` (a word said in the preview window),
-  `title`, 2–3 `points` and optionally `number`; `recommend` and `why` for the four categories ([STORYBOARD.md](STORYBOARD.md)).
+  `title`, 2–3 `points` and optionally `number`; `recommend` and `why` for the five categories ([STORYBOARD.md](STORYBOARD.md)).
 
 ## Session 2
 
 **The mirror (V7).** One card per statement with its evidence (the image, the quote, the second in the clip). The creator answers *true*,
 *false* or *true, but I want to change it* (with a note), then settles the contradictions. Answers are written into `hypotheses.yaml`.
 
-**The storyboard (V8).** Four frames cut from the creator's own window, and six looks in each of four categories: text, graphics, motion,
-colour ([`engine/onboard/board.yaml`](../engine/onboard/board.yaml)). The recommended look of each category is pre-picked; changing one
+**The storyboard (V8).** Four frames cut from the creator's own window, and the options of five categories: text, graphics (six
+[looks](LOOKS.md), each a card with a demo on their clip), how much graphics, motion, colour ([`engine/onboard/board.yaml`](../engine/onboard/board.yaml)). The recommended look of each category is pre-picked; changing one
 redraws the four frames (about 5 s), and *Play* renders the whole thing with sound. The choice is written to `storyboard.yaml`. It
 replaces the three "directions" of earlier v4; a profile that already chose a direction keeps it.
 

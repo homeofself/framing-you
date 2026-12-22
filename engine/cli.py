@@ -3,6 +3,9 @@
   ./fyem new <project> --source <video> [--assets <folder>] [--profile <profile folder>] [--name <out name>]
   ./fyem run <project> [--from STEP] [--to STEP] [--only STEP[,STEP]]
   ./fyem steps
+  ./fyem doctor | ./fyem update                                    (check this computer | get the newest version)
+  ./fyem materials [--lang ro|en] [--enough <item>]                (before the page: the creator's files, one thing at a time)
+  ./fyem photos "<topic>" --project <project> [--n 8]               (free photographs with their credits: NASA, Wikimedia Commons, museums)
   ./fyem onboard [--profile <folder>] [--step <id>] [--no-open]     (the visual onboarding: sets the creator's style)
   ./fyem refs [--profile <folder>] [--add <url> ...]               (reference videos: download + measure, then print where to look)
   ./fyem strategy [--profile <folder>] [--check]                   (the personal-brand strategy: the input bundle, or a check of strategy.yaml)
@@ -11,12 +14,13 @@ A project folder holds project.yaml (the video's settings), edit.py (what appear
 written per video) and, made by the engine: work/ (intermediate files), stems/ (audio stems), Media/ (layer clips for the
 XML) and the output folder (MP4 with and without captions, XML, SRT). Every step logs to work/logs/<step>.log."""
 import os, sys, subprocess, argparse, time, textwrap
-import winpath
+import winpath, tools_path
 
 ENGINE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(ENGINE)
 PY = sys.executable
 winpath.refresh()      # Windows only
+tools_path.add()       # the editor's own Python / Node / ffmpeg, when the installer had to bring them
 if os.name == "nt": os.environ.setdefault("PYTHONUTF8", "1")   # Windows: every engine process reads and writes UTF-8 (Romanian diacritics)
 
 # (step, what it does, command); command items: a script in engine/ (str), or a callable(project) -> list of commands
@@ -209,9 +213,11 @@ def new(args):
         src = os.path.abspath(args.source)
         use = conform.conform(src, p)           # a phone clip (4K, 30 fps, 4:5 ...) -> a 1080x1920 / 1920x1080 25 fps copy
         source = f'"{rel(use)}"'
+    sys.path.insert(0, os.path.join(ENGINE, "onboard")); from materials import finished_dir
+    out = args.output or finished_dir(src) or os.path.dirname(src)          # from the creator's folder: "Finished videos" next to it
     text = PROJECT_YAML.format(
         name=args.name or (os.path.splitext(os.path.basename(src))[0].replace(" ", "_") + "_editat"), source=source,
-        assets=f'"{rel(args.assets or os.path.dirname(src))}"', output=f'"{rel(args.output or os.path.dirname(src))}"',
+        assets=f'"{rel(args.assets or os.path.dirname(src))}"', output=f'"{rel(out)}"',
         profile=f'"{rel(profile)}"', language=_language(args, profile))
     if _wants_storyboard(profile):
         text += "storyboard: {status: pending}   # the creator approves one frame per scene (./fyem review) before the video is rendered\n"
@@ -253,13 +259,15 @@ def main():
     a.add_argument("--profile"); a.add_argument("--output"); a.add_argument("--name"); a.add_argument("--script"); a.add_argument("--language")
     k = sub.add_parser("cut"); k.add_argument("project"); k.add_argument("--render", action="store_true"); k.add_argument("--script"); k.add_argument("--fresh", action="store_true")
     v = sub.add_parser("review"); v.add_argument("project"); v.add_argument("--mode", choices=["cut", "storyboard", "final"]); v.add_argument("--no-open", action="store_true")
-    sub.add_parser("doctor")
+    sub.add_parser("doctor"); sub.add_parser("update")
     h = sub.add_parser("handmade"); h.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); h.add_argument("--quick", action="store_true")
     b = sub.add_parser("run"); b.add_argument("project"); b.add_argument("--from", dest="frm"); b.add_argument("--to"); b.add_argument("--only")
     sub.add_parser("steps")
     e = sub.add_parser("strategy"); e.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); e.add_argument("--check", action="store_true")
     d = sub.add_parser("refs"); d.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); d.add_argument("--add", nargs="*", default=[])
     n = sub.add_parser("elements"); n.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me"))
+    ph = sub.add_parser("photos"); ph.add_argument("query"); ph.add_argument("--project"); ph.add_argument("--n", default="8"); ph.add_argument("--source")
+    m = sub.add_parser("materials"); m.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); m.add_argument("--lang", choices=["ro", "en"]); m.add_argument("--enough", metavar="ITEM"); m.add_argument("--no-open", action="store_true")
     c = sub.add_parser("onboard"); c.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); c.add_argument("--step"); c.add_argument("--no-open", action="store_true")
     args = ap.parse_args()
     if args.cmd == "steps":
@@ -274,12 +282,18 @@ def main():
         sys.path.insert(0, ENGINE); from handmade import make; make.make(prof, quick=args.quick)
     elif args.cmd == "doctor":
         import doctor; raise SystemExit(doctor.main())
+    elif args.cmd == "update":
+        import update; raise SystemExit(update.main())
     elif args.cmd == "strategy":
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import strategy; raise SystemExit(strategy.cli(os.path.abspath(args.profile), args.check))
     elif args.cmd == "elements":                  # the client's own designed graphics, rendered on their clip for approval
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import elements; raise SystemExit(elements.cli(os.path.abspath(args.profile)))
     elif args.cmd == "refs":
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import refs; raise SystemExit(refs.cli(os.path.abspath(args.profile), args.add))
+    elif args.cmd == "photos":
+        import photos; raise SystemExit(photos.main([args.query, "--n", args.n] + (["--project", args.project] if args.project else []) + (["--source", args.source] if args.source else [])))
+    elif args.cmd == "materials":                 # before the page: the creator's files, one thing at a time
+        sys.path.insert(0, os.path.join(ENGINE, "onboard")); import materials; raise SystemExit(materials.cli(os.path.abspath(args.profile), args.lang, args.enough, not args.no_open))
     elif args.cmd == "onboard":
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import server; raise SystemExit(server.main(args.profile, args.step, not args.no_open))
     else:

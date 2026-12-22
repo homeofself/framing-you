@@ -1,10 +1,10 @@
 # Framing You Editing Machine
 
 Your own AI video editor for talking-head videos. You film yourself, raw is fine; your AI assistant cuts the pauses and retakes (you
-approve the cut), then edits with **your** style: captions, graphics that appear on the word you say, hand-drawn marks, sound, a subtle zoom on your key ideas. Your face is never covered. You get a
+approve the cut), then edits with **your** style: captions, graphics behind you that appear on the word you say, hand-drawn marks, sound, a subtle zoom on your key ideas. You are the video: your face is never covered, and you choose how much graphics there is. You get a
 finished MP4, with and without captions, plus subtitles (SRT).
 
-**9:16 and 16:9.** **Languages:** Romanian and English. **Computer:** a Mac with Apple Silicon (M1 or newer), or Windows 10/11 on an Intel or AMD processor (**beta**).
+**9:16 and 16:9.** **Languages:** Romanian and English. **Computer:** a Mac with Apple Silicon (M1 or newer) and macOS 14 or newer, or Windows 10/11 on an Intel or AMD processor (**beta**).
 
 ## Start: one sentence to your AI assistant
 
@@ -12,12 +12,17 @@ Open your AI assistant (Claude Code, Codex, Cursor or Gemini CLI) and write:
 
 > Set this up on my computer and start my Framing You onboarding: https://github.com/homeofself/framing-you
 
-You don't need a GitHub account, and you never have to log in anywhere. Your assistant installs everything (10–20 minutes the
-first time), then opens the onboarding in your browser and tells you exactly what to do at each step. The onboarding takes about
-40 minutes, once, in two sittings. You can stop at any time and continue later.
+You don't need an account, you never have to log in anywhere, and **nothing asks for your computer's password**. What happens, one
+thing at a time:
 
-**Have ready:** a 20–60 s clip of you talking to the camera (a phone video is fine), a few texts you wrote, images you love and
-screenshots of graphics you like, your logo, and your brand book if you have one.
+1. **Your assistant installs the editor** (10–20 minutes, you do nothing).
+2. **It asks for your files, one at a time**, and tells you how to get each: a 20–60 s clip of you talking to the camera (a phone is
+   perfect), 5 captions you love, 5 graphics you love, your logo or colours, a few texts you wrote, images you love, images you can't
+   stand. You put them in a folder called **Framing You** on your Desktop.
+3. **Then a page opens in your browser.** You see every style on your own face and choose (about 40 minutes, once, in two sittings).
+
+**Where it lives:** in one folder, `FramingYou`, in your home folder. You never have to open it; your own files are behind the Desktop
+shortcut.
 
 Everything stays on your computer. The onboarding page only runs locally.
 
@@ -33,13 +38,15 @@ repository and follow "First run" step by step.** In short:
 
 1. Check the computer: a Mac with Apple Silicon, or Windows 10/11 on Intel or AMD (beta; `AGENTS.md` has its steps). Anything else:
    say kindly that it isn't supported yet and stop.
-2. Clone, no account needed: `git clone --depth 1 https://github.com/homeofself/framing-you.git ~/FramingYou`
-   (no git: download `https://github.com/homeofself/framing-you/archive/refs/heads/main.zip` and unzip it to `~/FramingYou`).
+2. Download it, no account and no `git` needed (on a Mac without Apple's developer tools `git` opens an install window: don't run it):
+   `mkdir -p ~/FramingYou && curl -fsSL https://github.com/homeofself/framing-you/archive/refs/heads/main.tar.gz | tar xz --strip-components 1 -C ~/FramingYou`
+   (Windows: the PowerShell line in `AGENTS.md`, step 2).
 3. In `~/FramingYou`, read `AGENTS.md` and `CLAUDE.md` before running anything.
-4. Run `./setup/install.sh` (Windows: `setup\install.ps1`), then start `./fyem onboard` (Windows: `.\fyem.cmd onboard`) in the
-   background and guide the person through it.
+4. Run `./setup/install.sh` (Windows: `setup\install.ps1`). It downloads what is missing into the editor's own folder.
+5. Run `./fyem materials` and ask the person for **the one thing it names**. Repeat until it says everything is in.
+6. **Only then** start `./fyem onboard` in the background and guide the person through the page.
 
-Never ask the person to log in to GitHub or any other service, and never type a password for them.
+Never ask the person to log in, to type a password, to install something or to use a terminal.
 
 ---
 
@@ -50,7 +57,7 @@ engine/            the engine (the same for everyone)
   onboard/         the onboarding page, its server, the example videos
 profiles/_template the starter profile (open-source fonts, synthesised sounds)
 docs/              USER_GUIDE.md (for the creator), ENGINE.md (how it works), ONBOARDING.md (the process), STRATEGY.md,
-                   ROUGH_CUT.md, ELEMENTS.md, WINDOWS.md, HANDMADE_LIBRARY.md, an example edit.py
+                   ROUGH_CUT.md, LOOKS.md, ELEMENTS.md, WINDOWS.md, HANDMADE_LIBRARY.md, an example edit.py
 setup/             install.sh, the pinned requirements, self-checks
 AGENTS.md          the guide for any AI assistant (first run, rules)
 CLAUDE.md          the engine notes for the assistant
@@ -65,7 +72,7 @@ changed.
 
 ## Update
 
-Ask your assistant: *"Update my Framing You editor."* (It runs `git pull` in `~/FramingYou`. Your profile and projects are kept.)
+Ask your assistant: *"Update my Framing You editor."* (It runs `./fyem update` in `~/FramingYou`. Your style, your files and your videos are kept.)
 
 ## Licence
 

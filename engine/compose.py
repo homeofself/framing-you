@@ -112,6 +112,24 @@ def shift_img(img, dx):
     out = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
     return out if out.ndim == img.ndim else out[..., None]
 
+def push(F, Az, sp, sr, blur, px, py):
+    """slow push (looks.push): the speaker comes nearer faster than the room, which goes a little soft; the chin (the pivot) stays put"""
+    def z(img, s): return cv2.warpAffine(img, np.float32([[s, 0, px * (1 - s)], [0, s, py * (1 - s)]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    a = z(Az[..., 0], sp); a = np.clip(a, 0, 1)[..., None]; P = z(F, sp); R = z(F, sr)
+    if blur > 0.4:                                         # blurred without the speaker's colours, so no halo around them
+        m = 1 - np.clip(z(Az[..., 0], sr), 0, 1)[..., None]; R = cv2.GaussianBlur(R * m, (0, 0), blur) / np.maximum(cv2.GaussianBlur(m, (0, 0), blur)[..., None], 0.02)
+    return P * a + R * (1 - a), a
+
+def look_surface(bw, k, sh, Fz, Az):
+    import look_surfaces as BD                             # not the looks package: that one starts a new edit
+    name = bw["bg"][5:]
+    if bw["mode"] == "full": return BD.frame(name, k, bw), np.zeros_like(Az)      # the exception: the whole frame, without the speaker
+    if name == "room": return (BD.room(Fz, Az, sh) if sh > 0 else Fz), Az
+    M = BD.edge(bw, bw["cut"] * TL.bg_ramp(bw, k)); keep = 1 - M * (1 - Az)
+    if bw.get("edge") in ("torn", "sheet"):                           # the paper lies on the room: a soft shadow under its edge
+        d = cv2.GaussianBlur(np.broadcast_to(M, (H, W, 1)).astype(np.float32), (0, 0), 12)[..., None]; Fz = Fz * (1 - 0.35 * np.roll(d, 8, 0) * (1 - Az))
+    return Fz * keep + BD.frame(name, k, bw) * (1 - keep), Az
+
 def cam_layers(k, rid, i, F, alpha):
     """full-cam frame -> (zoomed footage, graphics layer as premultiplied (rgb, a)). Everything visual sits on the one
     graphics layer, so deleting it in the NLE leaves the clean (zoomed) footage."""
@@ -124,6 +142,8 @@ def cam_layers(k, rid, i, F, alpha):
         return Fb, (front[0] * front[1], front[1])
     s = zoom(k); al = refine_alpha(alpha, F) if alpha.any() else alpha
     Fz = zoom_img(F, s); Az = np.clip(zoom_img(al, s, cv2.INTER_LINEAR), 0, 1)[..., None]
+    pu = TL.push_at(k)
+    if pu is not None: Fz, Az = push(Fz, Az, *pu)
     _, tb = trans_at(k)
     if tb > 0: Fz = radial_blur(Fz, tb, s)
     sh = shift(k)
@@ -131,7 +151,9 @@ def cam_layers(k, rid, i, F, alpha):
         Fz = np.concatenate([np.zeros((sh, W, 3), np.float32), Fz[:H - sh]])
         Az = np.concatenate([np.zeros((sh, W, 1), np.float32), Az[:H - sh]])
     bw = TL.bg_at(k)
-    if bw is not None:                                     # background layout: the background above `cut`, the speaker's cutout in front
+    if bw is not None and str(bw["bg"]).startswith("look:"):    # a surface of the looks (engine/look_surfaces.py)
+        Fz, Az = look_surface(bw, k, sh, Fz, Az)
+    elif bw is not None:                                   # background layout: the background above `cut`, the speaker's cutout in front
         import backgrounds
         Bg = backgrounds.frame(bw["bg"], k); L = int(bw["cut"]); M = np.zeros((H, 1, 1), np.float32); M[:max(0, L - 2)] = 1
         if 0 < L < H: M[max(0, L - 2):min(H, L + 2), 0, 0] = np.linspace(1, 0, min(H, L + 2) - max(0, L - 2))

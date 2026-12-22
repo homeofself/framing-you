@@ -1,9 +1,9 @@
-"""The onboarding storyboard (docs/ONBOARDING.md, step V8): one short board made from the client's own clip, four scenes, and six looks in
-each of four categories (board.yaml). The AI writes <profile>/taste/storyboard.yaml (the four scenes and what it recommends); the page adds
+"""The onboarding storyboard (docs/ONBOARDING.md, step V8): one short board made from the client's own clip, four scenes, and the options of
+five categories (board.yaml): text, graphics (the looks), how much graphics, motion, colour. The AI writes <profile>/taste/storyboard.yaml (the four scenes and what it recommends); the page adds
 `choice`. The choice is what goes into style.yaml and what the eye test stays inside.
 
   scenes:     [{role: hook|point|example|ending, at: "a word said in the preview window", title: "≤4 words", points: ["…"], number: "3x"}]
-  recommend:  {text: serif, graphics: words, motion: calm, colour: brand}
+  recommend:  {text: serif, graphics: paper, amount: few, motion: calm, colour: brand}
   why:        {text: "one line, in their language", ...}
   choice:     (the page)"""
 import os
@@ -20,6 +20,15 @@ def table():
 
 
 def categories(): return table()["categories"]
+
+
+LATER = {"amount"}               # categories added after the first profiles were made: a storyboard without them stays valid
+
+
+def offered(cat): return [o for o in cat["options"] if not o.get("retired")]
+
+
+def looks(): return [o["id"] for c in categories() if c["id"] == "graphics" for o in offered(c)]
 
 
 def ids(): return {c["id"]: [o["id"] for o in c["options"]] for c in categories()}
@@ -56,11 +65,12 @@ def validate(d, p=None):
         if not isinstance(pts, list) or not 2 <= len(pts) <= 3 or not all(str(x).strip() and len(str(x)) <= 22 for x in pts): bad.append(f"{w}: needs `points`: 2-3 short labels (schemes and lists join them)")
     rec = d.get("recommend") or {}
     for cat, opts in known.items():
-        if rec.get(cat) not in opts: bad.append(f"storyboard.yaml recommend.{cat}: one of {', '.join(opts)}")
+        if rec.get(cat) not in opts and not (cat in LATER and cat not in rec):
+            bad.append(f"storyboard.yaml recommend.{cat}: one of {', '.join(o['id'] for o in next(c for c in categories() if c['id'] == cat)['options'] if not o.get('retired'))}")
     ch = d.get("choice")
     if ch:
         for cat, opts in known.items():
-            if ch.get(cat) not in opts: bad.append(f"storyboard.yaml choice.{cat}: not an option")
+            if ch.get(cat) not in opts and not (cat in LATER and cat not in ch): bad.append(f"storyboard.yaml choice.{cat}: not an option")
     return bad
 
 
@@ -110,7 +120,10 @@ def option_style(cat, oid, p, a):
 def style_of(p, choice, a=None):
     a = TS.answers_of(p) if a is None else a; st = {}
     for c in categories(): st = TS.merge(st, option_style(c["id"], (choice or {}).get(c["id"]), p, a))
+    fam, amount = option("graphics", (choice or {}).get("graphics")) or {}, option("amount", (choice or {}).get("amount")) or {}
     st = TS.merge(st, {"preferences": {"graphics_family": (choice or {}).get("graphics")}})
+    if fam.get("look"): st = TS.merge(st, {"graphics": {"look": fam["look"]}})
+    if "amount" in amount: st = TS.merge(st, {"graphics": {"amount": amount["amount"]}})
     return st
 
 
@@ -126,9 +139,20 @@ def _graphic(kind, s):
     return {"kind": kind, "items": [{"icon": ICONS[i % len(ICONS)], "label": x} for i, x in enumerate(pts or [title])]}      # flow, icon_list
 
 
-def graphics(d, family):
-    """[{at, role, title, draw: [graphics]}] for the four scenes in one graphics family"""
-    fam = (option("graphics", family) or option("graphics", "words"))["scenes"]
+def _look(look, s):
+    """what a look draws in a scene: the opening is a title, the idea its points, the example a number (only one they say), then the ending"""
+    title, pts, num = str(s.get("title") or ""), [str(x) for x in s.get("points") or []], str(s.get("number") or "").strip()
+    g = {"kind": "look", "look": look}
+    if s["role"] == "point": return dict(g, do="points", items=pts or [title])
+    if s["role"] == "example" and num: return dict(g, do="number", text=num, label=pts[0] if pts else title)
+    return dict(g, do="ending" if s["role"] == "ending" else "title", text=title)
+
+
+def graphics(d, family, amount=None):
+    """[{at, role, title, draw: [graphics]}] for the four scenes in one graphics family; amount: which scenes hold one (None: all of them)"""
+    o = option("graphics", family) or option("graphics", "depth"); am = option("amount", amount); on = am["scenes"] if am else ROLES
+    if o.get("look"): return [{"role": s["role"], "at": s["at"], "title": s.get("title"), "draw": [_look(o["look"], s)] if s["role"] in on else []} for s in d["scenes"]]
+    fam = {r: v for r, v in o["scenes"].items() if r in on}
     return [{"role": s["role"], "at": s["at"], "title": s.get("title"), "draw": [_graphic(k, s) for k in fam.get(s["role"]) or []]} for s in d["scenes"]]
 
 
@@ -150,13 +174,15 @@ def public(p, lang="ro"):
     d = load(p)
     bad = validate(d, p) if d else ["storyboard.yaml is not written yet"]
     if bad: return {"ready": False, "problems": bad}
-    rec = d["recommend"]; why = d.get("why") or {}
-    return {"ready": True, "choice": d.get("choice"), "recommend": rec,
+    why = d.get("why") or {}; full = lambda x: {**{k: table()["default"][k] for k in LATER}, **x}; ch = d.get("choice"); rec = full(d["recommend"])
+    kept = {(ch or {}).get("graphics")}                    # a look that is no longer offered stays for whoever chose it
+    if option("graphics", rec["graphics"]).get("retired") and rec["graphics"] not in kept: rec["graphics"] = table()["default"]["graphics"]
+    return {"ready": True, "choice": dict({"amount": "more"}, **ch) if ch else None, "recommend": rec,
             "scenes": [{"role": s["role"], "title": s["title"], "at": s["at"]} for s in d["scenes"]],
             "categories": [{"id": c["id"], "label": TS._t(c["label"], lang), "why": TS._t(why.get(c["id"]), lang),
                             "options": [{"id": o["id"], "label": TS._t(o["label"], lang), "note": TS._t(o.get("note"), lang),
                                          "swatch": _swatch(o, p)} for o in c["options"]
-                                        if o.get("colour") != "images" or TS.image_accent(p)]} for c in categories()]}
+                                        if (o.get("colour") != "images" or TS.image_accent(p)) and (not o.get("retired") or o["id"] in kept)]} for c in categories()]}
 
 
 def _swatch(o, p):

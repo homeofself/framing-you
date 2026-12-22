@@ -97,6 +97,10 @@ from timeline import broll_at as _broll_at
 for _c in chunks:
     if any(_broll_at(k) is not None for k in range(_c["f0"], _c["f1"])):
         if CS.get("broll_ink") == "dark": _c["ink"] = "dark"; _c["f1"] = max(k for k in range(_c["f0"], _c["f1"]) if _broll_at(k) is not None) + 1   # never dark over the footage
+from timeline import bg_at as _bg_at, WIN as _WIN
+for _c in chunks:                                          # over a light full-screen look: dark letters
+    _w = _bg_at(min(N - 1, (_c["f0"] + _c["f1"]) // 2))
+    if _w and _w["mode"] == "full" and _w.get("light"): _c["ink"] = "dark"
 def render(text, size, weight, color, track=0.0, shadow=True):
     font = ImageFont.truetype(FONT[weight], size)
     adv = [font.getlength(ch) for ch in text]; sp = track * size
@@ -194,12 +198,12 @@ def highlight(text, size):
     box = Image.new("RGBA", out.size, (0, 0, 0, 0)); ImageDraw.Draw(box).rounded_rectangle((x0, y0, x1, y1), int(size * 0.2), fill=ACC); out.alpha_composite(box)
     ink = Image.new("RGBA", out.size, tuple(CS.get("highlight_ink", [20, 18, 16])) + (255,)); ink.putalpha(g); out.alpha_composite(ink)
     return out, asc
-def render_line(text, size):
+def render_line(text, size, dark=False):
     """a phrase line: regular words in the caption font, accent words (project.yaml accents) in the accent font and colour"""
     toks = text.split(" "); segs = []
     for j, tk in enumerate(toks):
         a = re.sub(r"[.,?!:;…]+$", "", tk).lower() in ACCENT_ANY
-        segs.append((tk + (" " if j < len(toks) - 1 else ""), "ExtraBold" if a else "Bold", ACC if a else TXT))
+        segs.append((tk + (" " if j < len(toks) - 1 else ""), "ExtraBold" if a else "Bold", (24, 22, 20, 255) if dark else ACC if a else TXT))
     fonts = {k: ImageFont.truetype(FONT[k], size) for k in ("Bold", "ExtraBold")}
     wid = int(sum(fonts[wt].getlength(t) for t, wt, _ in segs)) + 80
     asc, desc = fonts["Bold"].getmetrics(); hgt = asc + desc + 60
@@ -207,6 +211,7 @@ def render_line(text, size):
     for t, wt, colr in segs:
         d.text((x, 30), t, font=fonts[wt], fill=colr); x += fonts[wt].getlength(t)
     alpha = img.split()[3]
+    if dark: return img, asc
     sh = Image.new("RGBA", img.size, (0, 0, 0, 0)); sh.putalpha(alpha.point(lambda v: int(v * CS["shadow_opacity"]))); sh = sh.filter(ImageFilter.GaussianBlur(CS["shadow_blur"]))
     base = Image.new("RGBA", img.size, (0, 0, 0, 0)); base.alpha_composite(sh, (0, 5))
     edge = Image.new("RGBA", img.size, (0, 0, 0, 0)); edge.putalpha(alpha.filter(ImageFilter.MaxFilter(5)).point(lambda v: int(v * 0.8)))
@@ -217,7 +222,7 @@ MAXW = CS["max_width"]
 for k, c in enumerate(chunks):
     big = c["acc"] == "big"; yel = c["acc"] == "y"; size = CS["big_size"] if big else CS["size"]; _PT[0] = 0
     while True:
-        if PHRASE: im, asc = render_line(c["text"], size)
+        if PHRASE: im, asc = render_line(c["text"], size, c.get("ink") == "dark")
         elif big: im, asc = render(c["text"].upper(), size, "ExtraBold", ACC, 0.0)
         elif c.get("ink") == "dark": im, asc = render(c["text"], size, "Bold", (24, 22, 20, 255), shadow=False)   # on the white B-roll
         elif yel and HL:
@@ -288,12 +293,28 @@ if config.PORTRAIT:
     for c in chunks:                                       # the picture moved down (background layout): the line moves with the chin
         sh = max(_shift(k) for k in range(c["f0"], max(c["f0"] + 1, c["f1"])))
         if sh: c["y"] += int(min(sh, config.H - 250 - (c["y"] + c["g1"])))
+    for w in _WIN.get("bg", []):                           # the looks (engine/looks): clear of the chin by a finger, one line for the whole moment
+        cs = [c for c in chunks if str(w["bg"]).startswith("look:") and w["mode"] != "full" and f(w["t0"]) <= (c["f0"] + c["f1"]) // 2 < f(w["t1"])]
+        if cs:
+            low = max(c["y"] for c in cs); ch = np.percentile([chin(r["id"], k - r["f0"]) for r in RUNS for k in range(max(r["f0"], f(w["t0"])), min(r["f1"], f(w["t1"])), 3)], 92)
+            for c in cs: c["y"] = int(max(low, min(ch + 26 - c["g0"], config.H - 250 - c["g1"])))
 else: print("captions: subtitle lines, baseline", config.H - CS["bottom_margin"])
 burned = chunks
 if config.S("captions.hide_repeated", False):               # not said twice: what is drawn above isn't captioned (the .srt keeps it); in lines broken by meaning only whole sentences go, so none loses its middle
     shown = onscreen.load()
     burned = [c for c in chunks if not c.get("whole", True) or not onscreen.repeated(c["text"], c["f0"] / FPS, c["f1"] / FPS, shown)]
     print("captions repeating the text on screen, not burned in:", len(chunks) - len(burned))
+if _WIN.get("nocap"):                                       # the looks' own big words stand where the captions would (looks.kinetic)
+    burned = [c for c in burned if not any(a - 0.05 <= (c["f0"] + min(c["f1"], c["f0"] + 12)) / 2 / FPS < b for a, b in _WIN["nocap"])]
+if config.PORTRAIT and (_WIN.get("bg") or _WIN.get("push")):   # words never touch the chin, also when the picture is moved down
+    _bad = [c for c in burned if not any(w["mode"] == "full" and f(w["t0"]) <= c["f0"] < f(w["t1"]) for w in _WIN.get("bg", []))
+            and any(c["y"] + c["g0"] < chin(r["id"], k - r["f0"]) - 12 for r in RUNS for k in range(max(r["f0"], c["f0"]), min(r["f1"], c["f1"]), 4))]
+    _lk = [w for w in _WIN.get("bg", []) if str(w.get("bg", "")).startswith("look:")] + [w if isinstance(w, dict) else dict(t0=w[0], t1=w[1]) for w in _WIN.get("push", [])]
+    for c in list(_bad):                                    # a caption that begins or ends while the picture moves for a look: that one goes a little lower
+        if not any(f(w["t0"]) - 12 < c["f1"] and c["f0"] < f(w["t1"]) + 12 for w in _lk): continue
+        y = int(max(chin(r["id"], k - r["f0"]) for r in RUNS for k in range(max(r["f0"], c["f0"]), min(r["f1"], c["f1"])))) + 14 - c["g0"]
+        if y + c["g1"] <= config.H - 250: c["y"] = y; _bad.remove(c)
+    if _bad: print(f"CHIN CHECK: {len(_bad)} caption(s) touch the chin while the picture is moved down ({_bad[0]['f0'] / FPS:.1f} s): a smaller drop, or keep the picture where it is", flush=True)
 legible.captions(burned, FPS)
 json.dump(burned, open("captions.json", "w"), ensure_ascii=False, indent=1)
 def ts(fr):

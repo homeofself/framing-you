@@ -4,6 +4,7 @@ layers.render saves onscreen.json; captions.py reads it."""
 import json, os, re, unicodedata
 
 FILE = "onscreen.json"
+EXTRA = []          # the words of the looks (engine/looks), added by kit.act
 
 
 def words(text):
@@ -30,7 +31,7 @@ def repeated(text, t0, t1, shown, lead=0.6):
 
 def save(scenes, path=FILE):
     out = [dict(t0=round(float(s["t0"]), 3), t1=round(float(sc["t_out"]), 3), text=s["txt"])
-           for sc in scenes for s in sc["strokes"] if s["kind"] == "text"]
+           for sc in scenes for s in sc["strokes"] if s["kind"] == "text"] + EXTRA
     with open(path, "w", encoding="utf-8") as fh: json.dump(out, fh, ensure_ascii=False, indent=0)
 
 
