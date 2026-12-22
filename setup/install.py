@@ -35,12 +35,12 @@ def main():
         raise SystemExit("X  Could not fetch HyperFrames (needs Node and, the first time, internet).")
     ok(HF_VERSION.replace("hyperframes@", "HyperFrames "))
 
-    for name, test in (("onboarding", "test_onboard.py"), ("rhythm", "test_rhythm.py")):
+    for name, test in (("onboarding", "test_onboard.py"), ("rhythm", "test_rhythm.py"), ("captions", "test_phrases.py"), ("text", "test_legible.py")):
         run(f"The {name} self-check", [sys.executable, os.path.join("setup", test)], quiet=True)
         ok(f"{name} self-check")
 
     fyem = ".\\fyem.cmd" if WIN else "./fyem"
-    print(f"\nInstalled. Next:  {fyem} onboard      (about 30 minutes, once: sets your style)")
+    print(f"\nInstalled. Next:  {fyem} onboard      (about 40 minutes, once: sets your style)")
     print("The first transcription downloads the speech model (about 3 GB), the first cutout downloads the background-removal model.")
     if WIN:
         print("Without an NVIDIA graphics card both run on the processor: it works, only slower.")

@@ -32,9 +32,10 @@ CAPTIONS = {
     "9:16": {"serif_words": ({}, None),
              "serif_highlight": ({"accent_style": "highlight"}, None),
              "sans_words": ({"size": 70}, "plus_jakarta"),
-             "long_line": ({"mode": "phrase", "max_chars": 26, "size": 64, "min_size": 50, "max_width": 900}, None)},
-    "16:9": {"lines_3_4": ({"mode": "phrase", "max_words": 4, "size": 58}, None),
-             "phrase": ({"mode": "phrase", "max_words": 8, "size": 52}, None)},
+             "phrases": ({"mode": "phrase", "break_by": "meaning", "max_chars": 24, "max_words": 5, "size": 72, "min_size": 60, "max_width": 940}, None),
+             "long_line": ({"mode": "phrase", "break_by": "meaning", "max_chars": 28, "size": 64, "min_size": 50, "max_width": 940}, None)},
+    "16:9": {"lines_3_4": ({"mode": "phrase", "break_by": "meaning", "max_words": 4, "size": 58}, None),
+             "phrase": ({"mode": "phrase", "break_by": "meaning", "max_words": 8, "size": 52}, None)},
 }
 MUSIC_LUFS = {"low": -35, "mid": -31}
 
@@ -108,6 +109,7 @@ def compile_all(profile_dir, a, taste=True):
     style["captions"] = cap
     style["marker"] = {"color": accent}; style["doodles"] = {"accent": accent}
     if brand.get("website"): style["ui"] = {"browser_url": brand["website"]}
+    style["titles"] = {"sub_size": 42}          # readable on a phone (the engine's own default, 34, is kept for older profiles)
     # ---- captions per format
     per = {}
     for f in fmts:
@@ -155,7 +157,7 @@ def compile_all(profile_dir, a, taste=True):
     if fx: prefs["effects"] = {k: v for k, v in (card(a, "C13").get("votes") or {}).items() if k in fx}
     pf = os.path.join(profile_dir, "proposal", "proposal.json")      # elements the assistant designed from the reference videos and the creator approved
     if os.path.exists(pf):
-        prefs["custom_elements"] = [{"name": x.get("label"), "file": x.get("element"), "why": x.get("why")} for x in json.load(open(pf, encoding="utf-8")).get("items", [])
+        prefs["custom_elements"] = [{"name": x.get("label"), "file": x.get("element"), "why": x.get("why"), **({"front": True} if x.get("front") else {}), **({"variables": x["variables"]} if x.get("variables") else {})} for x in json.load(open(pf, encoding="utf-8")).get("items", [])
                                     if x.get("decision") == "ok" and not x.get("step")]
     style["preferences"] = prefs
     # ---- brief

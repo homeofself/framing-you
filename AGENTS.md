@@ -173,7 +173,16 @@ cd ~/FramingYou && ./fyem strategy --check --profile profiles/me  # fix what it 
 |---|---|
 | "I finished session 1" | `hypotheses.yaml` (10–15, each with evidence) and `directions.yaml` (exactly 3) |
 | "I picked the direction" | `pairs.yaml` (15–20, each with your prediction) |
-| "I finished the test" | `rules.yaml` (signature, never, rules) |
+| "I finished the test" | `rules.yaml` (signature, never, rules), then their own graphics (below) |
+
+**Their own graphics.** From the screenshots they gave you, design 3–5 original elements (`docs/ELEMENTS.md`; the bundle lists what to write), then:
+
+```bash
+cd ~/FramingYou && ./fyem elements --profile profiles/me   # renders each on their clip; look at every still it names
+```
+
+Fix what is small, crowded or plain before they see it. On the page they keep, change or drop each one; if they ask for changes, redo
+those and render again. It takes a while: tell them so.
 
 Look at the images and screenshots yourself (the bundle lists the contact sheets). Never tell them your predictions before they
 choose. `docs/ONBOARDING.md` has the schemas and the reasons. When they click **Finish**, the command prints a summary and writes
@@ -187,8 +196,7 @@ same server; `./fyem onboard --step C7` opens one card.
 Follow `CLAUDE.md`:
 1. The personal-brand strategy (`docs/STRATEGY.md`): write `strategy.md` and `strategy.yaml`, show them the positioning, the pillars
    and the questions, and correct what they say.
-2. If they gave videos they like: the reference analysis and the 3–5 original elements, rendered on their clip, for their approval.
-3. Ask for their first video: *"Put your raw video in a folder and tell me what it's about."*
+2. Ask for their first video: *"Put your raw video in a folder and tell me what it's about."*
 
 Next time, they can open their assistant directly in `~/FramingYou`, so it reads these notes by itself.
 
@@ -204,7 +212,9 @@ Before each video read `profiles/me/brief.yaml`, `strategy.yaml`, `taste/rules.y
 
 **Already cut:** `./fyem new <project> --source <video> --profile profiles/me`.
 
-Then `CLAUDE.md` and `docs/ENGINE.md`: write `edit.py` (times always from spoken words), `./fyem run <project>`, check the frames,
+Then `CLAUDE.md` and `docs/ENGINE.md`: write `edit.py` (times always from spoken words;
+their approved graphics first: `preferences.custom_elements`, `X.element`), `./fyem run <project>`, fix every TEXT CHECK and HEAD CHECK
+line it prints, look at the frames,
 deliver the MP4 with and without captions and the SRT. Write `<project>/decisions.md`: each choice with the rule it comes from.
 
 Any size or frame rate is fine: when a file isn't 1080x1920 / 1920x1080 at 25 fps, `new` writes a converted copy into the project

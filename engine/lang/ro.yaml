@@ -27,6 +27,10 @@ restarts:
   - pardon
   - gata
 abandon: [stai, stai puțin, o iau de la capăt, iau de la capăt, de la capăt, încă o dată, mai fac o dată]
+# captions broken by meaning (engine/phrases.py): words that lean on the next one, so a line never ends on them
+glue: [a, ai, al, ale, am, ar, aș, au, ați, ca, cam, că, care, când, cât, ce, chiar, cu, cum, dacă, dar, de, deci, despre, din, doar, după, e, este,
+  eu, fără, fi, foarte, iar, îi, îl, îmi, în, încă, își, îți, între, la, le, lui, mai, mă, mi, mult, ne, nici, nu, o, pe, pentru, prea, prin, până, sau, să, se,
+  spre, sub, sunt, și, te, tu, un, una, unde, unei, unele, unor, unui, va, vă, vei, vor, voi, cel, cea, cei, cele, acest, această, aceste, acești, tot]
 ui:
   comments: Comentarii
   you: tu

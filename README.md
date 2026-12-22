@@ -50,7 +50,7 @@ engine/            the engine (the same for everyone)
   onboard/         the onboarding page, its server, the example videos
 profiles/_template the starter profile (open-source fonts, synthesised sounds)
 docs/              USER_GUIDE.md (for the creator), ENGINE.md (how it works), ONBOARDING.md (the process), STRATEGY.md,
-                   ROUGH_CUT.md, WINDOWS.md, HANDMADE_LIBRARY.md, an example edit.py
+                   ROUGH_CUT.md, ELEMENTS.md, WINDOWS.md, HANDMADE_LIBRARY.md, an example edit.py
 setup/             install.sh, the pinned requirements, self-checks
 AGENTS.md          the guide for any AI assistant (first run, rules)
 CLAUDE.md          the engine notes for the assistant

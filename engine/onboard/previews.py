@@ -15,7 +15,7 @@
 
 One worker thread does everything, one job at a time and in order (the clip, its window, the directions, then the pairs), so the machine
 is never overloaded; the full previews render while the client answers the mirror. The same preview is never rendered twice."""
-import os, sys, re, json, copy, hashlib, shutil, subprocess, threading, queue, time
+import contextlib, os, sys, re, json, copy, hashlib, shutil, subprocess, threading, queue, time
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ENGINE = os.path.dirname(HERE); ROOT = os.path.dirname(ENGINE)
@@ -189,6 +189,8 @@ def edit_py(graphic, words, end, key_zoom="none", pop=True):
         L.append("gx.flow(T1, _items, 'preview flow')" if k == "flow" else "gx.icon_list(T1, _items, None, 'preview list')")
     elif k == "search":
         L.append(f"X.searchbar(T0, T1, {_py(str(g.get('text') or first or acc))}, name='preview search')")
+    elif k == "element":              # one of the client's own designed graphics (elements.py)
+        L.append(f"X.element(min(T0, max(0.0, END - 4.0)), {_py(g['file'])}, {_py(g.get('variables') or {})}, front={bool(g.get('front'))}, note='preview graphic')")
     elif k == "layout":
         L.append(f"X.background(T0, min(END - 0.2, T0 + 4.5), mode={_py(g.get('mode', 'split'))}, bg={_py(g.get('bg', 'dark'))}, note='preview layout')")
         L.append("T1 = min(END - 0.2, T0 + 4.5)")
@@ -201,6 +203,23 @@ def edit_py(graphic, words, end, key_zoom="none", pop=True):
 
 
 GFX_INDEPENDENT = ("captions", "sound", "music", "master", "preferences", "transcribe", "name", "handle", "language", "languages", "content_formats", "output")
+
+
+@contextlib.contextmanager
+def _one_at_a_time(path, stale=1800):
+    """the page and `./fyem elements` use the same prepared window: one render at a time (a lock older than `stale` s was left by a crash)"""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    while True:
+        try: os.close(os.open(path, os.O_CREAT | os.O_EXCL)); break
+        except FileExistsError:
+            try:
+                if time.time() - os.path.getmtime(path) > stale: os.remove(path); continue
+            except OSError: continue
+            time.sleep(1)
+    try: yield
+    finally:
+        try: os.remove(path)
+        except OSError: pass
 
 
 class Previews:
@@ -288,7 +307,20 @@ class Previews:
         return copy.deepcopy(self._base[1])
 
     # ------------------------------------------------------------ worker
-    def _worker(self):
+    def drain(self):
+        """do everything that is queued, here and now (elements.py: no page, no thread)"""
+        while not self.q.empty(): self._worker(once=True)
+
+    def checks(self):
+        """what the last full preview said about the head and the text"""
+        c = self.clip_for(); out = []
+        for n in ("graphics",):
+            p = os.path.join(self._proj(c["name"]), "full", "work", "logs", n + ".log")
+            if os.path.exists(p):
+                with open(p, encoding="utf-8", errors="replace") as f: out += [l.strip() for l in f if l.startswith(("HEAD CHECK", "TEXT CHECK"))]
+        return out
+
+    def _worker(self, once=False):
         while True:
             item = self.q.get()
             try:
@@ -302,6 +334,7 @@ class Previews:
                 elif item[0] == "window": self.window[item[1]] = {"state": "error", "error": msg}
                 elif item[0] == "full": self.full[item[1]] = {"state": "error", "error": msg}
                 else: self.jobs[item[1]] = {"state": "error", "error": msg}
+            if once: return
 
     def _run(self, project, steps, style=None, frm=None, to=None):
         env = dict(os.environ, FYEM_STYLE=json.dumps(style or {"transcribe": {"force_language": True}}, ensure_ascii=False))
@@ -380,6 +413,9 @@ class Previews:
         dst = os.path.join(self.out, key + ".mp4")
         if os.path.exists(dst): self.full[key] = {"state": "done", "url": f"/preview/{key}.mp4"}; return
         self.full[key] = {"state": "running"}
+        with _one_at_a_time(os.path.join(self._proj(spec["clip"]), ".rendering")): self._render_full(key, spec, dst)
+
+    def _render_full(self, key, spec, dst):
         clip = spec["clip"]; d = self._proj(clip); fd = os.path.join(d, "full")
         if not os.path.exists(os.path.join(fd, "window.json")): self._do_window(clip)
         win = _jload(os.path.join(fd, "window.json")); style = spec["style"]; work = os.path.join(fd, "work")

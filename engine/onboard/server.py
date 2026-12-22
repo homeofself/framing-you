@@ -283,6 +283,7 @@ def make_handler(state, finish_cb, pv, rf, rv):
                 pf = os.path.join(state.dir, "proposal", "proposal.json"); pr = json.load(open(pf, encoding="utf-8")) if os.path.exists(pf) else {"items": []}
                 i = int(body.get("i", -1))
                 if 0 <= i < len(pr["items"]):
+                    if body.get("decision") not in ("ok", "change", "drop"): return self._send(400, {"error": "decision"})
                     pr["items"][i]["decision"] = body.get("decision"); pr["items"][i]["note"] = body.get("note", "")
                     json.dump(pr, open(pf, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
                     state.data["answers"]["C17"] = [{"i": k, "decision": x.get("decision"), "note": x.get("note", "")} for k, x in enumerate(pr["items"])]; state.save()

@@ -27,7 +27,7 @@ none are.
 6. **Owned by Framing You.** Code, not media, ships in the repo; what it generates belongs to the creator's own projects. The sounds
    are recorded by Framing You (section 7).
 
-## Timing (the handmade motion of `docs/PLAN_V4.md`, section 8)
+## Timing (the handmade motion)
 
 - **Draw-on:** a mark is drawn at pen speed in 0.25–0.9 s, depending on its length; the speed is uneven (slow start, fast middle,
   slow end, with noise), never a perfect ease.

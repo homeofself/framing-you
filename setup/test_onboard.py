@@ -96,6 +96,7 @@ def run_edit(code):
             flow=um.MagicMock(), icon_list=um.MagicMock(), snd=um.MagicMock()), "rhythm": um.MagicMock(), "layers": um.MagicMock(), "layout": types.SimpleNamespace(speaker_box=lambda a_, b_: (0.0, room, 1080.0))}
     with um.patch.dict(sys.modules, mods): exec(compile(code, "edit.py", "exec"), {"__name__": "edit_under_test"})
 nn = [{"w": "fără", "s": 0.5, "e": 0.8}, {"w": "cifre", "s": 0.8, "e": 1.2}]
+assert "X.element(" in PV.edit_py({"kind": "element", "file": "elements/a.html", "variables": {"title": "ă"}, "front": True}, nn, 12.0)
 assert "gx.bigstat" not in PV.edit_py({"kind": "bigstat"}, nn, 12.0) and "gx.banner" in PV.edit_py({"kind": "bigstat"}, nn, 12.0)     # no invented number
 assert "gx.bigstat(T0, T1, '40%'" in PV.edit_py({"kind": "bigstat"}, nn + [{"w": "40%.", "s": 1.2, "e": 1.6}], 12.0)
 for g_ in [None, {"kind": "banner", "text": "Ok"}, {"kind": "title", "at": "w3"}, {"kind": "bigstat", "text": "30%", "label": "x"}, {"kind": "flow"},
@@ -254,11 +255,36 @@ RU = {"signature": [{"text": "Pauza dinaintea ideii rămâne goală", "evidence"
       "look": "Întuneric cald, mult spațiu gol.", "sound": "Aproape liniște; un pop moale."}
 badr = TS.validate_rules({**RU, "rules": [dict(RU["rules"][0], evidence=["image:L01"])] + RU["rules"][1:], "signature": RU["signature"][:1]}, P)
 assert any("confirmed needs" in x for x in badr) and any("signature moves" in x for x in badr), badr
-TS.save(TS.tfile(P, "rules.yaml"), RU); assert TS.validate_rules(RU, P) == [] and TS.stage(P)["id"] == "finish" and STG.check(P) == [], STG.check(P)
+TS.save(TS.tfile(P, "rules.yaml"), RU); assert TS.validate_rules(RU, P) == []
+# ---- hand-off 3, part 2: the graphics designed from the screenshots; the client keeps, changes or drops each one (nothing is rendered here)
+import elements as EL
+assert TS.stage(P)["id"] == "handoff3" and "do not copy" in STG.bundle(P) and "S01" in STG.bundle(P) and any("original elements" in x for x in STG.check(P))
+assert call("/api/finish", {"v": 4}, ok=False) == 400
+import re
+page = re.search(r"```html\n(.*?)```", open(os.path.join(R, "docs", "ELEMENTS.md"), encoding="utf-8").read(), re.S).group(1)      # the skeleton of the guide keeps its own contract
+os.makedirs(os.path.join(P, "elements"), exist_ok=True); els = []
+for i in range(3):
+    open(os.path.join(P, "elements", f"e{i}.html"), "w", encoding="utf-8").write(page)
+    els.append({"step": None, "label": f"Element {i}", "element": f"elements/e{i}.html", "from": ["S01"], "why": "o idee pe rând", "changed": "altă formă, alt font", "variables": {"title": "da"}, "front": i == 2})
+EL.save(P, {"items": [dict(els[0], changed="", **{"from": ["S99"]}), dict(els[1], element="../x.html"), dict(els[2], variables={"nope": 1})]})
+be = TS.element_problems(P); assert all(any(k in x for x in be) for k in ("needs `changed`", "`from` must list", "inside elements/", "does not have")), be
+EL.save(P, {"items": els}); assert all("./fyem elements" in x for x in STG.check(P)) and len(STG.check(P)) == 3, STG.check(P)
+def rendered(only=range(3)):                                                      # what `./fyem elements` leaves behind
+    d_ = EL.load(P)
+    for i in only: d_["items"][i].update(preview=f"e{i}.mp4", rev=EL._rev(P, d_["items"][i]), decision=None); open(os.path.join(P, "proposal", f"e{i}.mp4"), "wb").write(b"x")
+    EL.save(P, d_)
+rendered(); assert STG.check(P) == [] and TS.stage(P)["id"] == "elements", STG.check(P)
+assert call("/api/proposal", {"i": 0, "decision": "poate"}, ok=False) == 400
+call("/api/proposal", {"i": 0, "decision": "ok"}); call("/api/proposal", {"i": 1, "decision": "change", "note": "mai mare"}); assert TS.stage(P)["id"] == "redo" and "mai mare" in STG.bundle(P) and STG.check(P)
+open(os.path.join(P, "elements", "e1.html"), "a", encoding="utf-8").write("<!-- v2 -->"); rendered([1]); assert TS.stage(P)["id"] == "elements"       # a new version: asked again
+call("/api/proposal", {"i": 1, "decision": "ok"}); call("/api/proposal", {"i": 2, "decision": "drop"})
+assert TS.stage(P)["id"] == "finish" and STG.check(P) == [], STG.check(P)
+EL.save(P, dict(EL.load(P), skip="")); d_ = EL.load(P); EL.save(P, {"items": [], "skip": "HyperFrames nu pornește"}); assert TS.stage(P)["id"] == "finish"; EL.save(P, d_)
 rr = call("/api/taste/rules"); assert rr["ready"] and "Semnătura" in rr["markdown"] and "keep-pauses" in rr["markdown"] and "Am prezis" in rr["markdown"]
 # ---- finish: style.yaml = the cards' defaults + the chosen direction (+ the sound of D2) + the eye-test picks + the confirmed/inferred rules
 fz = call("/api/finish", {"v": 4}); assert fz["ok"] and FIN["v"] == 4 and st_.data["current4"] == "V13" and st_.data["done"]
 sy = yaml.safe_load(open(os.path.join(P, "style.yaml"), encoding="utf-8")); by = yaml.safe_load(open(os.path.join(P, "brief.yaml"), encoding="utf-8"))
+assert [c_["file"] for c_ in sy["preferences"]["custom_elements"]] == ["elements/e0.html", "elements/e1.html"] and sy["preferences"]["custom_elements"][0]["variables"] == {"title": "da"}
 ds = TS.directions(P); spec, _g = TS.direction_spec(ds, ds["choice"])
 assert sy["captions"]["size"] == 84 and sy["rhythm"]["key_zoom"] != "punch_in" and sy["captions"]["accent_style"] in ("highlight", "marker_swipe")
 if "fonts" in (spec or {}) and spec["fonts"].get("caption_regular"): assert sy["fonts"]["caption_regular"] == spec["fonts"]["caption_regular"]

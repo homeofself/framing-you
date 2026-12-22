@@ -111,7 +111,7 @@ function render() {
   ({ language: rChoice, choice: rChoice, multi: rMulti, text: rText, textarea: rText, fields: rFields, sliders: rSliders, groups: rGroups,
      upload: rUpload, cards: rCards, viral: rViral, stylepath: rStylePath, proposal: rProposal, summary: rSummary, info: () => {}, final: rFinal,
      writing: rWriting, images: rImages, screens: rImages, facts: rFacts, handoff: rHandoff, mirror: rMirror, directions: rDirections,
-     eyetest: rEyeTest, constitution: rConstitution, pilot: rPilot }[s.type] || (() => {}))(s, root);
+     eyetest: rEyeTest, elements: rElements, constitution: rConstitution, pilot: rPilot }[s.type] || (() => {}))(s, root);
   $("#back").style.visibility = idx ? "visible" : "hidden";
   const last = idx === steps().length - 1 || s.type === "constitution";
   $("#next").textContent = last ? "" : tr("next"); $("#next").style.display = last ? "none" : "";
@@ -353,6 +353,7 @@ const U4 = {
         pick: "Aleg asta", mix: "Sau ia părți din două:", axis: { type: "Litere", density: "Densitate", motion: "Mișcare", sound: "Sunet", colour: "Culoare" }, seeMix: "Vezi amestecul", confirm: "Confirm direcția",
         chosen: "Direcția aleasă ✓", builtFrom: "Construită din:", more: "Care e mai mult tu?", tap: "Atinge cuvântul care contează", whyQ: "N-am ghicit. De ce ai ales asta? (o frază)", send: "Trimite", skipWhy: "Sari",
         hit: "Am ghicit ✓", miss: "N-am ghicit", pairOf: (i, n) => `Perechea ${i} din ${n}`, settled: "Am înțeles deja:", doneEye: "Gata testul.",
+        drop: "renunț", elNone: "Nimic de ales aici: mergi mai departe.", elRedo: "Notat. Când ai ales la toate, spune-i asistentului:", elLeft: n => `Mai ai de ales la ${n}.`,
         consWait: "Constituția apare aici după ce asistentul scrie regulile.", finish: "Finalizează", finishing: "Se scrie…", dl: "Descarcă documentul (.md)", written: "Scris în:",
         pilotDone: "Onboarding-ul e gata. Poți închide pagina." },
   en: { paste: "Paste a text you wrote", ptitle: "Title (optional): e.g. March newsletter", add: "Add the text", words: "words", have: (n, a, b) => `You have ${n}. ${b ? `Add ${a} to ${b}.` : `Add at least ${a}.`}`,
@@ -364,6 +365,7 @@ const U4 = {
         pick: "I pick this", mix: "Or take parts of two:", axis: { type: "Type", density: "Density", motion: "Motion", sound: "Sound", colour: "Colour" }, seeMix: "See the mix", confirm: "Confirm the direction",
         chosen: "Direction chosen ✓", builtFrom: "Built from:", more: "Which one is more you?", tap: "Tap the word that matters", whyQ: "I guessed wrong. Why did you pick this? (one sentence)", send: "Send", skipWhy: "Skip",
         hit: "I guessed it ✓", miss: "I guessed wrong", pairOf: (i, n) => `Pair ${i} of ${n}`, settled: "Already understood:", doneEye: "The test is done.",
+        drop: "drop it", elNone: "Nothing to choose here: go on.", elRedo: "Noted. When you've chosen for all of them, tell your assistant:", elLeft: n => `${n} left to choose.`,
         consWait: "The constitution appears here once your assistant writes the rules.", finish: "Finish", finishing: "Writing…", dl: "Download the document (.md)", written: "Written to:",
         pilotDone: "The onboarding is done. You can close this page." },
 };
@@ -445,8 +447,8 @@ function rFacts(s, root) {
   });
   root.append(g);
 }
-const ORDER = ["v3", "session1", "handoff1", "session2", "handoff2", "eyetest", "handoff3", "finish", "done"];
-const AFTER = { handoff1: "session2", handoff2: "eyetest", handoff3: "finish" };
+const ORDER = ["v3", "session1", "handoff1", "session2", "handoff2", "eyetest", "handoff3", "redo", "elements", "finish", "done"];
+const AFTER = { handoff1: "session2", handoff2: "eyetest", handoff3: "redo" };
 const past = (stage, step) => ORDER.indexOf(stage) >= ORDER.indexOf(AFTER[step]);
 function rHandoff(s, root) {
   const said = L(s.tell).replace("{profile}", S.profile || "profiles/<name>");
@@ -511,7 +513,7 @@ async function rDirections(s, root) {
     if (D.choice && base === null) { base = D.choice.base; take = { ...(D.choice.take || {}) }; }
     const cols = h("div", { class: "dirs" });
     D.directions.forEach(x => cols.append(h("div", { class: "card dir" + (base === x.id ? " on" : "") }, videoOf(x.preview),
-      h("div", { class: "m" }, h("b", {}, x.name), h("small", {}, t4("builtFrom") + " " + x.built_from),
+      h("div", { class: "m" }, h("b", {}, x.name), h("small", {}, t4("builtFrom") + " " + String(x.built_from || "").replace(/^(din|from)\s+/i, "")),
         h("ul", { class: "axes" }, D.axes.map(a => h("li", {}, h("span", {}, t4("axis")[a]), " ", x.axes[a])))),
       h("button", { class: "pv", onclick: () => { base = x.id; take = {}; T.mix = null; paint(); } }, base === x.id ? "✓ " + t4("pick") : t4("pick")))));
     box.append(cols);
@@ -581,6 +583,33 @@ function md(text) {      // the little markdown the constitution uses: headings,
     if (l.trim()) out += `<p>${inline(l)}</p>`;
   });
   return out + (inList ? "</ul>" : "");
+}
+async function rElements(s, root) {      // the graphics designed from their screenshots: keep, change (with a note) or drop
+  const grid = h("div", { class: "cards" }), foot = h("div"); root.append(grid, foot); setNext(false); let seen = "";
+  const said = L(s.tell).replace("{profile}", S.profile || "profiles/<name>");
+  const load = async () => {
+    const pr = await (await fetch("/api/proposal")).json(), its = pr.skip ? [] : (pr.items || []).map((it, i) => ({ ...it, i })).filter(x => !x.step);
+    const st = (await (await fetch("/api/taste/state")).json()).stage.id;
+    const change = its.filter(x => x.decision === "change").length, left = its.filter(x => !x.decision).length;
+    const sig = JSON.stringify(its.map(x => [x.i, x.rev, x.decision])) + st; if (sig === seen) return change > 0 || !past(st, "handoff3"); seen = sig;
+    grid.innerHTML = ""; foot.innerHTML = "";
+    if (!past(st, "handoff3")) { foot.append(h("p", { class: "sum" }, t4("waiting"))); return true; }
+    its.forEach(it => {
+      const note = h("textarea", { rows: 2, placeholder: tr("propNote"), hidden: it.decision !== "change" }); note.value = it.note || "";
+      const send = async d => { await api("/api/proposal", { i: it.i, decision: d, note: d === "change" ? note.value : "" }); poll(load, 5000); };
+      note.addEventListener("change", () => api("/api/proposal", { i: it.i, decision: "change", note: note.value }));
+      const b = (d, cls, txt) => h("button", { class: cls + (it.decision === d ? " on" : ""), onclick: () => send(d) }, txt);
+      grid.append(h("div", { class: "card vote" + (it.decision === "ok" ? " on" : "") },
+        it.preview ? h("div", { class: "media" }, h("video", { src: "/proposal/" + encodeURIComponent(it.preview) + "?v=" + (it.rev || ""), muted: true, loop: true, playsinline: true, autoplay: true, controls: true })) : null,
+        h("div", { class: "m" }, h("b", {}, it.label), it.why ? h("small", {}, it.why) : null),
+        h("div", { class: "vote3" }, b("ok", "da", tr("propOk")), b("change", "poate", tr("propChange")), b("drop", "nu", t4("drop"))), note));
+    });
+    if (!its.length) foot.append(h("p", { class: "sum" }, t4("elNone")));
+    else if (left) foot.append(h("p", { class: "help" }, t4("elLeft")(left)));
+    if (change && !left) foot.append(h("div", { class: "tell" }, h("small", {}, t4("elRedo")), h("blockquote", {}, said)));
+    setNext(!change && !left); return change > 0;
+  };
+  poll(load, 5000);
 }
 async function rConstitution(s, root) {
   const box = h("div", { class: "sum cons" }), act = h("div", { style: "margin-top:18px" }), out = h("pre", { class: "out", hidden: true }); root.append(box, act, out);

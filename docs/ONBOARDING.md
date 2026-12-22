@@ -73,6 +73,14 @@ with "I predicted N of your M choices". Everything goes to `taste/choices.yaml`:
 confirmed | inferred | testing`, `evidence: [eye_test:P07, mirror:H03, image:L02, quote:W01, ...]`). A rule is `confirmed` only when the
 creator's own confirmation is in its evidence. Optional `style:` holds plain values.
 
+**Hand-off 3, part 2: their own graphics** (only when they gave screenshots or videos they like). The AI studies them (`references.md`, with a
+"do not copy" list), designs 3–5 original elements (`elements/*.html`, listed in `proposal/proposal.json` with what each comes from and what
+is different), and renders them on the creator's clip with `./fyem elements`. See [ELEMENTS.md](ELEMENTS.md). On this computer nothing renders?
+`"skip": "<why>"` in `proposal.json` moves on without them.
+
+**Your graphics (V14).** The creator keeps, changes (with a note) or drops each one. "Something else" goes back to the AI, and a new version asks
+again. What they keep goes into `preferences.custom_elements` and is used in every video with `X.element`.
+
 **The constitution (V12).** The page shows it and "Finish" writes the style.
 
 ## What gets written
@@ -134,6 +142,6 @@ direction's full preview for real on a profile whose clip was prepared by the pa
 
 ## Not built
 
-- Pairs about two takes of one line or keeping / cutting a pause: they need the raw-footage cut (PLAN_V4 §9).
+- Pairs about two takes of one line or keeping / cutting a pause: they need the raw-footage cut.
 - Windows: the code uses the portable paths, but the v4 page has not run on a Windows computer.
 - 16:9 full previews: the window and graphics work the same way; only 9:16 has been rendered.

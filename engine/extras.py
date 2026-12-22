@@ -11,6 +11,7 @@ import timeline as TL
 import layout
 import shots_lib as S
 import config
+import legible
 FD = config.font_dir()
 UI = config.LANG["ui"]          # interface words of the phone mockup, in the video's language
 _f = {}
@@ -212,6 +213,17 @@ def alpha_clip(t0, t1, path, name, x, y, note=None, pop=True, front=False):
     S.CARDS.append(dict(name=name, t0=t0, t1=t1, x0=x, x1=x + w, top=y, bottom=y + h, text_bottom=y + h, behind=False))
     print(f"  {name:8s} {t0:6.2f} -> {t1:6.2f}  HyperFrames clip {w}x{h} at x {x} y {y} ({len(fr)} frames)")
 
+def element(t0, file, variables=None, front=False, name=None, note=None, pop=False):
+    """one of the client's own approved graphics (style preferences.custom_elements): file = "elements/<name>.html" in their profile,
+    variables = the words of this video. front=True puts it in front of the speaker (below the chin). Returns the time it ends."""
+    import hf
+    path = file if os.path.isabs(file) else os.path.join(config.PROFILE_DIR, file); bad = hf.problems(path, config.W, config.H)
+    if bad: raise SystemExit("\n".join(bad))
+    m = hf.render(path, variables, "elements"); t1 = min(t0 + m["dur"], TL.N / TL.FPS); n = name or os.path.splitext(os.path.basename(path))[0]
+    alpha_clip(t0, t1, m["mov"], n, m["x"], m["y"], note=note, pop=pop, front=front)
+    legible.note(n, 999, t0, t0 + 99, tuple(m["solid"]))      # its place on the screen is checked; its letters are the designer's job
+    return t1
+
 # ---- background layouts and full-screen B-roll (user 5 Nov) ---------------------------------------------------------------
 def background(t0, t1, mode="split", bg="dark", drop=None, cut=None, note=None):
     """mode split: the speaker's picture moves down (drop px, style backgrounds.split_drop), the background fills the frame above
@@ -243,6 +255,8 @@ def broll_full(t0, t1, fn, start=0.0, note=None):
 def title(t0, t1, text, sub=None, where="below", name="titlu", note=None, pop=False):
     """where: 'below' = under the chin, in front of the speaker (allowed below the chin); 'above' = above the head, behind it"""
     ft = ImageFont.truetype(config.font("caption_regular"), int(config.S("titles.size"))); fs = ImageFont.truetype(FD + config.S("fonts.ui").format(weight="Medium"), int(config.S("titles.sub_size")))
+    legible.note(text, int(config.S("titles.size")), t0 + 0.45, t1)
+    if sub: legible.note(sub, int(config.S("titles.sub_size")), t0 + 0.6, t1)
     tw = int(max(ft.getlength(text), fs.getlength(sub) if sub else 0)) + 120; th = int(config.S("titles.size") * 1.3 + (config.S("titles.sub_size") * 1.6 if sub else 0)) + 60
     def layer(u_title, u_sub):
         im = Image.new("RGBA", (tw, th), (0, 0, 0, 0)); d = ImageDraw.Draw(im)

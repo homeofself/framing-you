@@ -44,7 +44,16 @@ captions:
   lowest_top: 1262              # never lower than this (social-app caption zone)
   max_chars: 44                 # phrase mode: longest line
   pause_break: 0.5              # phrase mode: a pause longer than this starts a new line (s)
+  break_by: length              # phrase mode: length = lines filled up to max_chars; meaning = broken where the sentence does (phrases.py)
   bottom_margin: 96             # phrase mode: baseline this far above the frame bottom
+
+legibility:                     # the TEXT CHECK lines after the graphics and captions steps (legible.py): warnings only, nothing is changed
+  min_text: 40                  # px on a 1080 px wide frame; smaller is hard to read on a phone
+  min_time: 0.9                 # s a finished text stays up at least (more for more words)
+  min_caption: 0.3              # s; many captions shorter than this = a warning
+  top: 200                      # 9:16: the app's header is above this (px)
+  side: 60                      # 9:16: text keeps this far from the left and right edges (px)
+  buttons: [900, 950, 1600]     # 9:16: like / comment / share: right of x, between y and y
 
 photos:                         # photos, screenshots and B-roll clips as cards above the head
   top: 130                      # card top (px)

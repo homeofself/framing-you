@@ -10,6 +10,7 @@ import gx
 import onscreen
 import rhythm
 import config
+import legible
 import handmade.motion as HM          # the handmade motion layer (style handmade:), off unless strength > 0
 
 # ---- head guard: the face must never be covered (graphics below the chin may be in front) ---------------------------------
@@ -64,6 +65,7 @@ def render():
     for a0, a1, _f in S.POPS:                    # pictures and doodles never at the same time
         for b0, b1, sn in gx.SCENES:
             if a0 < b1 - 0.05 and b0 < a1 - 0.05: print("  WARNING overlap picture / doodle:", _f.__qualname__, sn)
+    legible.graphics(gx.SC, gx._font)                                 # text too small, too fast or under the app's buttons
     if "--dry" in sys.argv: return
     blank = Image.new("RGBA", (TL.W, TL.H), (0, 0, 0, 0)); runs = runs_with_layer(); problems = {}
     for r in TL.RUNS:

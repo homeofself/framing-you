@@ -11,6 +11,7 @@ from scipy.ndimage import median_filter
 from timeline import words, RUNS, N, FPS, f, SEGS, zoom
 import config
 import onscreen
+import legible
 FONT = {"Bold": config.font("caption_regular"), "ExtraBold": config.font("caption_accent")}   # regular + accent font (baseline: serif, accents in italic)
 CS = config.STYLE["captions"]
 TXT, ACC = config.col("captions.color") + (255,), config.col("captions.accent_color") + (255,)
@@ -47,7 +48,19 @@ while i < len(W):
     chunks.append(dict(text=" ".join(clean(x["w"]) for x in ws), s=ws[0]["s"], e=ws[-1]["e"], acc=acc, line=w["line"]))
     i += len(ws)
 PHRASE = CS.get("mode", "words") == "phrase"
-if PHRASE:      # subtitle lines (16:9 default): a phrase per line, up to max_chars, broken at sentence ends, commas and pauses
+MEANING = PHRASE and CS.get("break_by", "length") == "meaning"
+if MEANING:     # lines broken where the meaning does (phrases.py), all at the same size: a line too wide for the frame is never made
+    import phrases
+    _pf = ImageFont.truetype(FONT["Bold"], CS["size"]); _pa = ImageFont.truetype(FONT["ExtraBold"], CS["size"]); _keep = set()
+    for ph in config.PROJ.get("groups") or []:
+        ph = ph.lower().split()
+        for j in range(len(W) - len(ph) + 1):
+            if [_k(x["w"]) for x in W[j:j + len(ph)]] == ph: _keep |= set(range(j, j + len(ph) - 1))
+    _wide = lambda t: sum((_pa if re.sub(r"[.,?!:;…]+$", "", x).lower() in ACCENT_ANY else _pf).getlength(x + " ") for x in t.split(" ")) + 80
+    chunks = [dict(text=" ".join(x["w"] for x in W[a:b + 1]), s=W[a]["s"], e=W[b]["e"], acc=None, line=W[a]["line"], whole=phrases.sentence(W, a, b, CS["pause_break"]))
+              for a, b in phrases.lines(W, CS["max_chars"], CS.get("max_words", 99), CS["pause_break"], config.LANG.get("glue") or (), lambda t: _wide(t) <= CS["max_width"], _keep)]
+    for c in chunks: c["text"] = clean(c["text"])      # no full stop or comma left hanging at the end of a line
+elif PHRASE:      # subtitle lines (16:9 default): a phrase per line, up to max_chars, broken at sentence ends, commas and pauses
     chunks, cur = [], []
     def _flush():
         if cur: chunks.append(dict(text=" ".join(x["w"] for x in cur), s=cur[0]["s"], e=cur[-1]["e"], acc=None, line=cur[0]["line"]))
@@ -277,10 +290,11 @@ if config.PORTRAIT:
         if sh: c["y"] += int(min(sh, config.H - 250 - (c["y"] + c["g1"])))
 else: print("captions: subtitle lines, baseline", config.H - CS["bottom_margin"])
 burned = chunks
-if config.S("captions.hide_repeated", False):               # not said twice: what is drawn above isn't captioned (the .srt keeps it)
+if config.S("captions.hide_repeated", False):               # not said twice: what is drawn above isn't captioned (the .srt keeps it); in lines broken by meaning only whole sentences go, so none loses its middle
     shown = onscreen.load()
-    burned = [c for c in chunks if not onscreen.repeated(c["text"], c["f0"] / FPS, c["f1"] / FPS, shown)]
+    burned = [c for c in chunks if not c.get("whole", True) or not onscreen.repeated(c["text"], c["f0"] / FPS, c["f1"] / FPS, shown)]
     print("captions repeating the text on screen, not burned in:", len(chunks) - len(burned))
+legible.captions(burned, FPS)
 json.dump(burned, open("captions.json", "w"), ensure_ascii=False, indent=1)
 def ts(fr):
     t = fr / FPS; return f"{int(t // 3600):02d}:{int(t % 3600 // 60):02d}:{int(t % 60):02d},{int(round((t % 1) * 1000)):03d}"

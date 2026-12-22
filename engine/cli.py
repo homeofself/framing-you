@@ -83,9 +83,9 @@ def run(project, steps):
                     print(textwrap.indent("".join(open(log).readlines()[-15:]), "    "))
                     raise SystemExit(1)
         print(f"  ok in {time.time() - t0:.0f} s", flush=True)
-        if name == "graphics":
-            for l in open(log):
-                if l.startswith("HEAD CHECK"): print("  " + l.strip(), flush=True)
+        if name in ("graphics", "captions"):
+            for l in open(log, encoding="utf-8", errors="replace"):
+                if l.startswith(("HEAD CHECK", "TEXT CHECK")): print("  " + l.strip(), flush=True)
 
 
 PROJECT_YAML = """# Project settings for one video. Paths are relative to this folder.
@@ -216,6 +216,7 @@ def main():
     sub.add_parser("steps")
     e = sub.add_parser("strategy"); e.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); e.add_argument("--check", action="store_true")
     d = sub.add_parser("refs"); d.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); d.add_argument("--add", nargs="*", default=[])
+    n = sub.add_parser("elements"); n.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me"))
     c = sub.add_parser("onboard"); c.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); c.add_argument("--step"); c.add_argument("--no-open", action="store_true")
     args = ap.parse_args()
     if args.cmd == "steps":
@@ -232,6 +233,8 @@ def main():
         import doctor; raise SystemExit(doctor.main())
     elif args.cmd == "strategy":
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import strategy; raise SystemExit(strategy.cli(os.path.abspath(args.profile), args.check))
+    elif args.cmd == "elements":                  # the client's own designed graphics, rendered on their clip for approval
+        sys.path.insert(0, os.path.join(ENGINE, "onboard")); import elements; raise SystemExit(elements.cli(os.path.abspath(args.profile)))
     elif args.cmd == "refs":
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import refs; raise SystemExit(refs.cli(os.path.abspath(args.profile), args.add))
     elif args.cmd == "onboard":

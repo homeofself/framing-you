@@ -123,7 +123,7 @@ A page opens in your browser. It runs only on your computer (its address starts 
 you can close it at any time and continue later: ask your assistant to *"continue my onboarding"*, or double-click **Start
 Onboarding Process** in the `FramingYou` folder.
 
-Twice the page waits for your assistant to think. It shows you the sentence to say to it, and moves on by itself when it's ready.
+Three times the page waits for your assistant to think. It shows you the sentence to say to it, and moves on by itself when it's ready.
 
 ### Session 1: what you show (about 15 minutes)
 
@@ -132,7 +132,7 @@ Twice the page waits for your assistant to think. It shows you the sentence to s
 | Choose your language and format (9:16, 16:9 or both) | |
 | Upload your clip | Talk the way you usually talk. If you make both formats, upload one clip for each. |
 | Add texts you wrote | Don't polish them. Your voice is read from them. |
-| Add images you love, images you can't stand, and screenshots of graphics you like | Anything counts: a book cover, a room, a poster. |
+| Add images you love, images you can't stand, and screenshots of graphics you like | Anything counts: a book cover, a room, a poster. The screenshots become your own original graphics (session 2). |
 | Add your logo, brand book, name, colours | Optional except your name. |
 | Add your best videos | Optional links, downloaded to your computer and studied for their hooks and structure. |
 | Answer a few facts: what you do, who you talk to, their problem, where you publish, how long, what people should do at the end | The more specific, the better. *"Women aged 30–45 who run a service business alone and feel guilty about raising their prices."* |
@@ -140,14 +140,16 @@ Twice the page waits for your assistant to think. It shows you the sentence to s
 Then tell your assistant: **"I finished session 1."** While you wait, your clip is prepared in the background (about 10 minutes for a
 3-minute 4K clip).
 
-### Session 2: the mirror and your eye (about 20 minutes)
+### Session 2: the mirror, your eye and your graphics (about 20 minutes, plus the waiting)
 
 1. **The mirror.** 10–15 statements about you, each with its proof (something you wrote, an image, a moment in your clip). Answer
    *true*, *false*, or *true, but I want to change it*.
 2. **Three directions** on your own clip. Pick one, or take parts of two.
 3. **The eye test.** 15–20 pairs: which one is more you? Before you choose, the assistant has already written down what it thinks
    you'll pick. When it guesses wrong, it asks why. At the end it tells you how many it got right.
-4. **Your taste constitution.** The rules it learned (when, what, why), your signature moves and your **never** list. Click
+4. **Your graphics.** From your screenshots your assistant designs 3–5 graphics that are only yours: inspired by what you liked, never
+   copied, shown on your own clip. Keep them, ask for something else, or drop them. Drawing them takes your assistant 10–30 minutes.
+5. **Your taste constitution.** The rules it learned (when, what, why), your signature moves and your **never** list. Click
    **Finish**.
 
 ### Session 3: your first video
@@ -248,7 +250,7 @@ With raw footage, the rough cut and your approval come first (6.1b). Then:
    > explain it, accent words *price* and *value*, and a push-in on "you don't sell hours". OK?
 4. **Renders** the video. It finds your face in every frame, cuts you out so the cards sit behind your head, draws the graphics,
    writes the captions, mixes the sound and masters the loudness for social platforms.
-5. **Checks** the result frame by frame: that your face is never covered, captions stay inside the safe zone, and the sound levels
+5. **Checks** the result frame by frame: that your face is never covered, the text is big enough, stays up long enough and isn't hidden by the app's buttons, and the sound levels
    are right. It fixes what it finds before showing you.
 6. **Delivers** the files.
 
@@ -282,6 +284,7 @@ Say what you want in your own words. Your assistant changes only what you asked 
 | "Remove the doodle in the middle." | That doodle. |
 | "Highlight *value* too." | An extra accent word. |
 | "No zoom in this one." | This video only. |
+| "The captions go by too fast." | Longer lines that break where the meaning does, instead of one or two words at a time. |
 | "Don't caption the words already written on screen." | Those captions are left out of the video; the subtitle file keeps every word. |
 | "Bigger captions, just for this video." | A setting for this video only (`project.yaml`). |
 | "From now on, always bigger captions." | Your style (`style.yaml`): every future video. |

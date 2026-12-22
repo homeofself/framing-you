@@ -99,8 +99,8 @@ The cutting policy:
 - Each note is tied to what's on screen then: the caption, the picture (`cards.json`), the sound (`sfx_events.json`), the zoom
   (`key_ideas.json`) and the layout (`windows.json`).
 - Notes are saved in `work/review.json` and appended to `<profile>/taste/log.yaml` as `status: candidate`, never to
-  `profiles/_template`. The assistant reads them before the next video, turns repeated ones into rules (`taste/rules.yaml`,
-  `docs/PLAN_V4.md` §6) and changes this video where the note asks for it.
+  `profiles/_template`. The assistant reads them before the next video, turns repeated ones into rules (`taste/rules.yaml`)
+  and changes this video where the note asks for it.
 
 ## Style keys (`cut:` in style.yaml or a project's `style:`)
 

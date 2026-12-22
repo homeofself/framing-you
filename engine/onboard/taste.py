@@ -624,7 +624,8 @@ def validate_rules(r, p):
 
 def stage(p):
     """where the v4 onboarding of this profile is: {id, text, missing}; ids in order:
-    session1 -> handoff1 -> session2 -> handoff2 -> eyetest -> handoff3 -> finish -> done"""
+    session1 -> handoff1 -> session2 -> handoff2 -> eyetest -> handoff3 -> elements (-> redo -> elements) -> finish -> done
+    (elements, redo: only with screenshots or reference videos; the graphics designed from them, for the client's yes)"""
     if not is_v4(p): return {"id": "v3", "text": "no taste/ folder: a v3 profile"}
     miss = session1_missing(p)
     hyp, dirs = load(tfile(p, "hypotheses.yaml")), load(tfile(p, "directions.yaml"))
@@ -640,7 +641,23 @@ def stage(p):
     r = load(tfile(p, "rules.yaml"))
     if r is None or validate_rules(r, p): return {"id": "handoff3", "text": "HAND-OFF 3: write taste/rules.yaml (rules, signature moves, never list)"}
     done = (read_json(os.path.join(p, "onboarding.json"), {}) or {}).get("done")
+    if not done and element_sources(p):
+        import elements as EL
+        d = EL.load(p); xs = [x for x in EL.items(d) if not d.get("skip")]
+        if any(x.get("decision") == "change" for x in xs): return {"id": "redo", "text": "REDO: the client asked for changes to their graphics (proposal/proposal.json)"}
+        if element_problems(p): return {"id": "handoff3", "text": "HAND-OFF 3, part 2: design their graphics from the screenshots (proposal/proposal.json, elements/)"}
+        if any(not x.get("decision") for x in xs): return {"id": "elements", "text": "waiting for the client: their graphics (step V14)"}
     return {"id": "done" if done else "finish", "text": "the taste is complete" + ("" if done else ": the client presses «Finalizează» on the page")}
+
+
+def element_sources(p):
+    """what their own graphics are designed from: the screenshots and the videos they like"""
+    return {it["id"] for it in index(p, False).get("items", []) if it["kind"] in ("screenshot", "reference_video") and not it.get("error")}
+
+
+def element_problems(p):
+    import elements as EL
+    return EL.validate(p, EL.load(p), element_sources(p))
 
 
 def check(p):
@@ -661,6 +678,9 @@ def check(p):
     st = stage(p)["id"]
     need = {"handoff1": ("hypotheses.yaml", "directions.yaml"), "handoff2": ("pairs.yaml",), "handoff3": ("rules.yaml",)}.get(st, ())
     bad += [f"missing: taste/{n} (due now: {st})" for n in need if not os.path.exists(tfile(p, n))]
+    if st in ("handoff3", "redo") and os.path.exists(tfile(p, "rules.yaml")) and element_sources(p):
+        bad += element_problems(p)
+        if st == "redo": bad.append("the client asked for changes: redo those elements, then ./fyem elements --profile " + p)
     try: bad += [f"engine/matching_rules.yaml: {x}" for x in validate_recipes()]
     except Exception as e: bad.append(f"engine/matching_rules.yaml: {e}")
     return bad
@@ -1013,6 +1033,8 @@ def bundle(p, lang=None):
     if sid in ("session1", "handoff1"): L += _handoff1(p, a, lang)
     elif sid in ("session2", "handoff2"): L += _mirror_lines(p, lang) + (_handoff2(p, lang) if sid == "handoff2" else ["(waiting for the client: nothing to write now)", ""])
     elif sid in ("eyetest", "handoff3"): L += _mirror_lines(p, lang) + _eye_lines(p, lang) + (_handoff3(p) if sid == "handoff3" else ["(waiting for the client: nothing to write now)", ""])
+    elif sid == "elements": L += ["(waiting for the client: they are looking at their graphics on the page; nothing to write now)", ""]
+    elif sid == "redo": L += _redo(p)
     else: L += _mirror_lines(p, lang) + _eye_lines(p, lang) + ["The taste is written. Session 3: the pilot video comes with `<project>/decisions.md` (every choice with its rule), then `./fyem review <project>`.", ""]
     L += _log_lines(p)
     L += [f"Output: write the files above in {tdir(p)}, then run `./fyem strategy --check --profile {p}` until it prints `strategy OK`.", ""]
@@ -1145,4 +1167,38 @@ def _handoff3(p):
             f"Write `{tfile(p, 'rules.yaml')}`: the judgment rules (from the mirror, the eye test and the evidence), 2–3 signature moves and the never list.",
             "Every rule says when / do / because, its status and its evidence. A rule is `confirmed` only when the client chose it; an inference",
             "is `inferred`; what to try in the pilot video is `testing`. Plain values (a size, a threshold) go under `style:` and are compiled into",
-            "style.yaml when the client presses «Finalizează»; the document gets the whole constitution.", "", SCHEMA_R, ""]
+            "style.yaml when the client presses «Finalizează»; the document gets the whole constitution.", "", SCHEMA_R, ""] + (_elements_brief(p) if element_sources(p) else [])
+
+
+SCHEMA_E = """```json
+{"items": [
+  {"step": null, "label": "Bilet lipit", "element": "elements/bilet.html", "from": ["S03", "S07"],
+   "why": "S03 and S07 put one idea on one small object; you picked «a graphic here» 4 of 5 times",
+   "changed": "S03 is a phone notification: here a paper slip, your font, tilted 2 degrees, it settles instead of sliding",
+   "variables": {"title": "o idee pe zi"}, "at": "idee", "front": false}
+]}
+```"""
+
+
+def _elements_brief(p):
+    src = sorted(element_sources(p))
+    return ["### Part 2: their own graphics, from what they showed you", "",
+            f"They were promised graphics inspired by their screenshots ({', '.join(src)}), never copies. Open every screenshot at full size, then:", "",
+            f"1. Write `{os.path.join(p, 'references.md')}`: per screenshot, what makes it work (type and its size against the frame, colour, shape, where it",
+            "   sits, how much it says, how it would move); then what they share; then a **do not copy** list (logos, characters, signature layouts, exact words).",
+            f"2. Design **3–5 original elements** as HyperFrames pages in `{os.path.join(p, 'elements')}/` (contract and a skeleton: docs/ELEMENTS.md): transparent page,",
+            "   every text a variable, their fonts and colours, text at least 40 px, inside the safe area. At least one is a way to show *words* (a title, a",
+            "   key phrase, a label): the text on screen is what most clients notice first. Follow the rules and the never list you just wrote.",
+            f"3. List them in `{os.path.join(p, 'proposal', 'proposal.json')}` (below), then render them on their clip, with their captions and cutout:",
+            f"   `./fyem elements --profile {p}`. **Look at each still it names** and fix what is unreadable, crowded, too plain or too close to the original.",
+            "4. The page shows them; the client keeps, changes or drops each. Only what they keep is used in their videos (`X.element`).", "",
+            "`at` = a word they say in the clip (when it appears); `front` = in front of them, only for something below the chin. If HyperFrames can't run on",
+            "this computer after `./fyem doctor`, write `{\"items\": [], \"skip\": \"<why>\"}` and tell the client in one sentence.", "", SCHEMA_E, ""]
+
+
+def _redo(p):
+    import elements as EL
+    L = ["## REDO: the client wants other versions", ""]
+    for x in EL.items(EL.load(p)):
+        L.append(f"- {x.get('label')} (`{x.get('element')}`): " + {"ok": "kept, don't touch it", "drop": "dropped, leave it", "change": f"**change** — «{x.get('note') or 'no note: ask them what they would like'}»"}.get(x.get("decision"), "new"))
+    return L + ["", f"Change the pages of the **change** items (elements/, docs/ELEMENTS.md), run `./fyem elements --profile {p}`, look at the stills, then tell the client to look at the page again.", ""]

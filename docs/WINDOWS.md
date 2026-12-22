@@ -51,6 +51,7 @@ Use a mid-range laptop **without** an NVIDIA card first (the common case), then 
 7. A user name with a diacritic or a space (`C:\Users\Ștefan Pop`).
 8. The same flow with Claude Code, Codex and Gemini CLI on Windows.
 9. The rough cut from raw footage (`new --raw`, `cut --render`, `review`: the page opens, approve) and `.venv\Scripts\python
-   setup\test_roughcut.py`, `test_handmade.py`, `test_windows.py`.
+   setup\test_roughcut.py`, `test_handmade.py`, `test_windows.py`, `test_asr.py`, `test_phrases.py`, `test_legible.py`.
+10. `fyem.cmd elements` with one element (HyperFrames renders a transparent page).
 
-Then set the minimum spec (`docs/PLAN_V4.md`, section 13) and drop "beta" from `client/README.md` and `client/AGENTS.md`.
+Then set the minimum spec and drop "beta" from the README and AGENTS.md that clients get.

@@ -248,7 +248,7 @@ recipes:
     images: {busy: "<=0.18"}
     axes: {type: serif, density: key_ideas, motion: slow, sound: soft_pops, colour: brand}
     picks:
-      type: {C1: serif, C2: instrument_serif, C3@9:16: serif_words, C3@16:9: lines_3_4, C4: italic}
+      type: {C1: serif, C2: instrument_serif, C3@9:16: phrases, C3@16:9: lines_3_4, C4: italic}
       density: {C7: [top], C9: [circle, hand_title]}
       motion: {C6: fade_blur, C15: push_in}
       sound: {C16.pop: a, C16.density: rare}
@@ -274,7 +274,7 @@ recipes:
     images: {warmth: ">=0.05"}
     axes: {type: hand, density: every_idea, motion: lively, sound: soft_pops, colour: warm}
     picks:
-      type: {C1: hand, C2: caveat, C3@9:16: serif_words, C3@16:9: lines_3_4, C4: marker_underline}
+      type: {C1: hand, C2: caveat, C3@9:16: phrases, C3@16:9: lines_3_4, C4: marker_underline}
       density: {C9: [flow, spiral, hand_title, bubble]}
       motion: {C6: scale_blur, C15: push_return}
       sound: {C16.pop: c, C16.density: medium}
@@ -315,7 +315,7 @@ recipes:
     images: {brightness: ">=0.6"}
     axes: {type: sans_round, density: rich, motion: lively, sound: crisp_pops, colour: brand}
     picks:
-      type: {C1: sans, C2: manrope, C3@9:16: sans_words, C3@16:9: lines_3_4, C4: marker_swipe}
+      type: {C1: sans, C2: manrope, C3@9:16: phrases, C3@16:9: lines_3_4, C4: marker_swipe}
       density: {C7: [split_light], C9: [boxes, icon_list, flow], C10: [browser, notifications]}
       motion: {C6: slide_blur, C15: push_return}
       sound: {C16.pop: b, C16.density: medium}

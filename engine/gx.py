@@ -201,7 +201,7 @@ def _draw_icon(sc, name, cx, cy, size, t0, d, text=None, col=0):
     k = size / 24; items = _icon(name, text); tot = sum(1 for _ in items); i = 0
     for it in items:
         ts = t0 + d * i / tot; dd_ = d / tot * 1.3; i += 1
-        if it[0] == "T": _text(sc, it[1], (cx + (it[2] - 12) * k, cy + (it[3] - 12) * k), int(it[4] * k), ts, dd_, True, col=col); continue
+        if it[0] == "T": _text(sc, it[1], (cx + (it[2] - 12) * k, cy + (it[3] - 12) * k), int(it[4] * k), ts, dd_, True, col=col); SC[sc]["strokes"][-1]["icon"] = True; continue
         pts, sm = it; _line(sc, [(cx + (x - 12) * k, cy + (y - 12) * k) for x, y in pts], ts, dd_, STROKE_W, 0.7, sm, col=col)
 def _squiggle(sc, cx, cy, wd, t0, d):
     n = 42; xs = np.linspace(cx - wd / 2, cx + wd / 2, n); _line(sc, [(x, cy + 6 * math.sin(i * 1.5)) for i, x in enumerate(xs)], t0, d, STROKE_W, 0.4, True)

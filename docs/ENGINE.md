@@ -58,6 +58,7 @@ Media/            layer clips for the XML (graphics, captions, audio)
 | `X.round_clip(...)` | a clip cut out as a circle (e.g. a clock). |
 | `X.phone(t0, t1, script)` | a phone mockup: a comment typed and posted, then a DM conversation. |
 | `X.alpha_clip(t0, t1, mov, name, x, y)` | a transparent clip rendered elsewhere (e.g. a HyperFrames message card, ProRes 4444). |
+| `X.element(t0, "elements/<name>.html", {"title": "…"}, front=False)` | one of the creator's own approved graphics (`preferences.custom_elements`): use these first. Rendered once per set of words. See [ELEMENTS.md](ELEMENTS.md). |
 | `gx.flow(t_end, [(icon, label, t_spoken), ...])` | hand-drawn icons with curved arrows in the band above the head. |
 | `gx.scene / gx._line / gx._text / gx._draw_icon` | custom doodle scenes; `boil=1` makes a scene boil; `col=1` draws it in the accent ink. |
 | `gx.snd(t, "ticktock", note, d=)` | extra sound events: pop, click, marker, ticks, ticktock, whoosh, zoom, chime. |
@@ -66,7 +67,18 @@ Media/            layer clips for the XML (graphics, captions, audio)
 | `rhythm.idea(t0, t1, note)` | marks a key idea for the zoom (style `rhythm.key_zoom`: none / push_in / punch_in / push_return). A handful per video, chosen from the transcript. Dropped where a picture or doodle is on screen. See `engine/rhythm.py`. |
 | `T("word", after=s)`, `T(..., end=True)` | the time of a spoken word. |
 
+## Text people can read
+
+- **Caption lines.** `captions.mode: words` = 1–2 words at a time; `phrase` = lines. With `break_by: meaning` a line never ends on a word
+  that leans on the next one ("de", "și", "the"), never leaves a lonely word, and stays up long enough (`engine/phrases.py`; the word
+  lists are `glue:` in `engine/lang/`). For 9:16 a good start is `{mode: phrase, break_by: meaning, max_chars: 24, max_words: 5, size: 72, max_width: 940}`.
+- **TEXT CHECK.** After the graphics and captions steps the engine names every text that is too small for a phone, gone before it can be
+  read, or under the app's header and buttons (`engine/legible.py`, limits in `legibility:`). It changes nothing: fix `edit.py` or the
+  style before showing the video. HEAD CHECK does the same for the face.
+- **Diacritics.** Whisper sometimes drops all Romanian diacritics in a short stretch; `engine/asr.py` hears it again and puts them back. If it
+  says it could not, correct the words with `fixes:` in `project.yaml`.
+
 ## Validation
 
 The engine was checked against "procesul de lucru" (4 Nov 2026), re-rendered from the source with the framing-reality
-profile. Every intermediate file and the final frames were compared with the original edit (see `docs/VALIDATION.md`).
+profile. Every intermediate file and the final frames were compared with the original edit.

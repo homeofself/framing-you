@@ -115,13 +115,12 @@
 | Cuvânt uriaș în spate | un cuvânt mare, discret, în spatele subiectului | `mk-emphasis-type` + decupaj | 🟡 |
 | Contor de cifre | cifre care se rotesc până la o valoare | `number-wheel`, `slot-machine-roll` | 🟡 |
 
-## 6. Grafice și hărți
+## 6. Grafice
 
 | Efect | Ce face | Sursă | Status |
 |---|---|---|---|
 | Grafic cu bare / linie | se construiește în ordinea citirii, cu valorile exacte | `chart-story`, `mk-line-graph`, `data-chart` | 🟡 |
 | Bar race | barele se depășesc în timp | `bar-chart-race` | 🟡 |
-| Hartă cu traseu | zbor de la A la B, cerc pe destinație | `nyc-paris-flight`, `world-map` | 🟡 (doar SUA/Europa/lume) |
 | Rating cu stele | stelele se umplu până la scor | `star-rating-fill` | 🟡 |
 
 ## 7. Ritm, cameră, tranziții (secțiunea 8)

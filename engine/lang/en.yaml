@@ -22,6 +22,10 @@ restarts:
   - okay
   - ok
 abandon: [wait, hold on, let me start again, let me start over, start again, start over, let me do that again, one more time]
+# captions broken by meaning (engine/phrases.py): words that lean on the next one, so a line never ends on them
+glue: [a, about, an, and, are, as, at, be, because, but, by, can, do, don't, for, from, had, has, have, he, her, his, how, i, i'm, if, in, into, is,
+  it's, its, just, like, my, 'no', not, of, 'on', or, our, she, so, than, that, that's, the, their, these, they, this, those, to, very, was, we, were,
+  what, when, where, which, who, will, with, would, you, you're, your]
 ui:
   comments: Comments
   you: you
