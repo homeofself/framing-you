@@ -1,15 +1,17 @@
 #!/bin/zsh
 # Framing You Editing Machine: the install (macOS 14 or newer, Apple Silicon). Safe to run again.
 #   ./setup/install.sh
-# It never asks for a password and needs neither Homebrew nor Apple's developer tools: a program that is missing is downloaded into
-# .tools/ in this folder (setup/tools.txt: fixed versions, checksums). Then it makes .venv; setup/install.py does the rest.
+# It never asks for a password. A program that is missing comes from Homebrew when this Mac has it (setup/homebrew.sh, the step before);
+# without Homebrew, or when that fails, it is downloaded into .tools/ in this folder (setup/tools.txt: fixed versions, checksums).
+# Then it makes .venv; setup/install.py does the rest.
 set -e
 cd "$(dirname "$0")/.."
 ok()   { print -P "%F{green}✓%f $1"; }
 fail() { print -P "%F{red}✗%f $1"; exit 1; }
 LIST="${FYEM_TOOLS_LIST:-setup/tools.txt}"                      # another list: setup/test_install.py
 OWN="$PWD/.tools"
-export PATH="$OWN/bin:$OWN/node/bin:$OWN/python/bin:$PATH"
+BREW="${FYEM_BREW:-/opt/homebrew/bin/brew}"
+export PATH="$OWN/bin:$OWN/node/bin:$OWN/python/bin:$PATH:${BREW:h}"        # Homebrew is not on the PATH of every terminal
 
 [[ "$(uname -s)" == "Darwin" && "$(uname -m)" == "arm64" ]] || fail "This editor needs a Mac with Apple Silicon (M1 or newer)."
 [[ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ]] || fail "This editor needs macOS 14 or newer; this Mac has $(sw_vers -productVersion). Update it in System Settings > General > Software Update, then run this again."
@@ -41,9 +43,17 @@ get() {
   rm -f "$f"; rehash
   have $name $2 || fail "$name was downloaded but does not start on this Mac. Run ./fyem doctor, or tell whoever gave you the editor."
 }
+# from Homebrew, when it is here; anything that goes wrong is not the person's problem: the editor's own copy is next
+from_brew() {
+  [[ -x "$BREW" && -z "$FYEM_OWN_TOOLS" ]] || return 1
+  local f=$1; [[ $1 == python ]] && f=python@3.11; [[ $1 == ffprobe ]] && f=ffmpeg
+  print "Installing $f with Homebrew ..."
+  NONINTERACTIVE=1 HOMEBREW_NO_ENV_HINTS=1 "$BREW" install --quiet $f </dev/null >/dev/null 2>&1 || { print "Homebrew could not install $f; using the editor's own copy."; return 1; }
+  rehash; have $1 $2
+}
 for t in "python python3.11" "node node" "ffmpeg ffmpeg" "ffprobe ffprobe"; do
   name=${t%% *}; cmd=${t##* }
-  have $name $cmd || get $name $cmd
+  have $name $cmd || from_brew $name $cmd || get $name $cmd
   [[ "$(whence -p $cmd)" == "$OWN"/* ]] && ok "$name (the editor's own copy)" || ok "$name (already on this Mac)"
 done
 [[ -d "$OWN/download" ]] && rmdir "$OWN/download" 2>/dev/null || true

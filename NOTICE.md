@@ -43,7 +43,8 @@ ask your assistant to replace the aligner in `engine/align_auto.py`.
 
 ## Downloaded by the installer when your computer doesn't have them
 
-They go into `.tools/`, unchanged, from the addresses in `setup/tools.txt`, and are not part of this repository:
+On a Mac with Homebrew (BSD-2-Clause; its official installer is opened by `setup/homebrew.sh`) they come from it. Otherwise they go into
+`.tools/`, unchanged, from the addresses in `setup/tools.txt`, and are not part of this repository:
 - Python 3.11 (PSF licence), the python-build-standalone builds by Astral (their build scripts: MPL-2.0);
 - Node.js: MIT;
 - ffmpeg and ffprobe, the static builds published by the `ffmpeg-static` project: GPL-3.0-or-later.

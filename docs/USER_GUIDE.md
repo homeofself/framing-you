@@ -86,9 +86,19 @@ folder called `FramingYou` in your home folder, installs everything. Then it ask
 
 ### What you'll be asked to do yourself
 
-**Nothing, during the install.** No password, no terminal, no Homebrew, no "I agree". Whatever your computer doesn't have is downloaded into
-the editor's own folder, and each download is checked before it is used. If something ever asks for your password while your
-assistant installs this, say no and tell your assistant.
+**On a Mac: one window, about 3 minutes.** Your assistant opens the installer of **Homebrew**, a free tool that installs the video programs
+the editor needs and keeps them up to date. If you already have it, this step is skipped.
+
+1. Click **Continue**, then **Install**. If it shows a licence, read it and click **Agree** if you accept it.
+2. A small window asks for your password: the one you unlock your Mac with (or Touch ID). Type it **there, never in the chat**.
+3. When it says it was successful, click **Close** and tell your assistant "done".
+
+You'd rather not, or it's a work computer where you can't? Tell your assistant to skip it. The editor then keeps its own copies of those
+programs in its own folder and works the same.
+
+**On Windows: nothing.** Whatever is missing is downloaded into the editor's own folder, and each download is checked before it is used.
+
+If anything else asks for your password while your assistant installs this, say no and tell your assistant.
 
 ### Where the editor sits
 

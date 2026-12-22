@@ -1,4 +1,4 @@
-"""The install without Homebrew, a password or git, and ./fyem update: on stand-in programs (nothing is downloaded).
+"""The install with and without Homebrew, never with a password or git, and ./fyem update: on stand-in programs (nothing is downloaded).
 Run: .venv/bin/python setup/test_install.py"""
 import hashlib, io, os, shutil, subprocess, sys, tarfile, tempfile, gzip
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(R, "engine"))
@@ -8,7 +8,7 @@ import re
 
 # the list: every program for both systems, a full checksum, a fixed version from a known place
 rows = [l.split() for l in open(os.path.join(R, "setup", "tools.txt"), encoding="utf-8") if l.strip() and not l.startswith("#")]
-assert sorted((r[0], r[1]) for r in rows) == sorted((s, t) for s in ("mac", "win") for t in ("python", "node", "ffmpeg", "ffprobe")), rows
+assert sorted((r[0], r[1]) for r in rows) == sorted((s, t) for s in ("mac", "win") for t in ("python", "node", "ffmpeg", "ffprobe") + (("homebrew",) if s == "mac" else ())), rows
 for r in rows:
     assert len(r) == 5 and re.fullmatch(r"[0-9a-f]{64}", r[2]), r
     u = urlparse(r[4]); assert u.scheme == "https" and u.netloc in ("github.com", "nodejs.org") and "latest" not in u.path, r
@@ -16,7 +16,7 @@ for r in rows:
 T = tempfile.mkdtemp()
 if sys.platform == "darwin":
     ED = os.path.join(T, "My Editor"); os.makedirs(os.path.join(ED, "setup")); SRC = os.path.join(T, "src"); os.makedirs(SRC)     # a space in the path
-    for f in ("setup/install.sh", "fyem"): shutil.copy2(os.path.join(R, f), os.path.join(ED, f))
+    for f in ("setup/install.sh", "setup/homebrew.sh", "fyem"): shutil.copy2(os.path.join(R, f), os.path.join(ED, f))
 
     def script(p, body):
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -49,6 +49,22 @@ if sys.platform == "darwin":
     assert os.path.exists(os.path.join(ED, ".venv", "bin", "python")) and not os.path.exists(os.path.join(ED, ".tools", "download")), out
     code, out = install(); assert not code and "Downloading" not in out, out                                              # safe to run again
     for word in ("brew", "sudo", "password", "xcode"): assert word not in out.lower(), out
+    # Homebrew: its window is opened for them, only when the download is the right file; then the missing programs come from it
+    PKG = os.path.join(T, "Homebrew.pkg"); open(PKG, "w").write("pkg"); BIN = os.path.join(T, "hb", "bin"); BREW = os.path.join(BIN, "brew")
+    def homebrew(sha=None, macos="15.2"):
+        p = os.path.join(T, "hb.txt"); open(p, "w").write(f"mac homebrew {sha or hashlib.sha256(b'pkg').hexdigest()} 1 file://{PKG}\n")
+        r = subprocess.run(["/bin/zsh", os.path.join(ED, "setup", "homebrew.sh")], capture_output=True, text=True,
+                           env={"HOME": T, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_TOOLS_LIST": p, "FYEM_BREW": BREW, "FYEM_OPEN": "echo OPENED", "FYEM_MACOS": macos}); return r.returncode, r.stdout + r.stderr
+    code, out = homebrew("0" * 64); assert code == 1 and "OPENED" not in out and "not the expected file" in out, out
+    code, out = homebrew(macos="14.6"); assert code == 0 and "OPENED" not in out, out
+    code, out = homebrew(); assert code == 3 and "OPENED" in out and "WAITING FOR THE PERSON" in out, out
+    script(BREW, f"""case "$1" in --version) echo Homebrew;; install) echo "$3" >> "{T}/asked"; [ "$3" = ffmpeg ] || exit 1
+for n in ffmpeg ffprobe; do printf '#!/bin/sh\\necho libx264\\n' > "{BIN}/$n"; chmod +x "{BIN}/$n"; done;; esac""")
+    code, out = homebrew(); assert code == 0 and "OPENED" not in out and not os.path.exists(os.path.join(ED, ".tools", "download")), out
+    shutil.rmtree(os.path.join(ED, ".tools"))
+    r = subprocess.run(["/bin/zsh", os.path.join(ED, "setup", "install.sh")], capture_output=True, text=True, env={"HOME": T, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_TOOLS_LIST": listing(), "FYEM_TOOLS_ONLY": "1", "FYEM_BREW": BREW}); out = r.stdout + r.stderr
+    assert not r.returncode and "Homebrew could not install node" in out and "Downloading node" in out and "Downloading ffmpeg" not in out and "ffmpeg (already on this Mac)" in out, out
+    code, out = install(); assert not code, out
     MOVED = os.path.join(T, "Moved"); shutil.move(ED, MOVED); shutil.rmtree(os.path.join(MOVED, ".venv", "lib"))
     code, out = install(folder=MOVED); assert not code and "Making the Python environment again" in out, out
     assert tools_path.folders(MOVED, False) == [os.path.join(MOVED, ".tools", "bin"), os.path.join(MOVED, ".tools", "node", "bin")]

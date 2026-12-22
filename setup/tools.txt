@@ -1,7 +1,9 @@
-# The four programs the editor needs, for computers that don't have them. The installer puts them in .tools/ inside the editor's
-# folder: no Homebrew, no Apple or Microsoft installers, no password, nothing changed elsewhere on the computer.
+# The four programs the editor needs, for computers that don't have them. On a Mac with Homebrew they come from Homebrew; otherwise the
+# installer puts them in .tools/ inside the editor's folder: no password, nothing changed elsewhere on the computer.
+# homebrew = Homebrew's official installer, opened by setup/homebrew.sh (afterwards it updates itself).
 # A download whose SHA-256 differs from the one written here is deleted and never opened.
 # platform  name     sha256                                                            size-MB  address
+mac  homebrew 0c3529197e5e62c636ccb5522251a81488adbeaedf533726a2ef6f8f982c7d00  155  https://github.com/Homebrew/brew/releases/download/7.0.22/Homebrew.pkg
 mac  python  4532afc17efb9c01267f8ff8e691b5cbd7479e5dfa77c8987043c8d6124af2c8  25  https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.11.18+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz
 mac  node    3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b  50  https://nodejs.org/dist/v22.24.0/node-v22.24.0-darwin-arm64.tar.gz
 mac  ffmpeg  8923876afa8db5585022d7860ec7e589af192f441c56793971276d450ed3bbfa  19  https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-arm64.gz

@@ -16,9 +16,11 @@ apply to every assistant, not only Claude.
 ## Rules
 
 - **Never** ask the creator to log in to GitHub, Hugging Face or any other service. Nothing here needs an account.
-- **Never** type a password, never run `sudo` or an administrator prompt, and never accept licence terms for them. The install needs
-  none of these. If something asks for a password, you have left these steps: stop and come back to them.
-- **Never** ask them to install Homebrew, Apple's developer tools, winget packages or anything else, or to type in a terminal.
+- **Never** type a password, never run `sudo` or an administrator prompt, and never accept licence terms for them. **One** step asks
+  them for their password: the Homebrew window on a Mac (step 3), where they type it themselves. Never ask for it in the chat, and if
+  they write it there, tell them to change it. If anything else asks for a password, you have left these steps: stop and come back.
+- **Never** ask them to install Apple's developer tools, winget packages or anything else beyond these steps, or to type in a terminal.
+  Homebrew comes only through `./setup/homebrew.sh`, never through the command on its website (that one asks for a hidden password).
 - **Never** change their source videos. Outputs go next to them.
 - **Never** put a creator's values into `engine/`. Their style lives in `profiles/<name>/`.
 - Nothing leaves the computer except downloading the tools and models, and the videos they paste links to (to study them).
@@ -36,7 +38,7 @@ above all on Windows:
 4. **Tell** them in one plain sentence what happened and what you did, without jargon or a pasted error. For example: *"Windows
    didn't know yet where the video tool was installed; I fixed that, continuing."*
 5. **Hand over** only what is theirs by law or by Windows: a password, the Windows "Yes" prompt, accepting licence terms, restarting
-   the computer. Give the exact words and what they will see, then wait. (The usual path below needs none of these.)
+   the computer. Give the exact words and what they will see, then wait. (The usual path below needs one: the Homebrew window on a Mac.)
 6. **Stop** after three different fixes for the same error. Tell them plainly what works and what doesn't. Write
    `~/FramingYou/support-report.txt` with the error, what you tried, the Windows version (`winver`), the processor, the memory and
    the graphics card. They can send it to whoever gave them the link.
@@ -56,6 +58,7 @@ above all on Windows:
 | a window offers to install "command line developer tools" | you ran `git`, `python3` or `make` on a Mac that doesn't have them | tell them to click **Cancel**; nothing here needs it. Use `curl`, `./setup/install.sh` and `./fyem` only |
 | "Could not download …" | the connection dropped, or a company network blocks the address | run `./setup/install.sh` again (what is there is kept). Twice in a row: try another network, for example the phone's hotspot |
 | "is not the expected file, so it was deleted" | the download was cut or changed on the way | run the installer again. Twice in a row: stop, don't work around it, and write the support report |
+| the Homebrew window says the installation failed, asks for an administrator's name, or they don't want it | a work Mac, an account without administrator rights, or simply their choice | go on with `./setup/install.sh`: it brings its own copies of the tools and the editor works the same |
 | "needs macOS 14 or newer" | an older system | the creator updates it: System Settings > General > Software Update. It can take an hour; continue after |
 | "cannot be opened because Apple cannot check it" on a double-clicked file | the file was downloaded by a browser | don't turn anything off. You start it yourself: `./fyem …` from your terminal |
 
@@ -97,8 +100,8 @@ uname -sm
 ### 2. Get the editor
 
 **Where it lives.** Everything goes into one folder, `FramingYou`, in their home folder (Mac: `~/FramingYou`, Windows:
-`C:\Users\<name>\FramingYou`): the editor, the programs it needs, their style and their videos. Nothing is installed elsewhere, except
-the speech and cutout models in the usual cache folder. Tell them this in one sentence. They never need to open that folder: their own
+`C:\Users\<name>\FramingYou`): the editor, the programs it needs, their style and their videos. Outside it there are only
+Homebrew (Mac) and the speech and cutout models in the usual cache folder. Tell them this in one sentence. They never need to open that folder: their own
 files are behind a shortcut called **Framing You** on their Desktop (step 4).
 
 Mac:
@@ -119,7 +122,19 @@ videos. If `~/FramingYou` already has the editor, run `./fyem update` in it inst
 
 ### 3. Install (10–20 minutes the first time)
 
-Say: *"I'm installing the editor now. It takes about 15 minutes, you don't have to do anything and nothing will ask for your password."*
+**Mac, first Homebrew** (about 3 minutes, with the creator). It is the free tool that installs and updates the video programs the editor
+needs. Say: *"First I'm opening the installer of Homebrew, a free and well-known tool. A normal window will ask for the password you
+unlock this Mac with. Type it there, never here in the chat. This is the only time."* Then:
+
+```bash
+cd ~/FramingYou && ./setup/homebrew.sh
+```
+
+- "Homebrew is on this Mac", or "Nothing to do": go on, without mentioning it.
+- "WAITING FOR THE PERSON": give them the four short instructions it prints, **wait for their "done"**, and run it again.
+- It failed twice, or they'd rather not: go on. The editor works without Homebrew.
+
+Then say: *"I'm installing the editor now. It takes about 15 minutes and you don't have to do anything."*
 
 ```bash
 cd ~/FramingYou && ./setup/install.sh
@@ -131,8 +146,8 @@ On Windows, in `~\FramingYou`:
 powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1
 ```
 
-Whatever this computer doesn't have (Python, Node, ffmpeg) is downloaded into `~/FramingYou/.tools`, in fixed versions whose checksums
-are verified. Then it makes the Python environment, fetches HyperFrames and runs the self-checks. If it stops, the last line says why;
+On a Mac with Homebrew, the missing programs (Python, Node, ffmpeg) come from it. Without it, and on Windows, they are downloaded into
+`~/FramingYou/.tools`, in fixed versions whose checksums are verified. Then it makes the Python environment, fetches HyperFrames and runs the self-checks. If it stops, the last line says why;
 repair it (above) and run it again: it continues where it stopped. The first video later downloads the speech model (about 3 GB) once.
 
 ### 4. Their materials, one at a time

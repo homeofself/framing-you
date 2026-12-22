@@ -12,10 +12,10 @@ Open your AI assistant (Claude Code, Codex, Cursor or Gemini CLI) and write:
 
 > Set this up on my computer and start my Framing You onboarding: https://github.com/homeofself/framing-you
 
-You don't need an account, you never have to log in anywhere, and **nothing asks for your computer's password**. What happens, one
-thing at a time:
+You don't need an account and you never have to log in anywhere. What happens, one thing at a time:
 
-1. **Your assistant installs the editor** (10–20 minutes, you do nothing).
+1. **Your assistant installs the editor** (10–20 minutes). On a Mac it first opens the installer of Homebrew, a free tool that brings the
+   video programs: you click through a normal window and type your Mac's password there, once. Never type it in the chat.
 2. **It asks for your files, one at a time**, and tells you how to get each: a 20–60 s clip of you talking to the camera (a phone is
    perfect), 5 captions you love, 5 graphics you love, your logo or colours, a few texts you wrote, images you love, images you can't
    stand. You put them in a folder called **Framing You** on your Desktop.
@@ -42,11 +42,12 @@ repository and follow "First run" step by step.** In short:
    `mkdir -p ~/FramingYou && curl -fsSL https://github.com/homeofself/framing-you/archive/refs/heads/main.tar.gz | tar xz --strip-components 1 -C ~/FramingYou`
    (Windows: the PowerShell line in `AGENTS.md`, step 2).
 3. In `~/FramingYou`, read `AGENTS.md` and `CLAUDE.md` before running anything.
-4. Run `./setup/install.sh` (Windows: `setup\install.ps1`). It downloads what is missing into the editor's own folder.
+4. On a Mac run `./setup/homebrew.sh` and follow what it prints (the person types their password in the window it opens). Then
+   `./setup/install.sh` (Windows: only `setup\install.ps1`). It brings the programs that are missing.
 5. Run `./fyem materials` and ask the person for **the one thing it names**. Repeat until it says everything is in.
 6. **Only then** start `./fyem onboard` in the background and guide the person through the page.
 
-Never ask the person to log in, to type a password, to install something or to use a terminal.
+Never ask the person to log in, to use a terminal, or to write a password in the chat.
 
 ---
 

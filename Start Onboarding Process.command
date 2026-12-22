@@ -7,7 +7,9 @@ clear
 echo "Framing You Editing Machine: onboarding"
 echo ""
 if [[ ! -x .venv/bin/python ]]; then
-  echo "First start: installing (10-20 minutes; nothing asks for your password)..."
+  ./setup/homebrew.sh; r=$?
+  if [[ $r == 3 ]]; then echo ""; read -k1 "?Press any key here when the Homebrew window says it is done (or to go on without it)."; echo ""; fi
+  echo "First start: installing (10-20 minutes)..."
   ./setup/install.sh || { echo ""; echo "The install stopped. Read the message above, fix it, then double-click again."; read -k1 "?Press any key to close."; exit 1; }
   echo ""
 fi
