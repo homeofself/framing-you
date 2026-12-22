@@ -56,8 +56,21 @@ STEPS = [
 NAMES = [s[0] for s in STEPS]
 
 
+def storyboard_steps(project, steps):
+    """a project with `storyboard: {status: ...}` not yet approved is not rendered: what comes before the render runs, the graphics draw one
+    frame per scene, and the creator approves them on ./fyem review -> (the steps to run, True when a storyboard is made at the end)"""
+    import storyboard
+    project = os.path.abspath(project)
+    if storyboard.status(project) in (None, "approved"):
+        if os.path.exists(os.path.join(project, "work", ".stills_only")) and {"render", "export", "qa"} & set(steps) and "graphics" not in steps:
+            steps = [n for n in NAMES if n in steps or n in ("graphics", "captions")]        # only single frames were drawn: draw them all
+        return steps, False
+    return [n for n in steps if n not in ("render", "export", "qa")], "graphics" in steps
+
+
 def run(project, steps):
     project = os.path.abspath(project); work = os.path.join(project, "work")
+    asked = steps; steps, board = storyboard_steps(project, steps)
     os.makedirs(os.path.join(work, "logs"), exist_ok=True)
     for d in ("stems", "Media"): os.makedirs(os.path.join(project, d), exist_ok=True)
     env = dict(os.environ, FYEM_PROJECT=project, PYTHONPATH=ENGINE + os.pathsep + os.environ.get("PYTHONPATH", ""))
@@ -65,6 +78,7 @@ def run(project, steps):
         if name not in steps: continue
         cmds = cmds(project) if callable(cmds) else cmds
         e = dict(env)
+        if name == "graphics" and board: e["FYEM_STILLS"] = "storyboard"
         if name in ("matte-inputs", "matte", "refine"):
             only = _runs_only(work)
             if not os.environ.get("FYEM_FORCE_MATTES"):       # keep the mattes already made (FYEM_FORCE_MATTES=1 redoes them)
@@ -86,6 +100,25 @@ def run(project, steps):
         if name in ("graphics", "captions"):
             for l in open(log, encoding="utf-8", errors="replace"):
                 if l.startswith(("HEAD CHECK", "TEXT CHECK")): print("  " + l.strip(), flush=True)
+        if name == "graphics":
+            mark = os.path.join(work, ".stills_only")
+            if board: open(mark, "w").close()
+            elif os.path.exists(mark): os.remove(mark)
+    if board: make_storyboard(project, env)
+    elif set(asked) - set(steps): print("not rendered: the creator has not approved the storyboard yet (./fyem review <project>)", flush=True)
+
+
+def make_storyboard(project, env):
+    import storyboard
+    work = os.path.join(project, "work"); log = os.path.join(work, "logs", "storyboard.log"); t0 = time.time()
+    print(f"[{time.strftime('%H:%M:%S')}] storyboard    one frame per scene", flush=True)
+    with open(log, "w") as fh:
+        r = subprocess.run([PY, os.path.join(ENGINE, "compose.py"), "--stills"], cwd=work, env=env, stdout=fh, stderr=subprocess.STDOUT)
+    if r.returncode:
+        print(textwrap.indent("".join(open(log).readlines()[-15:]), "    ")); raise SystemExit(1)
+    scenes = storyboard.collect(work); storyboard.set_status(project, "pending")
+    print(f"  ok in {time.time() - t0:.0f} s: {len(scenes)} scenes. NOT RENDERED YET.\nNEXT: ./fyem review {project}  (the creator approves the storyboard or asks for changes),"
+          f" then ./fyem run {project} --from graphics", flush=True)
 
 
 PROJECT_YAML = """# Project settings for one video. Paths are relative to this folder.
@@ -143,6 +176,14 @@ def _raw_files(paths):
     return out
 
 
+def _wants_storyboard(profile):
+    """a creator who chose their storyboard in the onboarding approves one for every video"""
+    import yaml
+    f = os.path.join(profile, "taste", "storyboard.yaml")
+    if not os.path.exists(f): return False
+    with open(f, encoding="utf-8") as fh: return bool((yaml.safe_load(fh) or {}).get("choice"))
+
+
 def _language(args, profile):
     if args.language: return args.language
     import yaml
@@ -172,6 +213,8 @@ def new(args):
         name=args.name or (os.path.splitext(os.path.basename(src))[0].replace(" ", "_") + "_editat"), source=source,
         assets=f'"{rel(args.assets or os.path.dirname(src))}"', output=f'"{rel(args.output or os.path.dirname(src))}"',
         profile=f'"{rel(profile)}"', language=_language(args, profile))
+    if _wants_storyboard(profile):
+        text += "storyboard: {status: pending}   # the creator approves one frame per scene (./fyem review) before the video is rendered\n"
     if args.raw:
         text += "raw:                            # the raw footage in filming order (a converted copy in raw/ when one was needed)\n"
         text += "".join(f'  - "{rel(u)}"\n' for u in use)
@@ -209,7 +252,7 @@ def main():
     a = sub.add_parser("new"); a.add_argument("project"); a.add_argument("--source"); a.add_argument("--raw", nargs="+"); a.add_argument("--assets")
     a.add_argument("--profile"); a.add_argument("--output"); a.add_argument("--name"); a.add_argument("--script"); a.add_argument("--language")
     k = sub.add_parser("cut"); k.add_argument("project"); k.add_argument("--render", action="store_true"); k.add_argument("--script"); k.add_argument("--fresh", action="store_true")
-    v = sub.add_parser("review"); v.add_argument("project"); v.add_argument("--mode", choices=["cut", "final"]); v.add_argument("--no-open", action="store_true")
+    v = sub.add_parser("review"); v.add_argument("project"); v.add_argument("--mode", choices=["cut", "storyboard", "final"]); v.add_argument("--no-open", action="store_true")
     sub.add_parser("doctor")
     h = sub.add_parser("handmade"); h.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); h.add_argument("--quick", action="store_true")
     b = sub.add_parser("run"); b.add_argument("project"); b.add_argument("--from", dest="frm"); b.add_argument("--to"); b.add_argument("--only")

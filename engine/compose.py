@@ -175,7 +175,13 @@ def main():
         if arg == "--frames": a, b = map(int, sys.argv[i_ + 1].split(":"))
     preview = "--preview" in sys.argv
     clip = sys.argv[sys.argv.index("--clip") + 1] if "--clip" in sys.argv else None     # --frames a:b --clip out.mp4 [--nocap]
-    if clip:
+    stills = None                                                                      # --stills: the frames in stills.json -> stills/NNNN.jpg
+    if "--stills" in sys.argv:
+        with open("stills.json", encoding="utf-8") as fh: stills = sorted(set(json.load(fh)))
+        os.makedirs("stills", exist_ok=True)
+    if stills is not None:
+        preview = True
+    elif clip:
         e1 = encoder(clip, None); nocap = "--nocap" in sys.argv
     elif not preview:
         assert (a, b) == (0, N)
@@ -183,7 +189,8 @@ def main():
         e2 = encoder(os.path.join(FINALS, f"{NAME}_final_no-captions.mp4"), "master.wav")
     else:
         os.makedirs("preview", exist_ok=True)
-    for r in RUNS:
+    spans = [(a, b)] if stills is None else [(k, k + 1) for k in stills]
+    for a, b, r in [(a_, b_, r_) for a_, b_ in spans for r_ in RUNS]:
         if r["f1"] <= a or r["f0"] >= b: continue
         rid = r["id"]; A = np.load(f"matte/{rid}_alpha.npy", mmap_mode="r") if os.path.exists(f"matte/{rid}_alpha.npy") else None
         k0, k1 = max(a, r["f0"]), min(b, r["f1"])
@@ -198,7 +205,9 @@ def main():
             withcap = over(base, cap[:2]) if cap is not None else base
             if cap is not None: _behind[cap[2]["png"]] = False      # captions always in front
             base = np.clip(base, 0, 1).astype(np.float32); withcap = np.clip(withcap, 0, 1).astype(np.float32)
-            if clip:
+            if stills is not None:
+                cv2.imwrite(f"stills/{k:04d}.jpg", (withcap[..., ::-1] * 255 + 0.5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 90])
+            elif clip:
                 e1.stdin.write(to_yuv420(base if nocap else withcap, seed=k * 2 + 1))
             elif preview:
                 cv2.imwrite(f"preview/{k:04d}.png", (withcap[..., ::-1] * 65535 + 0.5).astype(np.uint16))

@@ -12,6 +12,10 @@ const T = {
     why: { filler: "sunet de umplutură", outtake: "vorbă între dubluri", restart: "început greșit", retake: "dublă repetată", repeat: "cuvinte repetate", offscript: "nu e în text", you: "tăiat de tine" },
     kinds: { caption: "subtitrare", picture: "imagine", sound: "sunet", zoom: "zoom", drawing: "desen", layout: "fundal", "b-roll": "b-roll" },
     restoreLbl: "Pune înapoi", removeLbl: "Taie",
+    sbK: "Storyboard-ul videoului", sbH: "Așa va arăta, scenă cu scenă. Apasă pe un cadru ca să-l vezi în mișcare. Cere o schimbare sau scoate ce nu vrei; când totul e bine, aprobă și abia atunci se face videoul.",
+    sbOk: "Aprobă storyboard-ul", sbSend: "Trimite schimbările", sbDone: "Aprobat ✓ Spune-i asistentului: „am aprobat storyboard-ul”.", sbSent: "Trimis ✓ Spune-i asistentului: „am cerut schimbări în storyboard”.",
+    keep: "✓ Bine", change: "✎ Schimbă", drop: "✕ Scoate", what: "Ce să schimb la scena asta?", general: "Ceva pentru tot videoul? (opțional)", youOnly: "doar tu și subtitrarea", stays: "rămâne", drawing: "Pregătesc scena…",
+    sbKinds: { picture: "imagine", text: "text", drawing: "desen", layout: "pagină", broll: "b-roll" },
   },
   en: {
     cutK: "The rough cut", cutH: "Watch the cut. What was cut shows crossed out in the text, with the reason. Press ▶ to hear a cut piece, “Bring back” to restore it. To cut something: click the first word, then Shift + click the last word. When you like it, approve the cut.",
@@ -25,6 +29,10 @@ const T = {
     why: { filler: "filler sound", outtake: "talk between takes", restart: "false start", retake: "repeated take", repeat: "repeated words", offscript: "not in the script", you: "cut by you" },
     kinds: { caption: "caption", picture: "picture", sound: "sound", zoom: "zoom", drawing: "drawing", layout: "layout", "b-roll": "b-roll" },
     restoreLbl: "Bring back", removeLbl: "Cut",
+    sbK: "The video's storyboard", sbH: "This is how it will look, scene by scene. Press a frame to see it move. Ask for a change or remove what you don't want; when all is well, approve, and only then is the video made.",
+    sbOk: "Approve the storyboard", sbSend: "Send my changes", sbDone: "Approved ✓ Tell your assistant: “I approved the storyboard”.", sbSent: "Sent ✓ Tell your assistant: “I asked for changes to the storyboard”.",
+    keep: "✓ Good", change: "✎ Change", drop: "✕ Remove", what: "What should change in this scene?", general: "Anything about the whole video? (optional)", youOnly: "just you and the caption", stays: "stays", drawing: "Drawing the scene…",
+    sbKinds: { picture: "picture", text: "text", drawing: "drawing", layout: "page", broll: "b-roll" },
   },
 };
 let S = null, L = T.ro, sel = null, anchor = null, reaction = null, polling = false;
@@ -45,6 +53,8 @@ async function post(path, body) { const j = await api(path, body || {}); S = j.s
 
 function draw() {
   $("title").textContent = S.name;
+  document.body.classList.toggle("board", S.mode === "storyboard");
+  if (S.mode === "storyboard") return drawBoard();
   const src = S.video; if (video.dataset.src !== src) { const t = video.currentTime; video.src = src; video.dataset.src = src; if (t) video.currentTime = t; }
   if (S.mode === "cut") drawCut(); else drawFinal();
   drawNotes();
@@ -132,6 +142,45 @@ async function poll() {
     if (S.render.state !== "running") break;
   }
   polling = false; draw();
+}
+
+// ---- the storyboard, before the video is rendered ----------------------------------------------------------------------------
+const playing = {};                 // scene id -> video url, once it has been made
+let general = null;
+function drawBoard() {
+  $("kicker").textContent = L.sbK; $("help").textContent = L.sbH; $("stat").textContent = ""; $("moment").innerHTML = ""; $("notes").innerHTML = ""; $("bar").innerHTML = "";
+  const asked = S.scenes.filter((s) => s.decision && s.decision.decision !== "ok").length;
+  const a = $("actions"); a.innerHTML = "";
+  const gen = el("textarea"); gen.placeholder = L.general; gen.value = general ?? S.note ?? ""; gen.oninput = () => { general = gen.value; send.disabled = !asked && !gen.value.trim(); };
+  const send = el("button", "", L.sbSend + (asked ? ` (${asked})` : ""));
+  send.disabled = !asked && !gen.value.trim(); send.onclick = () => post("/api/storyboard", { note: gen.value }).then(() => toast(L.sbSent, 9000));
+  const ok = el("button", "primary", S.status === "approved" ? L.sbDone.split(".")[0] : L.sbOk);
+  ok.disabled = asked > 0 || S.status === "approved"; ok.onclick = () => post("/api/storyboard", { approve: true, note: gen.value }).then(() => toast(L.sbDone, 9000));
+  a.append(send, ok);
+  const box = $("transcript"); box.innerHTML = "";
+  const grid = el("div", "scenes");
+  S.scenes.forEach((s) => {
+    const d = s.decision && s.decision.decision;
+    const c = el("div", "scene " + (d || "")), pic = el("div", "pic");
+    if (playing[s.id]) { const v = el("video"); v.src = playing[s.id]; v.controls = true; v.autoplay = true; v.playsInline = true; pic.append(v); }
+    else {
+      const im = el("img"); im.src = s.image; im.loading = "lazy"; const b = el("button", "playbtn", "▶");
+      b.onclick = async () => { b.disabled = true; b.textContent = L.drawing; try { const r = await api("/api/play", { id: s.id }); playing[s.id] = r.video + "?t=" + Date.now(); draw(); } catch (e) { b.disabled = false; b.textContent = "▶"; } };
+      im.onclick = () => b.click(); pic.append(im, b);
+    }
+    const items = s.items.map((i) => `${L.sbKinds[i.kind] || i.kind}${i.label ? " «" + i.label.slice(0, 40) + "»" : ""}${i.stays ? " (" + L.stays + ")" : ""}`);
+    c.append(pic, el("div", "when", `${mmss(s.t0)}–${mmss(s.t1)}`), el("p", "said", s.words), el("p", "onscreen", `${L.onScreen}: ` + (items.length ? items.join(", ") : L.youOnly)));
+    const chips = el("div", "chips");
+    const ta = el("textarea"); ta.placeholder = L.what; ta.value = (s.decision && s.decision.note) || ""; ta.hidden = d !== "change";
+    ta.onchange = () => { if (ta.value.trim()) post("/api/scene", { id: s.id, decision: "change", note: ta.value }); };
+    [["ok", L.keep], ["change", L.change], ["remove", L.drop]].forEach(([k, lab]) => {
+      const b = el("button", "small" + (d === k ? " on" : ""), lab);
+      b.onclick = () => { if (k === "change") { ta.hidden = false; ta.focus(); return; } post("/api/scene", { id: s.id, decision: k }); };
+      chips.append(b);
+    });
+    c.append(chips, ta); grid.append(c);
+  });
+  box.append(grid, gen);
 }
 
 // ---- the finished video --------------------------------------------------------------------------------------------------

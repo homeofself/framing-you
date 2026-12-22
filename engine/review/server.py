@@ -38,13 +38,19 @@ class Review:
         self.final = os.path.join(config.OUT, f"{config.NAME}_final.mp4")
         has_raw = bool(config.PROJ.get("raw"))
         status = (config.PROJ.get("cut") or {}).get("status")
-        self.mode = mode or ("cut" if has_raw and (status != "approved" or not os.path.exists(self.final)) else "final")
+        import storyboard
+        self.SB = storyboard
+        board = storyboard.status(self.project)
+        waiting = board not in (None, "approved") and os.path.exists(os.path.join(self.work, "storyboard.json"))
+        self.mode = mode or ("cut" if has_raw and status != "approved" else "storyboard" if waiting else "cut" if has_raw and not os.path.exists(self.final) else "final")
+        if self.mode == "storyboard" and not os.path.exists(os.path.join(self.work, "storyboard.json")):
+            raise SystemExit("no storyboard yet: ./fyem run <project>")
         if self.mode == "cut" and not os.path.exists(os.path.join(self.cut, "cuts.json")):
             raise SystemExit("no rough cut to review yet: ./fyem cut <project>, then ./fyem cut <project> --render")
         if self.mode == "final" and not os.path.exists(self.final):
             raise SystemExit(f"no finished video to review yet ({self.final}): ./fyem run <project>")
         self.lock = threading.Lock(); self.job = {"state": "idle"}
-        self.rfile = os.path.join(self.cut if self.mode == "cut" else self.work, "review.json")
+        self.rfile = os.path.join(self.cut, "review.json") if self.mode == "cut" else os.path.join(self.work, "storyboard_review.json" if self.mode == "storyboard" else "review.json")
 
     # ---- the review file --------------------------------------------------------------------------------------------------
     def data(self):
@@ -140,7 +146,7 @@ class Review:
             E.append({"kind": "zoom", "label": z.get("note", ""), "t0": z["t0"], "t1": z["t1"]})
         win = _load(os.path.join(w, "windows.json"), {})
         for x in win.get("bg", []): E.append({"kind": "layout", "label": str(x.get("name") or x.get("layout") or ""), "t0": x["t0"], "t1": x["t1"]})
-        for x in win.get("broll", []): E.append({"kind": "b-roll", "label": str(x.get("name") or x.get("file") or ""), "t0": x["t0"], "t1": x["t1"]})
+        for x in win.get("broll", []): E.append({"kind": "b-roll", "label": os.path.basename(str(x[2])), "t0": x[0], "t1": x[1]})      # [t0, t1, file, offset]
         return [dict(e, t0=round(float(e["t0"]), 3), t1=round(float(e["t1"]), 3)) for e in E]
 
     def final_state(self):
@@ -170,8 +176,44 @@ class Review:
         with open(os.path.join(d, "log.yaml"), "a", encoding="utf-8") as fh:
             fh.write(yaml.safe_dump([item], allow_unicode=True, sort_keys=False))
 
+    # ---- the storyboard, before the video is rendered (engine/storyboard.py) ------------------------------------------------
+    def board_state(self):
+        scenes = _load(os.path.join(self.work, "storyboard.json"), {}).get("scenes", []); d = _load(self.rfile, {})
+        v = int(os.path.getmtime(os.path.join(self.work, "storyboard.json")))
+        if d.get("drawn") != v: d = {}                       # a redrawn storyboard is judged afresh
+        return {"mode": "storyboard", "lang": self.C.LANG.get("code", "ro"), "name": self.C.NAME, "status": self.SB.status(self.project),
+                "scenes": [dict(s, image=f"/media/scene/{s['id']}.jpg?v={v}", decision=d.get("scenes", {}).get(s["id"])) for s in scenes],
+                "note": d.get("note", "")}
+
+    def _board_save(self, d):
+        d["drawn"] = int(os.path.getmtime(os.path.join(self.work, "storyboard.json"))); self.R.save_json(self.rfile, d)
+
+    def decide(self, body):
+        """one scene: ok | change (with a note) | remove"""
+        st = self.board_state(); sid = body.get("id"); what = body.get("decision")
+        if sid not in [s["id"] for s in st["scenes"]] or what not in ("ok", "change", "remove"): raise ValueError("which scene, and ok, change or remove?")
+        note = str(body.get("note", "")).strip()[:1000]
+        if what == "change" and not note: raise ValueError("say what to change")
+        d = {"scenes": {s["id"]: s["decision"] for s in st["scenes"] if s["decision"]}, "note": st["note"]}
+        d["scenes"][sid] = {"decision": what, "note": note}; self._board_save(d)
+        if st["status"] == "changes" or st["status"] == "approved": self.SB.set_status(self.project, "pending")
+
+    def board_finish(self, body):
+        """"approve" -> the video may be rendered; "send" -> the assistant makes the changes and draws the storyboard again"""
+        st = self.board_state(); asked = [s for s in st["scenes"] if (s["decision"] or {}).get("decision") in ("change", "remove")]
+        note = str(body.get("note", "")).strip()[:2000]
+        d = {"scenes": {s["id"]: s["decision"] for s in st["scenes"] if s["decision"]}, "note": note}
+        if body.get("approve"):
+            if asked: raise ValueError("you asked for changes: send them, or mark those scenes ok")
+            self._board_save(d); self.SB.set_status(self.project, "approved"); return
+        if not asked and not note: raise ValueError("nothing to change yet")
+        self._board_save(d); self.SB.set_status(self.project, "changes")
+        for s in asked:                                      # what they turn down teaches the taste too
+            self._taste_log({"t": s["t0"], "reaction": "remove" if s["decision"]["decision"] == "remove" else None, "text": s["decision"]["note"],
+                             "on_screen": [{"kind": i["kind"], "label": i["label"]} for i in s["items"]][:6]})
+
     def state(self):
-        return self.cut_state() if self.mode == "cut" else self.final_state()
+        return self.cut_state() if self.mode == "cut" else self.board_state() if self.mode == "storyboard" else self.final_state()
 
 
 def make_handler(rv):
@@ -214,6 +256,7 @@ def make_handler(rv):
                 if u in ("/app.js", "/style.css"): return self._file(os.path.join(WEB, u[1:]))
                 if u == "/api/state": return self._send(200, rv.state())
                 if u == "/media/cut.mp4": return self._file(os.path.join(rv.cut, "preview.mp4"))
+                if m := re.fullmatch(r"/media/scene/(s\d+)\.(jpg|mp4)", u): return self._file(os.path.join(rv.work, "storyboard", f"{m.group(1)}.{m.group(2)}"))
                 if u == "/media/final.mp4": return self._file(rv.final)
                 if m := re.fullmatch(r"/media/raw/(\d+)\.wav", u): return self._file(os.path.join(rv.R.sub(int(m.group(1))), "work", "listen.wav"))
                 if m := re.fullmatch(r"/font/([\w.-]+\.ttf)", u): return self._file(os.path.join(rv.C.ROOT, "profiles", "_template", "fonts", m.group(1)))
@@ -231,6 +274,14 @@ def make_handler(rv):
                 elif u == "/api/apply" and rv.mode == "cut": rv.apply()
                 elif u == "/api/approve" and rv.mode == "cut":
                     src = rv.approve(); return self._send(200, {"ok": True, "source": src, "state": rv.state()})
+                elif u == "/api/scene" and rv.mode == "storyboard": rv.decide(body)
+                elif u == "/api/storyboard" and rv.mode == "storyboard": rv.board_finish(body)
+                elif u == "/api/play" and rv.mode == "storyboard":
+                    sid = str(body.get("id"))
+                    if rv.SB.status(rv.project) == "approved" and not os.path.exists(os.path.join(rv.work, "storyboard", sid + ".mp4")):
+                        raise ValueError("approved: the whole video is being made")      # drawing a scene now would collide with the render
+                    with rv.lock: rv.SB.play(rv.project, sid)                           # one scene at a time: it uses the work folder
+                    return self._send(200, {"ok": True, "video": f"/media/scene/{body.get('id')}.mp4"})
                 elif u == "/api/note": rv.note(body)
                 else: return self._send(404, {"error": "not found"})
                 self._send(200, {"ok": True, "state": rv.state()})
@@ -248,7 +299,7 @@ def serve(project, mode=None):
 def main(project, mode=None, open_browser=True):
     rv, srv = serve(project, mode)
     url = f"http://127.0.0.1:{srv.server_address[1]}/"
-    what = "the rough cut" if rv.mode == "cut" else "the finished video"
+    what = {"cut": "the rough cut", "storyboard": "the storyboard"}.get(rv.mode, "the finished video")
     print(f"review page ({what}): {url}\n(everything is saved as the creator works; Ctrl+C stops the page)", flush=True)
     if open_browser: webbrowser.open(url)
     try: srv.serve_forever()

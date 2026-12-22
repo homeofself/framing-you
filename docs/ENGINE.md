@@ -23,7 +23,8 @@ Media/            layer clips for the XML (graphics, captions, audio)
 ## Before the steps: raw footage, and after them: review
 
 `new --raw` + `cut` + `review` make and approve a rough cut ([ROUGH_CUT.md](ROUGH_CUT.md)); `run` refuses while `cut.status` is
-`pending`. `review` on a finished video saves reactions to `<profile>/taste/log.yaml`. `doctor` checks the computer.
+`pending`. With `storyboard:` in `project.yaml`, `run` draws one frame per scene and stops before rendering until the creator
+approves them on `review` ([STORYBOARD.md](STORYBOARD.md)). `review` on a finished video saves reactions to `<profile>/taste/log.yaml`. `doctor` checks the computer.
 
 ## The steps (`./fyem steps`)
 

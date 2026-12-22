@@ -35,7 +35,7 @@ def main():
         raise SystemExit("X  Could not fetch HyperFrames (needs Node and, the first time, internet).")
     ok(HF_VERSION.replace("hyperframes@", "HyperFrames "))
 
-    for name, test in (("onboarding", "test_onboard.py"), ("rhythm", "test_rhythm.py"), ("captions", "test_phrases.py"), ("text", "test_legible.py")):
+    for name, test in (("onboarding", "test_onboard.py"), ("rhythm", "test_rhythm.py"), ("captions", "test_phrases.py"), ("text", "test_legible.py"), ("storyboard", "test_storyboard.py")):
         run(f"The {name} self-check", [sys.executable, os.path.join("setup", test)], quiet=True)
         ok(f"{name} self-check")
 

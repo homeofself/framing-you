@@ -110,7 +110,7 @@ function render() {
   setNext(true);
   ({ language: rChoice, choice: rChoice, multi: rMulti, text: rText, textarea: rText, fields: rFields, sliders: rSliders, groups: rGroups,
      upload: rUpload, cards: rCards, viral: rViral, stylepath: rStylePath, proposal: rProposal, summary: rSummary, info: () => {}, final: rFinal,
-     writing: rWriting, images: rImages, screens: rImages, facts: rFacts, handoff: rHandoff, mirror: rMirror, directions: rDirections,
+     writing: rWriting, images: rImages, screens: rImages, facts: rFacts, audience: rAudience, board: rBoard, handoff: rHandoff, mirror: rMirror, directions: rDirections,
      eyetest: rEyeTest, elements: rElements, constitution: rConstitution, pilot: rPilot }[s.type] || (() => {}))(s, root);
   $("#back").style.visibility = idx ? "visible" : "hidden";
   const last = idx === steps().length - 1 || s.type === "constitution";
@@ -346,7 +346,7 @@ function rFinal(s, root) {
 const U4 = {
   ro: { paste: "Lipește un text scris de tine", ptitle: "Titlu (opțional): ex. newsletter martie", add: "Adaugă textul", words: "cuvinte", have: (n, a, b) => `Ai ${n}. ${b ? `Pune între ${a} și ${b}.` : `Pune cel puțin ${a}.`}`,
         enough: n => `${n} ✓`, links: "Ai și linkuri la clipurile din care sunt? (opțional)", tell: "Spune-i asistentului:", copyTell: "Copiază", copied: "Copiat ✓",
-        waiting: "Aștept asistentul…", ready: "Gata ✓ Poți continua.", stage: "Unde suntem:", missing: "Lipsește încă:", kinds: { clip: "clipul", writing: "texte", love: "imagini iubite", dislike: "imagini nesuferite", screenshot: "capturi" },
+        waiting: "Aștept asistentul…", ready: "Gata ✓ Poți continua.", stage: "Unde suntem:", missing: "Lipsește încă:", kinds: { clip: "clipul", writing: "texte", love: "imagini iubite", dislike: "imagini nesuferite", caption: "capturi cu subtitrări", screenshot: "capturi cu grafică" },
         prepClip: "Clipul tău se pregătește pentru previzualizări (transcriere, decupaj). Durează câteva minute; poți continua.",
         t: "adevărat", f: "fals", c: "adevărat, dar vreau să schimb", why: "Ce ai vrea să schimbi?", ev: "Dovada", conflict: "Astea două se bat cap în cap. Care ești mai mult tu?", both: "amândouă", note: "De ce? (opțional)",
         answered: (a, b) => `${a} din ${b}`, rendering: "se randează pe clipul tău…", queued: "în așteptare…", err: "nu s-a putut randa", noClip: "Încarcă un clip (pasul „Clipul tău”) ca să vezi direcțiile pe tine.",
@@ -355,10 +355,13 @@ const U4 = {
         hit: "Am ghicit ✓", miss: "N-am ghicit", pairOf: (i, n) => `Perechea ${i} din ${n}`, settled: "Am înțeles deja:", doneEye: "Gata testul.",
         drop: "renunț", elNone: "Nimic de ales aici: mergi mai departe.", elRedo: "Notat. Când ai ales la toate, spune-i asistentului:", elLeft: n => `Mai ai de ales la ${n}.`,
         consWait: "Constituția apare aici după ce asistentul scrie regulile.", finish: "Finalizează", finishing: "Se scrie…", dl: "Descarcă documentul (.md)", written: "Scris în:",
-        pilotDone: "Onboarding-ul e gata. Poți închide pagina." },
+        pilotDone: "Onboarding-ul e gata. Poți închide pagina.",
+        audYes: "Da, asta e afacerea mea", audDone: "Confirmat ✓ Poți continua.", audSave: "Salvează corecturile", audWait: "Asistentul scrie profilul. Apare aici singur.",
+        scene: { hook: "Începutul", point: "Ideea", example: "Exemplul", ending: "Finalul" }, play: "▶ Redă cu mișcare și sunet", boardYes: "Ăsta e storyboard-ul meu", boardDone: "Ales ✓ Poți continua.",
+        boardWait: "Pregătesc cadrele pe clipul tău…", rec: "✦ recomandat" },
   en: { paste: "Paste a text you wrote", ptitle: "Title (optional): e.g. March newsletter", add: "Add the text", words: "words", have: (n, a, b) => `You have ${n}. ${b ? `Add ${a} to ${b}.` : `Add at least ${a}.`}`,
         enough: n => `${n} ✓`, links: "Do you also have links to the videos they come from? (optional)", tell: "Tell your assistant:", copyTell: "Copy", copied: "Copied ✓",
-        waiting: "Waiting for the assistant…", ready: "Done ✓ You can continue.", stage: "Where we are:", missing: "Still missing:", kinds: { clip: "your clip", writing: "texts", love: "loved images", dislike: "disliked images", screenshot: "screenshots" },
+        waiting: "Waiting for the assistant…", ready: "Done ✓ You can continue.", stage: "Where we are:", missing: "Still missing:", kinds: { clip: "your clip", writing: "texts", love: "loved images", dislike: "disliked images", caption: "caption screenshots", screenshot: "graphic screenshots" },
         prepClip: "Your clip is being prepared for the previews (transcript, cutout). It takes a few minutes; you can go on.",
         t: "true", f: "false", c: "true, but I want to change it", why: "What would you change?", ev: "Evidence", conflict: "These two contradict each other. Which is more you?", both: "both", note: "Why? (optional)",
         answered: (a, b) => `${a} of ${b}`, rendering: "rendering on your clip…", queued: "waiting…", err: "could not render", noClip: "Upload a clip (the “Your clip” step) to see the directions on yourself.",
@@ -367,7 +370,10 @@ const U4 = {
         hit: "I guessed it ✓", miss: "I guessed wrong", pairOf: (i, n) => `Pair ${i} of ${n}`, settled: "Already understood:", doneEye: "The test is done.",
         drop: "drop it", elNone: "Nothing to choose here: go on.", elRedo: "Noted. When you've chosen for all of them, tell your assistant:", elLeft: n => `${n} left to choose.`,
         consWait: "The constitution appears here once your assistant writes the rules.", finish: "Finish", finishing: "Writing…", dl: "Download the document (.md)", written: "Written to:",
-        pilotDone: "The onboarding is done. You can close this page." },
+        pilotDone: "The onboarding is done. You can close this page.",
+        audYes: "Yes, that is my business", audDone: "Confirmed ✓ You can continue.", audSave: "Save my corrections", audWait: "Your assistant is writing the profile. It appears here by itself.",
+        scene: { hook: "The opening", point: "The idea", example: "The example", ending: "The ending" }, play: "▶ Play with movement and sound", boardYes: "This is my storyboard", boardDone: "Chosen ✓ You can continue.",
+        boardWait: "Drawing the frames on your clip…", rec: "✦ recommended" },
 };
 const t4 = k => U4[lang][k];
 const T = { ev: null, polls: [], done: false, doc: null, file: null, mix: null, eye: null };
@@ -571,6 +577,79 @@ async function rEyeTest(s, root) {
     const p = E.ready && !E.done ? E.pairs.find(x => x.id === E.current) : null;
     const sig = JSON.stringify([E.ready, E.done, E.current, p && p.preview]); if (sig !== seen) { seen = sig; paint(); }
     return !E.ready || (p && p.kind !== "word" && ["a", "b"].some(k => !((p.preview || {})[k]) || !["done", "error"].includes(p.preview[k].state))); }, 3000);
+}
+// ---- their audience profile: written by the assistant from the business facts, corrected and confirmed here, before anything is designed
+async function rAudience(s, root) {
+  const said = L(s.tell).replace("{profile}", S.profile || "profiles/<name>");
+  const box = h("div"); root.append(box); setNext(false);
+  const paint = D => {
+    box.innerHTML = "";
+    if (!D.ready) {
+      const cp = h("button", { class: "chip", onclick: async () => { try { await navigator.clipboard.writeText(said); cp.textContent = t4("copied"); } catch (e) {} } }, t4("copyTell"));
+      box.append(h("div", { class: "tell" }, h("small", {}, t4("tell")), h("blockquote", {}, said), cp), h("div", { class: "sum" }, h("p", { class: "lead" }, t4("audWait")))); return;
+    }
+    const els = {};
+    const g = h("div", { class: "facts" });
+    D.fields.forEach(f => { const ta = h("textarea", { rows: f.many ? Math.max(2, f.value.split("\n").length + 1) : 2 }); ta.value = f.value; els[f.id] = ta;
+      ta.addEventListener("input", () => { setNext(false); btn.textContent = t4("audYes"); }); g.append(h("label", { class: "f" }, h("span", {}, f.label), ta)); });
+    const done = (ans("V15") || {}).confirmed;
+    const btn = h("button", { class: "big primary", onclick: async () => {
+      const r = await api("/api/taste/audience", { fields: Object.fromEntries(Object.entries(els).map(([k, el]) => [k, el.value])) });
+      if (r.ok) { S.answers.V15 = { confirmed: true }; btn.textContent = t4("audDone"); setNext(true); } } }, done ? t4("audDone") : t4("audYes"));
+    box.append(g, h("div", { style: "margin-top:18px" }, btn)); setNext(!!done);
+  };
+  poll(async () => { const D = await (await fetch("/api/taste/audience")).json(); paint(D); return !D.ready; }, 4000);
+}
+// ---- their storyboard: four scenes on their own clip, four categories with six looks each
+async function rBoard(s, root) {
+  const frames = h("div", { class: "frames" }), movie = h("div", { class: "mixv" }), cats = h("div"), foot = h("div", { style: "margin-top:20px" });
+  setNext(false);
+  let D = await (await fetch("/api/taste/board")).json();
+  if (!D.ready) { const old = await (await fetch("/api/taste/directions")).json(); if (old.ready) return rDirections(s, root); }   // a profile from before the storyboard
+  const wait = h("p", { class: "sum" }, t4("waiting")); root.append(wait, frames, foot, cats, movie);
+  let pick = null, cur = null, last = [];
+  const same = (a, b) => a && b && Object.keys(a).every(k => a[k] === b[k]);
+  const paintFrames = () => {
+    frames.innerHTML = ""; const busy = !cur || cur.state !== "done";
+    if (cur && cur.state === "done") last = cur.stills;
+    D.scenes.forEach((sc, i) => frames.append(h("figure", { class: "frame" + (busy ? " busy" : "") },
+      last[i] ? h("img", { src: last[i] }) : h("div", { class: "ph" }, cur && cur.state === "error" ? t4("err") : cur ? t4("boardWait") : t4("noClip")),
+      h("figcaption", {}, h("b", {}, t4("scene")[sc.role]), " ", sc.title))));
+    if (cur && cur.state === "error") frames.append(h("p", { class: "warn" }, cur.error || t4("err")));
+  };
+  const paintFoot = () => {
+    foot.innerHTML = "";
+    foot.append(h("button", { class: "big", onclick: play }, t4("play")),
+      h("button", { class: "big primary", onclick: async () => { const r = await api("/api/taste/board/choose", { pick }); if (r.ok) { D.choice = { ...pick }; paintFoot(); } } },
+        same(pick, D.choice) ? t4("boardDone") : t4("boardYes")));
+    setNext(!!D.choice);
+  };
+  const paintCats = () => {
+    cats.innerHTML = "";
+    D.categories.forEach(c => cats.append(h("div", { class: "cat" }, h("div", { class: "cat-h" }, h("b", {}, c.label), c.why ? h("small", {}, c.why) : null),
+      h("div", { class: "opts" }, c.options.map(o => h("button", { class: "chip look" + (pick[c.id] === o.id ? " on" : ""), onclick: () => { if (pick[c.id] === o.id) return; pick = { ...pick, [c.id]: o.id }; paintCats(); paintFoot(); render(); } },
+        o.swatch ? h("i", { class: "sw", style: `background:${o.swatch}` }) : null, h("span", {}, h("b", {}, o.label), o.note ? h("small", {}, o.note) : null, D.recommend[c.id] === o.id ? h("em", {}, t4("rec")) : null)))))));
+  };
+  const watch = (job, mine, show) => {
+    poll(async () => {
+      if (mine() !== job.key) return false;
+      const r = await (await fetch("/api/full?key=" + job.key)).json(); if (mine() !== job.key) return false;
+      if (r.state !== job.state || r.state === "done") { Object.assign(job, r); show(job); }
+      return !["done", "error"].includes(r.state);
+    }, 1500);
+  };
+  const render = async () => {
+    const want = JSON.stringify(pick); const job = await api("/api/taste/board/preview", { pick });
+    if (want !== JSON.stringify(pick)) return;                       // clicked again meanwhile
+    cur = job; movie.innerHTML = ""; T.mix = null; paintFrames(); watch(job, () => cur.key, paintFrames);
+  };
+  const play = async () => {
+    T.mix = await api("/api/taste/board/play", { pick }); const job = T.mix;
+    const show = j => { movie.innerHTML = ""; movie.append(videoOf(j)); }; show(job); watch(job, () => (T.mix || {}).key, show); movie.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+  const start = () => { wait.remove(); pick = { ...(D.choice || D.recommend) }; cur = D.preview || null; paintFrames(); paintFoot(); paintCats(); if (cur) watch(cur, () => cur.key, paintFrames); };
+  if (D.ready) return start();
+  poll(async () => { D = await (await fetch("/api/taste/board")).json(); if (D.ready) start(); return !D.ready; }, 4000);
 }
 function md(text) {      // the little markdown the constitution uses: headings, lists, bold, italics
   const esc = x => x.replace(/&/g, "&amp;").replace(/</g, "&lt;");

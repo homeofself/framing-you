@@ -158,17 +158,56 @@ def edit_py(graphic, words, end, key_zoom="none", pop=True):
     g = graphic if isinstance(graphic, dict) else {"kind": "none"}; k = g.get("kind", "none")
     acc = accent_in(words, 0, end) or (max((w["w"] for w in words), key=len) if words else "")
     first = " ".join(w["w"] for w in words[:4]).strip(" ,.") if words else ""
-    L = ['"""a full preview (written by engine/onboard/previews.py): the creator\'s own clip with one graphic"""',
-         "import timeline as TL, shots_lib as S, extras as X, gx, layout, rhythm", "from gx import T",
+    L = ['"""a preview (written by engine/onboard/previews.py): the creator\'s own clip with its graphics"""',
+         "import json", "import timeline as TL, shots_lib as S, extras as X, gx, layout, rhythm", "from gx import T",
          "END = TL.N / TL.FPS", "def at(word, default):",
-         "    try: return T(word) if word else default", "    except KeyError: return default",
-         f"T0 = min(END - 1.5, at({_py(g.get('at'))}, END / 3))", "T1 = min(END - 0.3, T0 + 3.6)"]
+         "    try: return T(word) if word else default", "    except KeyError: return default"]
+    if k == "board": L += _board_lines(g.get("scenes") or [], words, acc, first, key_zoom, pop)
+    else:
+        L += [f"T0 = min(END - 1.5, at({_py(g.get('at'))}, END / 3))", "T1 = min(END - 0.3, T0 + 3.6)", "LIM = END - 0.3"]
+        L += _graphic_lines(g, words, acc, first)
+        if k != "none" and pop: L.append("gx.snd(T0, 'pop', 'preview graphic')")
+        if key_zoom != "none":       # one key idea, away from the graphic (layers.render drops it where a graphic is on screen)
+            L += ["_a, _b = (T1 + 0.4, min(END - 0.2, T1 + 3.2)) if END - T1 > 1.8 else (0.3, max(0.4, T0 - 0.4))" if k != "none" else "_a, _b = 0.4, min(END - 0.2, 3.4)",
+                  "if _b - _a > 1.0: rhythm.idea(_a, _b, 'preview idea')"]
+    L += ["", 'if __name__ == "__main__":', "    import layers; layers.render()", ""]
+    return "\n".join(L)
+
+
+def _board_lines(scenes, words, acc, first, key_zoom, pop):
+    """four scenes, each starting on its word, in order and far enough apart to be read; stills.json = one frame per scene"""
+    n = len(scenes); ats = [sc.get("at") for sc in scenes]
+    L = [f"_S = []; _g = min(2.6, (END - 0.6) / {n})", f"for _i, _w in enumerate({_py(ats)}):",
+         f"    _t = at(_w, END * _i / {n})",
+         f"    _t = max(_t, _S[-1] + _g) if _S else min(max(0.0, _t), END / {n})",
+         f"    _S.append(max(0.0, min(_t, END - _g * ({n} - _i))))", "_stills = []"]
+    zoom_at = None               # with a zooming movement one scene shows the zoom alone (the engine never zooms under a graphic)
+    if key_zoom != "none": zoom_at = next((i for i, sc in enumerate(scenes) if not sc.get("draw")), 1 if n > 1 else 0)
+    for i, sc in enumerate(scenes):
+        draws = [] if i == zoom_at else sc.get("draw") or []
+        L += [f"# {sc.get('role')}", f"T0 = _S[{i}] + 0.05", f"LIM = _S[{i + 1}] - 0.35" if i + 1 < n else "LIM = END - 0.3",
+              "T1 = min(LIM, T0 + 3.6)"]
+        for g in draws:
+            own = dict(g, at=None)
+            L += _graphic_lines(own, words, acc, first)
+        if draws and pop: L.append("gx.snd(T0, 'pop', 'preview graphic')")
+        slow = any(g.get("kind") in ("flow", "icon_list", "search") for g in draws)
+        L.append(f"_stills.append(int(min(T1 - 0.4, T0 + max((T1 - T0) * 0.6, {1.9 if slow else 1.2})) * TL.FPS))")       # drawn, not yet leaving
+        if i == zoom_at: L += ["_a, _b = T0 + 0.3, min(T0 + 3.0, LIM)", "if _b - _a > 1.0: rhythm.idea(_a, _b, 'preview idea')"]
+    L += ["_stills = [min(TL.N - 1, max(0, k)) for k in _stills]",
+          "with open('stills.json', 'w', encoding='utf-8') as fh: json.dump(_stills, fh)"]
+    return L
+
+
+def _graphic_lines(g, words, acc, first):
+    """one graphic between T0 and T1 (LIM = the latest it may stay up)"""
+    k = g.get("kind", "none"); L = []
     number = str(g.get("text") or next((w["w"].strip(".,") for w in words if re.fullmatch(r"\d+[.,]?\d*%?[.,]?", w["w"])), ""))
     if k == "bigstat" and not number: k = "banner"      # never a made-up figure: with no number in the clip, the key word goes big
     if k in ("banner", "title"):          # a line of text above the head: where the head really is in this stretch (a close shot leaves little room)
         txt = str(g.get("text") or (acc if k == "banner" else first or acc) or "…"); size = min(120 if k == "banner" else 90, int(1700 / max(6, len(txt))))
         L += ["_top = layout.speaker_box(T0, T1)[1]",
-              f"_y = lambda s: max(70 + s // 2, min(285, int(_top) - s // 2 - 20))"]
+              f"_y = lambda s: max(230 + s * 2 // 5, min(285, int(_top) - s // 2 - 20))"]
         if k == "banner":
             L.append(f"gx.banner(T0, T1, {_py(txt)}, size={size}, y=_y({size}), it=True, underline=True, name='preview banner')")
         else:
@@ -183,23 +222,18 @@ def edit_py(graphic, words, end, key_zoom="none", pop=True):
         items = g.get("items") or [{"icon": "bulb", "label": acc or "idee"}, {"icon": "gear", "label": (words[len(words) // 2]["w"].strip(".,") if words else "pas")}]
         L.append("_t = T0; _items = []")
         for i, it in enumerate(items[:4]):
-            L.append(f"_t = max(_t + (0.0 if not _items else 0.7), at({_py(it.get('at'))}, T0 + {0.8 * i}))")
-            L.append(f"_items.append(({_py(it.get('icon', 'star'))}, {_py(str(it.get('label') or ''))}, min(_t, END - 1.0)))")
-        L.append("T1 = min(END - 0.3, _items[-1][2] + 2.4)")
+            L.append(f"_t = max(_t + (0.0 if not _items else 0.45), at({_py(it.get('at'))}, T0 + {0.55 * i}))")
+            L.append(f"_items.append(({_py(it.get('icon', 'star'))}, {_py(str(it.get('label') or ''))}, min(_t, END - 1.0, LIM - 0.6)))")
+        L.append("T1 = min(END - 0.3, LIM, _items[-1][2] + 2.4)")
         L.append("gx.flow(T1, _items, 'preview flow')" if k == "flow" else "gx.icon_list(T1, _items, None, 'preview list')")
     elif k == "search":
         L.append(f"X.searchbar(T0, T1, {_py(str(g.get('text') or first or acc))}, name='preview search')")
     elif k == "element":              # one of the client's own designed graphics (elements.py)
         L.append(f"X.element(min(T0, max(0.0, END - 4.0)), {_py(g['file'])}, {_py(g.get('variables') or {})}, front={bool(g.get('front'))}, note='preview graphic')")
     elif k == "layout":
-        L.append(f"X.background(T0, min(END - 0.2, T0 + 4.5), mode={_py(g.get('mode', 'split'))}, bg={_py(g.get('bg', 'dark'))}, note='preview layout')")
-        L.append("T1 = min(END - 0.2, T0 + 4.5)")
-    if k != "none" and pop: L.append("gx.snd(T0, 'pop', 'preview graphic')")
-    if key_zoom != "none":           # one key idea, away from the graphic (layers.render drops it where a graphic is on screen)
-        L += ["_a, _b = (T1 + 0.4, min(END - 0.2, T1 + 3.2)) if END - T1 > 1.8 else (0.3, max(0.4, T0 - 0.4))" if k != "none" else "_a, _b = 0.4, min(END - 0.2, 3.4)",
-              "if _b - _a > 1.0: rhythm.idea(_a, _b, 'preview idea')"]
-    L += ["", 'if __name__ == "__main__":', "    import layers; layers.render()", ""]
-    return "\n".join(L)
+        L.append(f"X.background(T0, min(END - 0.2, LIM, T0 + 4.5), mode={_py(g.get('mode', 'split'))}, bg={_py(g.get('bg', 'dark'))}, note='preview layout')")
+        L.append("T1 = min(END - 0.2, LIM, T0 + 4.5)")
+    return L
 
 
 GFX_INDEPENDENT = ("captions", "sound", "music", "master", "preferences", "transcribe", "name", "handle", "language", "languages", "content_formats", "output")
@@ -300,6 +334,40 @@ class Previews:
 
     def full_state(self, key): return self.full.get(key) or {"state": "none"}
 
+    def board_request(self, overrides, scenes, fmt=None):
+        """the storyboard of a style: one still per scene -> {"key", "state", "stills"?: [url]}; idempotent, seconds once the window is ready"""
+        c = self.clip_for(fmt)
+        if not c: return {"state": "error", "error": "no clip uploaded"}
+        style = _merge(self.base_style(), overrides or {}); style = _merge(style, {"rhythm": {"key_zoom": "none"}})      # movement can't show in a still
+        spec = {"rev": REV, "clip": c["name"], "size": os.path.getsize(os.path.join(self.test, c["name"])), "style": style, "scenes": scenes}
+        key = "b" + hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:15]
+        urls = [f"/preview/{key}_{i}.jpg" for i in range(len(scenes))]
+        if all(os.path.exists(os.path.join(self.out, f"{key}_{i}.jpg")) for i in range(len(scenes))): self.full[key] = {"state": "done", "stills": urls}
+        with self.lock:
+            cur = self.full.get(key)
+            if not cur:
+                self.full[key] = {"state": "queued"}; self.ensure_prep(); self.q.put(("board", key, spec))
+        return {"key": key, **self.full[key]}
+
+    def _do_board(self, key, spec):
+        self.full[key] = {"state": "running"}
+        d = self._proj(spec["clip"]); fd = os.path.join(d, "full"); work = os.path.join(fd, "work")
+        with _one_at_a_time(os.path.join(d, ".rendering")):
+            if not os.path.exists(os.path.join(fd, "window.json")): self._do_window(spec["clip"])
+            win = _jload(os.path.join(fd, "window.json")); style = spec["style"]
+            with open(os.path.join(fd, "edit.py"), "w", encoding="utf-8") as f: f.write(edit_py({"kind": "board", "scenes": spec["scenes"]}, win["words"], win["end"], "none", False))
+            if os.path.exists(os.path.join(work, ".gfx_key")): os.remove(os.path.join(work, ".gfx_key"))   # only single frames get drawn now
+            env = dict(os.environ, FYEM_PROJECT=fd, PYTHONPATH=ENGINE + os.pathsep + os.environ.get("PYTHONPATH", ""), FYEM_STYLE=json.dumps(style, ensure_ascii=False))
+            self._run(fd, None, style, "graphics", "captions", env={"FYEM_STILLS": "1"})
+            shutil.rmtree(os.path.join(work, "stills"), ignore_errors=True)
+            r = subprocess.run([sys.executable, os.path.join(ENGINE, "compose.py"), "--stills"], cwd=work, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            if r.returncode: raise RuntimeError("compose.py failed:\n" + (r.stdout + r.stderr)[-600:])
+            os.makedirs(self.out, exist_ok=True); frames = _jload(os.path.join(work, "stills.json"))
+            for i, k in enumerate(frames):
+                sc = "scale='if(gt(ih,iw),360,640)':'if(gt(ih,iw),640,360)':flags=lanczos"
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(work, "stills", f"{k:04d}.jpg"), "-vf", sc, "-q:v", "4", os.path.join(self.out, f"{key}_{i}.jpg")], check=True)
+        self.full[key] = {"state": "done", "stills": [f"/preview/{key}_{i}.jpg" for i in range(len(frames))]}
+
     def base_style(self):
         """the style of the answers so far without the taste (compile.compile_all), cached while the answers don't change"""
         a = self.answers(); k = json.dumps(a, sort_keys=True, ensure_ascii=False) + str(sorted(os.listdir(os.path.join(self.profile, "fonts"))) if os.path.isdir(os.path.join(self.profile, "fonts")) else "")
@@ -327,17 +395,18 @@ class Previews:
                 if item[0] == "prep": self._do_prep(item[1])
                 elif item[0] == "window": self._do_window(item[1])
                 elif item[0] == "full": self._do_full(item[1], item[2])
+                elif item[0] == "board": self._do_board(item[1], item[2])
                 else: self._do_render(*item[1:])
             except Exception as e:                      # a failed job says why, the worker lives on
                 msg = str(e)[-600:]
                 if item[0] == "prep": self.prep[item[1]] = {"state": "error", "error": msg}
                 elif item[0] == "window": self.window[item[1]] = {"state": "error", "error": msg}
-                elif item[0] == "full": self.full[item[1]] = {"state": "error", "error": msg}
+                elif item[0] in ("full", "board"): self.full[item[1]] = {"state": "error", "error": msg}
                 else: self.jobs[item[1]] = {"state": "error", "error": msg}
             if once: return
 
-    def _run(self, project, steps, style=None, frm=None, to=None):
-        env = dict(os.environ, FYEM_STYLE=json.dumps(style or {"transcribe": {"force_language": True}}, ensure_ascii=False))
+    def _run(self, project, steps, style=None, frm=None, to=None, env=None):
+        env = dict(os.environ, FYEM_STYLE=json.dumps(style or {"transcribe": {"force_language": True}}, ensure_ascii=False), **(env or {}))
         args = ["--from", frm, "--to", to] if frm else ["--only", steps]
         r = subprocess.run([sys.executable, os.path.join(ENGINE, "cli.py"), "run", project] + args, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode: raise RuntimeError(f"{steps or frm + '..' + to} failed:\n" + (r.stdout + r.stderr)[-700:])
@@ -434,7 +503,7 @@ class Previews:
             ev = [e["t"] for e in (_jload(sfx) if os.path.exists(sfx) else []) if e.get("note", "").startswith("preview")]
             t = max(0.0, (ev[0] if ev else win["end"] / 3) - 1.2)
             t = min(t, max(0.0, win["end"] - SHORT)); a, b = int(round(t * 25)), min(b, int(round((t + SHORT) * 25)))
-        env = dict(os.environ, FYEM_PROJECT=fd, PYTHONPATH=ENGINE + os.pathsep + os.environ.get("PYTHONPATH", ""), FYEM_STYLE=json.dumps(style, ensure_ascii=False))
+        env = dict(os.environ, FYEM_PROJECT=fd, PYTHONPATH=ENGINE + os.pathsep + os.environ.get("PYTHONPATH", ""), FYEM_STYLE=json.dumps(style, ensure_ascii=False), FYEM_FAST_CLIP="1")
         big = os.path.join(fd, "variant.mp4")
         r = subprocess.run([sys.executable, os.path.join(ENGINE, "compose.py"), "--frames", f"{a}:{b}", "--clip", big], cwd=work, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode: raise RuntimeError("compose.py failed:\n" + (r.stdout + r.stderr)[-600:])

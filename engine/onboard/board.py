@@ -1,0 +1,168 @@
+"""The onboarding storyboard (docs/ONBOARDING.md, step V8): one short board made from the client's own clip, four scenes, and six looks in
+each of four categories (board.yaml). The AI writes <profile>/taste/storyboard.yaml (the four scenes and what it recommends); the page adds
+`choice`. The choice is what goes into style.yaml and what the eye test stays inside.
+
+  scenes:     [{role: hook|point|example|ending, at: "a word said in the preview window", title: "≤4 words", points: ["…"], number: "3x"}]
+  recommend:  {text: serif, graphics: words, motion: calm, colour: brand}
+  why:        {text: "one line, in their language", ...}
+  choice:     (the page)"""
+import os
+import yaml
+import taste as TS
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROLES = ("hook", "point", "example", "ending")
+ICONS = ("bulb", "gear", "star")
+
+
+def table():
+    with open(os.path.join(HERE, "board.yaml"), encoding="utf-8") as f: return yaml.safe_load(f)
+
+
+def categories(): return table()["categories"]
+
+
+def ids(): return {c["id"]: [o["id"] for o in c["options"]] for c in categories()}
+
+
+def option(cat, oid):
+    for c in categories():
+        if c["id"] == cat:
+            for o in c["options"]:
+                if o["id"] == oid: return o
+    return None
+
+
+def path(p): return TS.tfile(p, "storyboard.yaml")
+
+
+def load(p):
+    d = TS.load(path(p))
+    return d if isinstance(d, dict) else None
+
+
+def validate(d, p=None):
+    bad = []; known = ids()
+    sc = (d or {}).get("scenes")
+    if not isinstance(sc, list) or [s.get("role") if isinstance(s, dict) else None for s in sc] != list(ROLES):
+        return [f"storyboard.yaml: `scenes:` must be exactly four, in this order: {', '.join(ROLES)}"]
+    for s in sc:
+        w = f"storyboard.yaml {s['role']}"
+        if not str(s.get("at") or "").strip(): bad.append(f"{w}: needs `at` (a word they say in the preview window)")
+        title = str(s.get("title") or "").strip()
+        if not title: bad.append(f"{w}: needs `title` (up to 4 words, their words)")
+        elif len(title.split()) > 5 or len(title) > 34: bad.append(f"{w}: title is too long to read on a phone (up to 4 words)")
+        pts = s.get("points")
+        if not isinstance(pts, list) or not 2 <= len(pts) <= 3 or not all(str(x).strip() and len(str(x)) <= 22 for x in pts): bad.append(f"{w}: needs `points`: 2-3 short labels (schemes and lists join them)")
+    rec = d.get("recommend") or {}
+    for cat, opts in known.items():
+        if rec.get(cat) not in opts: bad.append(f"storyboard.yaml recommend.{cat}: one of {', '.join(opts)}")
+    ch = d.get("choice")
+    if ch:
+        for cat, opts in known.items():
+            if ch.get(cat) not in opts: bad.append(f"storyboard.yaml choice.{cat}: not an option")
+    return bad
+
+
+def ready(p):
+    d = load(p); return bool(d) and not validate(d, p)
+
+
+def chosen(p):
+    d = load(p); return (d.get("choice") if d and not validate(d, p) else None)
+
+
+def recommended(p, a=None):
+    """what the matching recipes would recommend (the AI's starting point)"""
+    a = TS.answers_of(p) if a is None else a; c = TS.context(p, a); t = table()
+    ranked = sorted(enumerate(TS.recipes()), key=lambda ir: (-TS.recipe_score(ir[1], c), ir[0]))
+    for _, r in ranked:
+        if r["id"] in t["by_recipe"]: return dict(t["by_recipe"][r["id"]])
+    return dict(t["default"])
+
+
+def draft(p, a=None):
+    """a filled skeleton for the AI to make theirs: the words come from the clip's preview window"""
+    words = []
+    for it in TS.index(p, False).get("items", []):
+        if it["kind"] != "clip": continue
+        win = it.get("window") or {}
+        words = [w["w"].strip(" .,!?:;") for w in TS.clip_words(p, it["name"]) if w["s"] >= win.get("t0", 0) - 0.01 and w["e"] <= win.get("t1", 1e9) + 0.01]
+        break
+    pick = lambda i: words[min(len(words) - 1, i)] if words else "cuvânt"
+    n = len(words)
+    scenes = [{"role": r, "at": pick(int(n * f)), "title": pick(int(n * f)), "points": [pick(int(n * f) + 1), pick(int(n * f) + 2)]} for r, f in zip(ROLES, (0.0, 0.3, 0.55, 0.8))]
+    return {"scenes": scenes, "recommend": recommended(p, a), "why": {k: "…" for k in ids()}}
+
+
+def option_style(cat, oid, p, a):
+    """style.yaml overrides of one option for this profile"""
+    import compile as CP
+    o = option(cat, oid) or {}; st = {}
+    if o.get("picks"):
+        base = CP.compile_all(p, a, taste=False)[0]
+        st = TS._diff(base, CP.compile_all(p, TS.apply_picks(a, o["picks"]), taste=False)[0])
+    st = TS.merge(st, o.get("style") or {})
+    if "colour" in o: st = TS.merge(st, TS.colour_style(o["colour"], p, a))
+    return st
+
+
+def style_of(p, choice, a=None):
+    a = TS.answers_of(p) if a is None else a; st = {}
+    for c in categories(): st = TS.merge(st, option_style(c["id"], (choice or {}).get(c["id"]), p, a))
+    st = TS.merge(st, {"preferences": {"graphics_family": (choice or {}).get("graphics")}})
+    return st
+
+
+def _graphic(kind, s):
+    """one graphic of a scene, in the vocabulary previews.py draws"""
+    title, pts, num = str(s.get("title") or ""), [str(x) for x in s.get("points") or []], str(s.get("number") or "").strip()
+    if kind == "banner": return {"kind": "banner", "text": title}
+    if kind == "points": return {"kind": "banner", "text": title}
+    if kind == "number": return {"kind": "bigstat", "text": num, "label": pts[0] if pts else title} if num else {"kind": "banner", "text": pts[0] if pts else title}
+    if kind == "title": return {"kind": "title", "text": title, "sub": pts[0] if pts else None}
+    if kind == "search": return {"kind": "search", "text": title}
+    if kind == "layout": return {"kind": "layout", "mode": "split", "bg": "dark"}
+    return {"kind": kind, "items": [{"icon": ICONS[i % len(ICONS)], "label": x} for i, x in enumerate(pts or [title])]}      # flow, icon_list
+
+
+def graphics(d, family):
+    """[{at, role, title, draw: [graphics]}] for the four scenes in one graphics family"""
+    fam = (option("graphics", family) or option("graphics", "words"))["scenes"]
+    return [{"role": s["role"], "at": s["at"], "title": s.get("title"), "draw": [_graphic(k, s) for k in fam.get(s["role"]) or []]} for s in d["scenes"]]
+
+
+def choose(p, choice):
+    d = load(p)
+    if not d or validate(d, p): raise ValueError("the storyboard is not ready")
+    known = ids()
+    if not isinstance(choice, dict) or set(choice) != set(known) or any(choice[k] not in known[k] for k in known): raise ValueError("pick one option in each category")
+    d["choice"] = dict(choice)
+    TS.save(path(p), d, HEAD)
+    return d
+
+
+HEAD = "# hand-off 1 (AI): the four scenes of the client's storyboard and the recommended looks. The page adds `choice`.\n"
+
+
+def public(p, lang="ro"):
+    """the board as the page draws it"""
+    d = load(p)
+    bad = validate(d, p) if d else ["storyboard.yaml is not written yet"]
+    if bad: return {"ready": False, "problems": bad}
+    rec = d["recommend"]; why = d.get("why") or {}
+    return {"ready": True, "choice": d.get("choice"), "recommend": rec,
+            "scenes": [{"role": s["role"], "title": s["title"], "at": s["at"]} for s in d["scenes"]],
+            "categories": [{"id": c["id"], "label": TS._t(c["label"], lang), "why": TS._t(why.get(c["id"]), lang),
+                            "options": [{"id": o["id"], "label": TS._t(o["label"], lang), "note": TS._t(o.get("note"), lang),
+                                         "swatch": _swatch(o, p)} for o in c["options"]
+                                        if o.get("colour") != "images" or TS.image_accent(p)]} for c in categories()]}
+
+
+def _swatch(o, p):
+    col = o.get("colour")
+    if col is None: return None
+    if isinstance(col, dict): return col.get("accent")
+    if col == "mono": return "#ffffff"
+    if col == "images": return TS.image_accent(p)
+    return (TS.answers_of(p).get("A5") or {}).get("color_accent") or "#ffd600"

@@ -43,3 +43,12 @@ textarea { width: 100%; min-height: 70px; background: var(--card2); color: var(-
 .rm.back { background: var(--sel); }
 #toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; display: none; max-width: 80vw; }
 @media (max-width: 860px) { main { grid-template-columns: 1fr; } .player { position: static; } }
+
+body.board main { grid-template-columns: 1fr; } body.board .player { display: none; }
+.scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; margin-bottom: 18px; }
+.scene { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.scene.change { border-color: var(--acc); } .scene.remove { border-color: var(--rm); opacity: .65; } .scene.ok { border-color: #4f8a5b; }
+.scene .pic { position: relative; cursor: pointer; } .scene img, .scene video { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 10px; background: #000; display: block; }
+.scene .playbtn { position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,.6); color: #fff; }
+.scene .when { font-size: 12px; color: var(--mute); } .scene .said { margin: 0; font-size: 14px; } .scene .onscreen { margin: 0; }
+.scene .chips { display: flex; gap: 6px; flex-wrap: wrap; } .scene .chips button.on { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }

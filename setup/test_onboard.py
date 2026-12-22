@@ -78,7 +78,7 @@ assert "C12" not in mr and "C13" not in mr and "C16.music" not in mr
 import taste as TS, previews as PV, urllib.request, http.server, threading
 from PIL import Image, ImageDraw
 assert TS.validate_recipes() == [], TS.validate_recipes()
-v4ids = [s_["id"] for s_ in ST.V4_STEPS]; assert len(v4ids) == len(set(v4ids)) and v4ids[:3] == ["A1", "A2", "A3"] and v4ids[-1] == "V13"
+v4ids = [s_["id"] for s_ in ST.V4_STEPS]; assert len(v4ids) == len(set(v4ids)) and v4ids[:5] == ["A1", "A2", "V5", "V15", "A3"] and "V16" in v4ids and v4ids[-1] == "V13"
 assert all(s_["session"] in ("S1", "S2", "S3") for s_ in ST.V4_STEPS) and not ST.V4_BY_ID["A3"].get("optional")
 for f_ in ST.V4_BY_ID["V5"]["asks"]: assert f_["step"] in ST.BY_ID and (f_["kind"] in ("text", "select") or f_["options"]), f_
 # previews: words without letters get a spoken form; the full window is 10-15 s on pauses; the generated edit.py compiles for every graphic
@@ -154,6 +154,16 @@ for sid, val in (("B1", {"business": "Ajut antreprenorii să filmeze", "domain":
                  ("B7", {"length": "s60"}), ("B8", "dm")):
     call("/api/answer", {"id": sid, "value": val, "current": "V5", "v": 4})
 assert st_.data["current4"] == "V5" and st_.data["current"] != "V5"
+assert TS.stage(P)["id"] == "audience" and call("/api/taste/audience")["ready"] is False and "AUDIENCE" in STG.bundle(P) and STG.check(P)
+AUD = {k: (["x"] * 8 if k == "hooks" else {"a": 1}) for k in STG.SHAPE}
+AUD.update(positioning={"promise": "vorbești fără frică"}, audience={"primary": {"who": "antreprenori", "pains": ["nu filmează"]}}, offers=[{"name": "program de 6 săptămâni", "cta": "DM"}],
+           pillars=[{"name": "Curaj", "why": "w"}, {"name": "Plan"}, {"name": "Filmare"}], cta={"primary": "DM", "end_card": "Scrie-mi"})
+yaml.safe_dump(AUD, open(os.path.join(P, "strategy.yaml"), "w", encoding="utf-8"), allow_unicode=True); open(os.path.join(P, "strategy.md"), "w", encoding="utf-8").write("x")
+assert STG.check(P) == [] and TS.stage(P)["id"] == "audience"
+av = {x["id"]: x for x in call("/api/taste/audience")["fields"]}; assert av["who"]["value"] == "antreprenori" and av["pillars"]["value"] == "Curaj\nPlan\nFilmare" and av["offer"]["value"].startswith("program")
+assert call("/api/taste/audience", {"fields": {"who": "antreprenori la început", "pains": "nu filmează\nse compară", "pillars": "Curaj\nUn plan mic\nFilmare", "desires": ""}})["stage"]["id"] == "session1"
+sv_ = yaml.safe_load(open(os.path.join(P, "strategy.yaml"), encoding="utf-8"))
+assert sv_["audience"]["primary"]["who"] == "antreprenori la început" and sv_["audience"]["primary"]["pains"] == ["nu filmează", "se compară"] and sv_["pillars"][0] == {"name": "Curaj", "why": "w"} and sv_["pillars"][1]["name"] == "Un plan mic" and sv_["offers"][0]["cta"] == "DM" and "desires" not in sv_["audience"]["primary"]
 call("/api/taste/text", {"text": "Nu ai nevoie de curaj. Ai nevoie de un plan mic.\n\nFilmează azi un minut.", "title": "newsletter"})
 call("/api/taste/text", {"text": "Clientul meu a filmat 30 de zile la rând. Fără lumini. Fără scenariu.", "title": "postare"})
 assert up("writing", "oferta.md", "# Oferta\nUn program de **6 săptămâni**.".encode("utf-8"))["ok"]
@@ -163,17 +173,18 @@ assert up("writing", "scrisoare.docx", bz.getvalue())["ok"]
 assert call("/api/upload?kind=writing&name=x.exe", raw=b"MZ", ok=False) == 400 and call("/api/upload?kind=love&name=x.txt", raw=b"x", ok=False) == 400
 for i, col in enumerate([(30, 28, 26), (40, 34, 30), (24, 30, 36), (210, 200, 180), (50, 40, 32)]): up("love", f"iubesc {i}.png", img(col))
 for i, col in enumerate([(255, 0, 200), (0, 255, 0)]): up("dislike", f"nu{i}.png", img(col, busy=True))
+up("caption", "sub.png", img((12, 12, 12), size=(270, 480)))
 for i, col in enumerate([(10, 10, 10), (245, 240, 230), (20, 20, 40)]): up("screenshot", f"captura{i}.png", img(col, size=(270, 480)))
 up("love", "extra.png", img((90, 90, 90))); call("/api/upload?kind=love&name=extra.png", method="DELETE", raw=b"")
 ev = call("/api/taste/evidence"); evids = {x["id"]: x for x in ev["items"]}
-assert {"W01", "W02", "W03", "W04", "L01", "L05", "D01", "D02", "S01", "S03", "C01"} <= set(evids) and "L06" not in evids, sorted(evids)
+assert {"W01", "W02", "W03", "W04", "L01", "L05", "D01", "D02", "K01", "S01", "S03", "C01"} <= set(evids) and "L06" not in evids, sorted(evids)
 assert ev["missing"] == [] and set(ev["sheets"]) == {"screenshots", "images"}, ev["missing"]
 assert evids["L01"]["measures"]["palette"] and evids["D01"]["measures"]["busy"] > evids["L01"]["measures"]["busy"]
 w_docx = next(x for x in ev["items"] if x["name"] == "scrisoare.docx"); assert "Mulțumesc & pe curând" in call("/api/taste/text?name=scrisoare.docx")
 up("love", "nou.png", img((60, 60, 60))); assert next(x["id"] for x in call("/api/taste/evidence")["items"] if x["name"] == "nou.png") == "L07"     # L06 is never reused
 assert TS.stage(P)["id"] == "handoff1"
 import strategy as STG
-b1 = STG.bundle(P); assert "# TASTE (onboarding v4)" in b1 and "HAND-OFF 1" in b1 and "W01" in b1 and "screenshots_sheet.jpg" in b1 and "Draft directions" in b1 and "Nu ai nevoie de curaj" in b1
+b1 = STG.bundle(P); assert "# TASTE (onboarding v4)" in b1 and "HAND-OFF 1" in b1 and "W01" in b1 and "screenshots_sheet.jpg" in b1 and "### Draft (make the words" in b1 and "captions they love" in b1 and "Nu ai nevoie de curaj" in b1
 assert any("missing: taste/hypotheses.yaml" in x for x in STG.check(P))
 # ---- hand-off 1, written here as the AI would: 12 statements with evidence, 3 directions (from the draft)
 H = {"statements": [{"id": f"H{i:02d}", "text": f"Afirmația {i}", "axis": "pace", "evidence": [{"quote": "Nu ai nevoie de curaj", "source": "W01"}, {"image": "L02"}, {"time": "0:14", "clip": "C01"}]} for i in range(1, 13)]}
@@ -184,12 +195,26 @@ assert TS.validate_hypotheses(H, P) == [], TS.validate_hypotheses(H, P)
 TS.save(TS.tfile(P, "hypotheses.yaml"), H)
 DR = TS.draft_directions(P)
 assert len(DR["directions"]) == 3 and TS.validate_directions(DR, P) == [], TS.validate_directions(DR, P)
+import board as BD
+assert all(len(c_["options"]) == 6 for c_ in BD.categories()) and len(BD.categories()) == 4
 same = {"directions": [dict(DR["directions"][0], id=k) for k in ("D1", "D2", "D3")]}
 assert any("differ on 0 axes" in x for x in TS.validate_directions(same, P))
 bogus = json.loads(json.dumps(DR)); bogus["directions"][0]["style"]["type"] = {"fonts": {"caption_regular": "Nope.ttf"}, "captions": {"wobble": 3}}; bogus["directions"][1]["graphic"] = {"kind": "map"}
 bb = TS.validate_directions(bogus, P); assert any("Nope.ttf" in x for x in bb) and any("captions.wobble" in x for x in bb) and any("graphic.kind" in x for x in bb), bb
-TS.save(TS.tfile(P, "directions.yaml"), DR)
-yaml.safe_dump({k: (["x"] * 8 if k == "hooks" else [1, 2, 3] if k == "pillars" else {"a": 1}) for k in STG.SHAPE}, open(os.path.join(P, "strategy.yaml"), "w", encoding="utf-8")); open(os.path.join(P, "strategy.md"), "w", encoding="utf-8").write("x")
+BDD = BD.draft(P); assert BD.validate(BDD, P) == [], BD.validate(BDD, P)
+assert any("four" in x for x in BD.validate(dict(BDD, scenes=BDD["scenes"][:3]), P)) and any("recommend.motion" in x for x in BD.validate(dict(BDD, recommend=dict(BDD["recommend"], motion="x")), P))
+# every option of every category compiles to keys the engine knows, and every graphics family draws known graphics
+for c_ in BD.categories():
+    for o_ in c_["options"]:
+        st__ = BD.option_style(c_["id"], o_["id"], P, TS.answers_of(P))
+        assert TS._style_problems({k: v for k, v in st__.items() if k != "preferences"}, P, o_["id"]) == [], (o_["id"], TS._style_problems(st__, P, o_["id"]))
+assert len({json.dumps(BD.option_style("text", o_, P, TS.answers_of(P)), sort_keys=True) for o_ in BD.ids()["text"]}) == 6, "two text looks are the same"
+assert len({json.dumps(BD.option_style("motion", o_, P, TS.answers_of(P)), sort_keys=True) for o_ in BD.ids()["motion"]}) == 6, "two movements are the same"
+import previews as PV2
+for fam in BD.ids()["graphics"]:
+    g_ = BD.graphics(BDD, fam); assert [x["role"] for x in g_] == list(BD.ROLES) and all(x["kind"] in TS.GRAPHICS for s__ in g_ for x in s__["draw"])
+    compile(PV2.edit_py({"kind": "board", "scenes": g_}, [{"w": "unu", "s": 0.2, "e": 0.6}], 12.0, "punch_in"), fam, "exec")
+TS.save(BD.path(P), BDD)
 assert STG.check(P) == [], STG.check(P)
 assert TS.stage(P)["id"] == "session2"
 # ---- session 2: the mirror (contradictions to settle), the directions (previews queued), the choice
@@ -200,14 +225,17 @@ for i, x in enumerate(m_["statements"]):
 assert m_["answered"] == 12 and [c["pair"] for c in m_["conflicts"]] == [["H03", "H07"]] and TS.stage(P)["id"] == "session2"
 m_ = call("/api/taste/settle", {"pair": ["H03", "H07"], "keep": "H03", "note": "pauzele sunt ale mele"}); assert m_["conflicts"] == []
 assert call("/api/taste/answer", {"id": "H01", "answer": "maybe"}, ok=False) == 400
-dv = call("/api/taste/directions"); assert dv["ready"] and len(dv["directions"]) == 3 and all(x["preview"]["state"] == "queued" for x in dv["directions"]), dv
-nfull = lambda: sum(1 for q_ in list(pv_.q.queue) if q_[0] == "full")      # the clip's own preparation is queued too (not run here)
-assert nfull() == 3 and call("/api/taste/directions") and nfull() == 3            # asking again queues nothing new
-D1, D2, D3 = [x["id"] for x in dv["directions"]]
-mx = call("/api/taste/mix", {"base": D1, "take": {"sound": D2}}); assert mx["key"] and nfull() == 4
-assert call("/api/taste/choose", {"base": D1, "take": {"sound": "D9"}}, ok=False) == 400
-assert call("/api/taste/choose", {"base": D1, "take": {"sound": D2}})["stage"]["id"] == "handoff2"
-assert "HAND-OFF 2" in STG.bundle(P) and "Chosen direction" in STG.bundle(P)
+bv = call("/api/taste/board"); assert bv["ready"] and len(bv["categories"]) == 4 and bv["choice"] is None and bv["preview"]["state"] == "queued" and len(bv["scenes"]) == 4, bv
+njob = lambda kind: sum(1 for q_ in list(pv_.q.queue) if q_[0] == kind)      # the clip's own preparation is queued too (not run here)
+nfull = lambda: njob("full")
+assert njob("board") == 1 and call("/api/taste/board") and njob("board") == 1            # asking again queues nothing new
+PICK = dict(bv["recommend"], text="hand", colour="fresh")
+assert call("/api/taste/board/preview", {"pick": PICK})["key"] != bv["preview"]["key"] and njob("board") == 2
+assert call("/api/taste/board/preview", {"pick": dict(PICK, motion="punchy")})["key"] == call("/api/taste/board/preview", {"pick": PICK})["key"] or PICK["motion"] != "punchy"
+assert call("/api/taste/board/play", {"pick": PICK})["key"] and nfull() == 1
+assert call("/api/taste/board/choose", {"pick": dict(PICK, text="nope")}, ok=False) == 400 and call("/api/taste/board/choose", {"pick": {"text": "hand"}}, ok=False) == 400
+assert call("/api/taste/board/choose", {"pick": PICK})["stage"]["id"] == "handoff2" and BD.chosen(P) == PICK
+assert "HAND-OFF 2" in STG.bundle(P) and "storyboard choice" in STG.bundle(P)
 # ---- hand-off 2: 16 pairs inside the chosen direction, each with a prediction
 PAIRS = []
 for i in range(1, 17):
@@ -215,15 +243,15 @@ for i in range(1, 17):
     if i in (13, 14): PAIRS.append({"id": f"P{i:02d}", "kind": "word", "axis": "words", "sentence": "Nu ai nevoie de curaj azi", "predict": "curaj"}); continue
     PAIRS.append({"id": f"P{i:02d}", "axis": ax, "question": "Care e mai mult tu?", "a": {"label": "italic", "style": {"captions": {"accent_style": "highlight"}}},
                   "b": {"label": "marker", "style": {"captions": {"accent_style": "marker_swipe"}}, "graphic": "none"}, "predict": "a", "because": "H03"})
-PR = {"direction": D1, "pairs": PAIRS}
-assert any("predict must be a or b" in x for x in TS.validate_pairs({"direction": D1, "pairs": [dict(PAIRS[0], predict=None)] + PAIRS[1:]}, P, TS.directions(P)))
-assert any("direction must be the chosen one" in x for x in TS.validate_pairs({"direction": D2, "pairs": PAIRS}, P, TS.directions(P)))
+PR = {"direction": "storyboard", "pairs": PAIRS}
+assert any("predict must be a or b" in x for x in TS.validate_pairs({"direction": "storyboard", "pairs": [dict(PAIRS[0], predict=None)] + PAIRS[1:]}, P, TS.directions(P)))
+assert any("direction must be the chosen one" in x for x in TS.validate_pairs({"direction": "D2", "pairs": PAIRS}, P, TS.directions(P)))
 TS.save(TS.tfile(P, "pairs.yaml"), PR); assert TS.validate_pairs(PR, P, TS.directions(P)) == [] and TS.stage(P)["id"] == "eyetest"
 # ---- the eye test: no prediction reaches the page before the pick; "why" only on a miss; an axis stops after 3 right predictions in a row
 e_ = call("/api/taste/eye"); raw = json.dumps(e_)
 assert e_["ready"] and e_["current"] == "P01" and "predict" not in raw and "because" not in raw and "H03" not in raw
 assert e_["pairs"][0]["preview"]["a"]["state"] == "queued" and e_["pairs"][12]["kind"] == "word" and e_["pairs"][12]["words"][4] == "curaj"
-assert nfull() == 4 + 2                      # 14 A/B pairs with the same two sides: each side renders once
+assert nfull() == 1 + 2                      # 14 A/B pairs with the same two sides: each side renders once
 picks = {"P01": "b", "P02": "a", "P03": "a", "P04": "a", "P05": "a", "P07": "a", "P08": "a", "P13": "curaj", "P14": "azi", "P15": "a", "P16": "b"}
 seen = []
 while True:
@@ -285,10 +313,10 @@ rr = call("/api/taste/rules"); assert rr["ready"] and "Semnătura" in rr["markdo
 fz = call("/api/finish", {"v": 4}); assert fz["ok"] and FIN["v"] == 4 and st_.data["current4"] == "V13" and st_.data["done"]
 sy = yaml.safe_load(open(os.path.join(P, "style.yaml"), encoding="utf-8")); by = yaml.safe_load(open(os.path.join(P, "brief.yaml"), encoding="utf-8"))
 assert [c_["file"] for c_ in sy["preferences"]["custom_elements"]] == ["elements/e0.html", "elements/e1.html"] and sy["preferences"]["custom_elements"][0]["variables"] == {"title": "da"}
-ds = TS.directions(P); spec, _g = TS.direction_spec(ds, ds["choice"])
+spec, _g = TS.chosen_spec(P)
 assert sy["captions"]["size"] == 84 and sy["rhythm"]["key_zoom"] != "punch_in" and sy["captions"]["accent_style"] in ("highlight", "marker_swipe")
 if "fonts" in (spec or {}) and spec["fonts"].get("caption_regular"): assert sy["fonts"]["caption_regular"] == spec["fonts"]["caption_regular"]
-assert by["taste"]["direction"]["base"] == D1 and by["taste"]["direction"]["take"] == {"sound": D2} and by["taste"]["eye_test"]["hits"] == n_hit and by["style_priority"].startswith("taste_first")
+assert by["taste"]["storyboard"] == PICK and sy["preferences"]["graphics_family"] == PICK["graphics"] and sy["captions"]["accent_style"] and by["taste"]["eye_test"]["hits"] == n_hit and by["style_priority"].startswith("taste_first")
 assert CP.check_keys(sy) == [], CP.check_keys(sy)
 docf = os.path.join(P, "identitatea-mea-video.md"); doc4 = open(docf, encoding="utf-8").read()
 for k_ in ("## Constituția gustului meu", "### Semnătura", "**keep-pauses** (confirmată)", "### Niciodată", "Culori neon", "### Cum arată", "### Cum sună", "Am prezis",

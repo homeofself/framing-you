@@ -140,15 +140,24 @@ It checks the tools, builds a local Python environment, fetches HyperFrames and 
 and roughly how long it takes. If it stops, the last line says what is missing and how to fix it; fix it and run it again (it is safe
 to run again). The first video later downloads the speech-recognition model (about 3 GB) once.
 
-### 5. Before the onboarding: what to have ready
+### 5. Before the onboarding: collect their things, one at a time
 
-Tell the creator, in a short list:
-- a clip of 20–60 s talking to the camera, in each format they use (9:16 vertical, 16:9 wide). A phone video is fine. **Required:**
-  every choice is shown on **their own** face;
-- 2–5 texts they wrote; 5–10 images of anything they love and 2–3 they can't stand;
-- 3–30 screenshots of graphics they like. Most creators have no reference videos: screenshots are the main path;
-- their logo, and their brand book if they have one (PDF or images);
-- optional: links to their best videos.
+First make a folder `FramingYou materials` on their Desktop and open it for them. Then ask for **one item per message**, say in one
+sentence why you want it and how to get it, and **wait** until they have it (or say they don't) before asking for the next:
+
+1. **A clip** of 20–60 s talking to the camera, in each format they use (9:16 vertical, 16:9 wide). A phone video is fine.
+   **Required:** every choice is shown on **their own** face.
+2. **5 captions they love:** screenshots of videos whose captions they like (pause on the caption, take a screenshot; tell them the
+   keys on their computer or phone).
+3. **5 graphics they love:** screenshots of titles, cards, lists, drawings from videos or posts. Most creators have no reference
+   videos: screenshots are the main path.
+4. **Their brand:** logo, brand book (PDF or images) or just the colour codes. Nothing yet is fine.
+5. **2–5 texts they wrote:** posts, emails, an offer page. Unpolished.
+6. **5–10 images of anything they love, and 2–3 they can't stand.**
+7. **Their website or social page**, and optionally links to their own best videos.
+
+Don't send the whole list at once. Never do anything with what is in the folder beyond this onboarding. They add each item on the
+page at the step that asks for it.
 
 ### 6. The onboarding (about 40 minutes, once, in two sittings)
 
@@ -162,7 +171,7 @@ cd ~/FramingYou && ./fyem onboard
 `./fyem` works as written.)
 
 It opens a page in their browser (it runs only on this computer). Every click is saved; running `./fyem onboard` again continues
-where they left off. **You have three hand-offs.** The page tells them what to say to you; each time:
+where they left off. **You have four hand-offs.** The page tells them what to say to you; each time:
 
 ```bash
 cd ~/FramingYou && ./fyem strategy --profile profiles/me          # prints what you read, and which files to write
@@ -171,9 +180,13 @@ cd ~/FramingYou && ./fyem strategy --check --profile profiles/me  # fix what it 
 
 | They say | You write, in `profiles/me/taste/` |
 |---|---|
-| "I finished session 1" | `hypotheses.yaml` (10–15, each with evidence) and `directions.yaml` (exactly 3) |
-| "I picked the direction" | `pairs.yaml` (15–20, each with your prediction) |
+| "I filled in my business facts" | `profiles/me/strategy.md` and `strategy.yaml` (`docs/STRATEGY.md`): who their customer is, what they sell, what hurts, the promise, the pillars, the action |
+| "I finished session 1" | `hypotheses.yaml` (10–15, each with evidence) and `storyboard.yaml` (the four scenes of their clip and what you recommend) |
+| "I picked my storyboard" | `pairs.yaml` (15–20, each with your prediction) |
 | "I finished the test" | `rules.yaml` (signature, never, rules), then their own graphics (below) |
+
+The first hand-off comes early, while they are still on the page: understand the business before anything is designed (read their
+website if they gave one; put doubts under `questions:`, never guesses as facts). They correct a one-page summary and confirm it.
 
 **Their own graphics.** From the screenshots they gave you, design 3–5 original elements (`docs/ELEMENTS.md`; the bundle lists what to write), then:
 
@@ -194,8 +207,8 @@ same server; `./fyem onboard --step C7` opens one card.
 ### 7. After the onboarding
 
 Follow `CLAUDE.md`:
-1. The personal-brand strategy (`docs/STRATEGY.md`): write `strategy.md` and `strategy.yaml`, show them the positioning, the pillars
-   and the questions, and correct what they say.
+1. The personal-brand strategy (`docs/STRATEGY.md`): you wrote it at the first hand-off and they corrected it. Add what the rest of
+   the onboarding taught you (their best videos, their brand book) without undoing their corrections, and ask the open questions.
 2. Ask for their first video: *"Put your raw video in a folder and tell me what it's about."*
 
 Next time, they can open their assistant directly in `~/FramingYou`, so it reads these notes by itself.
@@ -214,8 +227,14 @@ Before each video read `profiles/me/brief.yaml`, `strategy.yaml`, `taste/rules.y
 
 Then `CLAUDE.md` and `docs/ENGINE.md`: write `edit.py` (times always from spoken words;
 their approved graphics first: `preferences.custom_elements`, `X.element`), `./fyem run <project>`, fix every TEXT CHECK and HEAD CHECK
-line it prints, look at the frames,
-deliver the MP4 with and without captions and the SRT. Write `<project>/decisions.md`: each choice with the rule it comes from.
+line it prints. Write `<project>/decisions.md`: each choice with the rule it comes from.
+
+**Their storyboard comes before the render** (`docs/STORYBOARD.md`). For a creator who chose a storyboard in the onboarding,
+`./fyem run` stops before rendering and draws one frame per scene. Look at the frames yourself (`work/storyboard/`), then open
+`./fyem review <project>` (in the background): they approve, or ask for changes scene by scene. For changes, read
+`work/storyboard_review.json` (scene times in `work/storyboard.json`), change `edit.py`, run `./fyem run <project> --from graphics`
+and ask them again. Once they approve, the same command renders. **Never approve for them** and never edit `storyboard.status`.
+Then deliver the MP4 with and without captions and the SRT.
 
 Any size or frame rate is fine: when a file isn't 1080x1920 / 1920x1080 at 25 fps, `new` writes a converted copy into the project
 folder (the original is never changed). Tell the creator in one line when that happens. HDR footage looks washed out: ask for an SDR

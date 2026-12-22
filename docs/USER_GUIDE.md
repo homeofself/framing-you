@@ -123,19 +123,23 @@ A page opens in your browser. It runs only on your computer (its address starts 
 you can close it at any time and continue later: ask your assistant to *"continue my onboarding"*, or double-click **Start
 Onboarding Process** in the `FramingYou` folder.
 
-Three times the page waits for your assistant to think. It shows you the sentence to say to it, and moves on by itself when it's ready.
+Before the page opens, your assistant asks you for your things one at a time (a clip, captions and graphics you love, your brand,
+a few texts, images you love and can't stand) and waits for each.
+
+Four times the page waits for your assistant to think. It shows you the sentence to say to it, and moves on by itself when it's ready.
 
 ### Session 1: what you show (about 15 minutes)
 
 | What you do | Tip |
 |---|---|
 | Choose your language and format (9:16, 16:9 or both) | |
+| Answer a few facts: what you do, who you talk to, their problem, where you publish, how long, what people should do at the end, your website | The more specific, the better. *"Women aged 30–45 who run a service business alone and feel guilty about raising their prices."* |
+| **Check your customer profile** | Your assistant writes what it understood about your business and your customer. Correct anything that isn't so, then confirm. Everything else is built on it. |
 | Upload your clip | Talk the way you usually talk. If you make both formats, upload one clip for each. |
 | Add texts you wrote | Don't polish them. Your voice is read from them. |
-| Add images you love, images you can't stand, and screenshots of graphics you like | Anything counts: a book cover, a room, a poster. The screenshots become your own original graphics (session 2). |
+| Add images you love, images you can't stand, screenshots of captions and of graphics you like | Anything counts: a book cover, a room, a poster. The screenshots become your own original graphics (session 2). |
 | Add your logo, brand book, name, colours | Optional except your name. |
 | Add your best videos | Optional links, downloaded to your computer and studied for their hooks and structure. |
-| Answer a few facts: what you do, who you talk to, their problem, where you publish, how long, what people should do at the end | The more specific, the better. *"Women aged 30–45 who run a service business alone and feel guilty about raising their prices."* |
 
 Then tell your assistant: **"I finished session 1."** While you wait, your clip is prepared in the background (about 10 minutes for a
 3-minute 4K clip).
@@ -144,7 +148,9 @@ Then tell your assistant: **"I finished session 1."** While you wait, your clip 
 
 1. **The mirror.** 10–15 statements about you, each with its proof (something you wrote, an image, a moment in your clip). Answer
    *true*, *false*, or *true, but I want to change it*.
-2. **Three directions** on your own clip. Pick one, or take parts of two.
+2. **Your storyboard:** four moments from your own clip (opening, main point, example, ending). Choose the text, graphics, motion
+   and colour, six looks each; the frames change as you choose, and *Play* shows it moving. What your assistant recommends is already
+   picked.
 3. **The eye test.** 15–20 pairs: which one is more you? Before you choose, the assistant has already written down what it thinks
    you'll pick. When it guesses wrong, it asks why. At the end it tells you how many it got right.
 4. **Your graphics.** From your screenshots your assistant designs 3–5 graphics that are only yours: inspired by what you liked, never
@@ -248,11 +254,13 @@ With raw footage, the rough cut and your approval come first (6.1b). Then:
 3. **Proposes a plan** in plain words, for example:
    > I'll put the invoice on "invoice" (0:12) and the calendar on "empty" (0:19), a doodle flow for "cost → value → price" while you
    > explain it, accent words *price* and *value*, and a push-in on "you don't sell hours". OK?
-4. **Renders** the video. It finds your face in every frame, cuts you out so the cards sit behind your head, draws the graphics,
+4. **Shows you the storyboard** before making the video: one frame per scene, with what you say and what appears. On the review
+   page, press a frame to see it move; keep, change or remove each scene; then **approve**. Nothing is rendered until you do.
+5. **Renders** the video. It finds your face in every frame, cuts you out so the cards sit behind your head, draws the graphics,
    writes the captions, mixes the sound and masters the loudness for social platforms.
-5. **Checks** the result frame by frame: that your face is never covered, the text is big enough, stays up long enough and isn't hidden by the app's buttons, and the sound levels
+6. **Checks** the result frame by frame: that your face is never covered, the text is big enough, stays up long enough and isn't hidden by the app's buttons, and the sound levels
    are right. It fixes what it finds before showing you.
-6. **Delivers** the files.
+7. **Delivers** the files.
 
 How long it takes depends on the length of the video and your computer. On a recent Mac, transcribing a minute of speech takes
 seconds; the cutout and the final render take longest. On Windows without an NVIDIA graphics card, everything runs on the processor
@@ -355,7 +363,7 @@ Everything below follows your style (fonts, colours, accent, sound) and appears 
   pop."*
 - **Choose from the cards:** *"Open the captions card"*. Your assistant runs `./fyem onboard --step C3`, you choose, click
   Finish, and your style is updated.
-- **Redo part of your taste:** *"Continue my onboarding, I want to change my direction"*.
+- **Redo part of your taste:** *"Continue my onboarding, I want to change my storyboard"*.
 - **For one video only:** say "only for this video".
 - **New things you like:** *"Here are more screenshots of graphics I like, update my taste."*
 
@@ -527,7 +535,7 @@ You never need these, but here they are. On Windows, write `.\fyem.cmd` instead 
 | `./fyem doctor` | Check the computer and say how to fix what's missing. |
 | `./fyem new projects/raising-prices --raw ~/Videos/raising-prices --profile profiles/me` | Create a project from raw footage (add `--script script.txt` if there is one). |
 | `./fyem cut projects/raising-prices` | Propose the rough cut; add `--render` to make it. |
-| `./fyem review projects/raising-prices` | The review page: the rough cut to approve, or the finished video to react to. |
+| `./fyem review projects/raising-prices` | The review page: the rough cut or the storyboard to approve, or the finished video to react to. |
 | `./fyem handmade` | Make your own paper, tape, marks and transitions in your profile. |
 | `./fyem strategy --profile profiles/me` | Gather everything for the taste hand-off that is due and for the strategy; `--check` validates the files written. |
 | `./fyem refs --profile profiles/me` | Finish downloading and measuring reference videos; `--add <link>` adds one. |

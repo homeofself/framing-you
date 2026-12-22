@@ -1,16 +1,16 @@
 """Onboarding v4, "understands your style better than you" (docs/ONBOARDING.md): the creator's taste files, their schemas and the logic
-of session 2 (the mirror, the directions, the eye test). The page and the server call these functions; the AI writes the hand-off files
+of session 2 (the audience profile, the mirror, the storyboard, the eye test). The page and the server call these functions; the AI writes the hand-off files
 and checks them with `./fyem strategy --check`; `./fyem strategy --profile <p>` prints the bundle of the hand-off that is due (bundle()).
 
 <profile>/taste/
   evidence/index.json         everything given in session 1, each item with a stable id the AI cites: C01 clip, W01 writing, L01 loved image,
-                              D01 disliked image, S01 screenshot of a graphic they like, B01 brand file, V01 own best video, R01 reference video
+                              D01 disliked image, K01 captions they love, S01 screenshot of a graphic they like, B01 brand file, V01 own best video, R01 reference video
   evidence/<folder>/          writing/ (pasted text, .txt .md .pdf .docx; the extracted text in writing/.text/), love/, dislike/, screenshots/
                               (each image has a small copy in .thumbs/ and its palette and measures in the index)
   evidence/screenshots_sheet.jpg, evidence/images_sheet.jpg     the contact sheets the AI reads (every tile labelled with its id)
   hypotheses.yaml   hand-off 1 (AI)   10-15 statements, each with its evidence; the page adds the answers and the settled contradictions
-  directions.yaml   hand-off 1 (AI)   3 directions that differ on at least 3 of the 5 axes; the page adds the choice (one, or parts of two)
-  pairs.yaml        hand-off 2 (AI)   15-20 pairs inside the chosen direction, each with a prediction the page never shows before the pick
+  storyboard.yaml   hand-off 1 (AI)   the four scenes of their storyboard and the recommended looks (board.py); the page adds the choice
+  pairs.yaml        hand-off 2 (AI)   15-20 pairs inside their storyboard choice, each with a prediction the page never shows before the pick
   choices.yaml      the page          every pick with its time, the prediction, the reason when asked, the skipped pairs, the score
   rules.yaml        hand-off 3 (AI)   judgment rules (when / do / because, status, evidence), the signature moves, the never list
 
@@ -23,14 +23,14 @@ TEMPLATE = os.path.join(ROOT, "profiles", "_template")
 AXES = ("type", "density", "motion", "sound", "colour")
 STATUS = ("confirmed", "inferred", "testing")
 ANSWERS = ("true", "false", "change")
-KINDS = {"writing": "W", "love": "L", "dislike": "D", "screenshot": "S"}            # what the client uploads in session 1
-FOLDER = {"writing": "writing", "love": "love", "dislike": "dislike", "screenshot": "screenshots"}
+KINDS = {"writing": "W", "love": "L", "dislike": "D", "caption": "K", "screenshot": "S"}            # what the client uploads in session 1
+FOLDER = {"writing": "writing", "love": "love", "dislike": "dislike", "caption": "captions", "screenshot": "screenshots"}
 OTHER = {"clip": "C", "brand": "B", "own_video": "V", "reference_video": "R"}         # indexed from the v3 folders
 IMAGE = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".avif")
 TEXT = (".txt", ".md", ".pdf", ".docx")
 VIDEO = (".mp4", ".mov", ".m4v", ".mkv", ".webm")
-WANT = {"writing": 2, "love": 5, "dislike": 2, "screenshot": 1}                     # the least session 1 asks for (the page says so)
-ADVICE = {"writing": (2, 30), "love": (5, 10), "dislike": (2, 3), "screenshot": (3, 30)}
+WANT = {"writing": 2, "love": 5, "dislike": 2, "caption": 1, "screenshot": 1}       # the least session 1 asks for (the page says so)
+ADVICE = {"writing": (2, 30), "love": (5, 10), "dislike": (2, 3), "caption": (5, 10), "screenshot": (3, 30)}
 GRAPHICS = ("none", "banner", "title", "bigstat", "flow", "icon_list", "search", "layout")      # what a preview can draw (previews.edit_py)
 N_HYP, N_PAIRS, N_SIGNATURE = (10, 15), (15, 20), (2, 3)
 SETTLE_AFTER = 3            # the eye test stops asking about an axis after this many picks in a row on it that matched the prediction
@@ -103,8 +103,13 @@ def kind_dir(p, kind): return os.path.join(edir(p), FOLDER[kind])
 def tfile(p, name): return os.path.join(p, "taste", name)
 def is_v4(p): return os.path.isdir(os.path.join(tdir(p), "evidence"))     # not just taste/: the review page writes taste/log.yaml for any profile
 def has_results(p):
-    """the taste changes something: a direction was chosen or the rules are written (an empty taste/ folder changes nothing)"""
-    return is_v4(p) and bool((directions(p) or {}).get("choice") or rules(p))
+    """the taste changes something: the storyboard was chosen or the rules are written (an empty taste/ folder changes nothing)"""
+    return is_v4(p) and bool(_bd().chosen(p) or (directions(p) or {}).get("choice") or rules(p))
+
+
+def _bd():
+    import board        # board.py imports this module
+    return board
 
 
 def has_evidence(p): return is_v4(p) and bool(index(p, False).get("items") or has_results(p) or os.path.exists(tfile(p, "hypotheses.yaml")))
@@ -254,7 +259,7 @@ def index(p, refresh=True):
 def _sheets(p, items, old):
     """the contact sheets: screenshots_sheet.jpg (S01 ...) and images_sheet.jpg (L01 ... loved, D01 ... disliked)"""
     out = {}
-    for key, kinds in (("screenshots", ("screenshot",)), ("images", ("love", "dislike"))):
+    for key, kinds in (("screenshots", ("caption", "screenshot")), ("images", ("love", "dislike"))):
         tiles = [(os.path.join(p, it["thumb"]), it["id"], it["kind"]) for it in items if it["kind"] in kinds and it.get("thumb") and os.path.exists(os.path.join(p, it["thumb"]))]
         dst = os.path.join(edir(p), f"{key}_sheet.jpg"); sig = hashlib.sha1(json.dumps([(t[1], os.path.getsize(t[0])) for t in tiles]).encode()).hexdigest()[:12]
         if not tiles:
@@ -268,11 +273,11 @@ def _sheets(p, items, old):
 
 def _sheet(tiles, out, cols=4, w=300):
     from PIL import Image, ImageDraw
-    colour = {"love": (46, 160, 90), "dislike": (214, 69, 65), "screenshot": (255, 214, 0)}
+    colour = {"love": (46, 160, 90), "dislike": (214, 69, 65), "screenshot": (255, 214, 0), "caption": (90, 170, 255)}
     ims = []
     for path, label, kind in tiles:
         im = Image.open(path).convert("RGB"); im = im.resize((w, max(1, round(w * im.height / im.width))))
-        d = ImageDraw.Draw(im); tag = label + {"love": " LOVE", "dislike": " DISLIKE", "screenshot": ""}[kind]
+        d = ImageDraw.Draw(im); tag = label + {"love": " LOVE", "dislike": " DISLIKE", "screenshot": "", "caption": " CAPTIONS"}[kind]
         d.rectangle([0, 0, 8 + 8 * len(tag), 22], fill=(0, 0, 0)); d.text((5, 5), tag, fill=colour[kind])
         d.rectangle([0, 0, im.width - 1, im.height - 1], outline=colour[kind], width=3); ims.append(im)
     h = max(i.height for i in ims); rows = (len(ims) + cols - 1) // cols
@@ -562,7 +567,8 @@ def validate_pairs(pr, p, dirs=None):
     if not isinstance(ps, list): return ["pairs.yaml: needs `pairs:` (a list)"]
     if not N_PAIRS[0] <= len(ps) <= N_PAIRS[1]: bad.append(f"pairs.yaml: {len(ps)} pairs, want {N_PAIRS[0]}-{N_PAIRS[1]}")
     ch = (dirs or {}).get("choice") or {}
-    if ch and (pr or {}).get("direction") != ch.get("base"): bad.append(f"pairs.yaml: direction must be the chosen one ({ch.get('base')})")
+    want = "storyboard" if _bd().chosen(p) else ch.get("base")
+    if want and (pr or {}).get("direction") != want: bad.append(f"pairs.yaml: direction must be the chosen one ({want})")
     seen = set()
     for x in ps:
         w = f"pairs.yaml {x.get('id') if isinstance(x, dict) else x!r}"
@@ -624,17 +630,22 @@ def validate_rules(r, p):
 
 def stage(p):
     """where the v4 onboarding of this profile is: {id, text, missing}; ids in order:
-    session1 -> handoff1 -> session2 -> handoff2 -> eyetest -> handoff3 -> elements (-> redo -> elements) -> finish -> done
+    session1 -> audience (their profile, confirmed by them, before anything is designed) -> session1 -> handoff1 -> session2 -> handoff2 -> eyetest -> handoff3 -> elements (-> redo -> elements) -> finish -> done
     (elements, redo: only with screenshots or reference videos; the graphics designed from them, for the client's yes)"""
     if not is_v4(p): return {"id": "v3", "text": "no taste/ folder: a v3 profile"}
     miss = session1_missing(p)
     hyp, dirs = load(tfile(p, "hypotheses.yaml")), load(tfile(p, "directions.yaml"))
-    if hyp is None or dirs is None or validate_hypotheses(hyp, p) or validate_directions(dirs, p):
+    a = answers_of(p)
+    if hyp is None and (a.get("B1") or a.get("B3")) and not (a.get("V15") or {}).get("confirmed"):
+        return {"id": "audience", "written": not audience_problems(p),
+                "text": "waiting for the client: they check their audience profile" if not audience_problems(p) else "AUDIENCE: write strategy.md and strategy.yaml from their facts, before anything is designed"}
+    legacy = dirs is not None and not validate_directions(dirs, p)          # a profile from before the storyboard
+    if hyp is None or validate_hypotheses(hyp, p) or not (_bd().ready(p) or legacy):
         return {"id": "handoff1" if not miss else "session1", "missing": miss,
-                "text": "HAND-OFF 1: write taste/hypotheses.yaml and taste/directions.yaml" + (f" (session 1 still misses: {', '.join(f'{k} {h}/{w_}' for k, h, w_ in miss)})" if miss else "")}
+                "text": "HAND-OFF 1: write taste/hypotheses.yaml and taste/storyboard.yaml" + (f" (session 1 still misses: {', '.join(f'{k} {h}/{w_}' for k, h, w_ in miss)})" if miss else "")}
     unanswered = [s["id"] for s in hyp["statements"] if s.get("answer") is None]
-    if unanswered or conflicts(hyp) or not dirs.get("choice"):
-        return {"id": "session2", "text": "waiting for the client: the mirror and the directions (session 2)", "unanswered": unanswered}
+    if unanswered or conflicts(hyp) or not (_bd().chosen(p) or (legacy and dirs.get("choice"))):
+        return {"id": "session2", "text": "waiting for the client: the mirror and their storyboard (session 2)", "unanswered": unanswered}
     pr = load(tfile(p, "pairs.yaml"))
     if pr is None or validate_pairs(pr, p, dirs): return {"id": "handoff2", "text": "HAND-OFF 2: write taste/pairs.yaml inside the chosen direction"}
     if not (load(tfile(p, "choices.yaml"), {}) or {}).get("done"): return {"id": "eyetest", "text": "waiting for the client: the eye test"}
@@ -651,8 +662,8 @@ def stage(p):
 
 
 def element_sources(p):
-    """what their own graphics are designed from: the screenshots and the videos they like"""
-    return {it["id"] for it in index(p, False).get("items", []) if it["kind"] in ("screenshot", "reference_video") and not it.get("error")}
+    """what their own graphics are designed from: the captions and screenshots and the videos they like"""
+    return {it["id"] for it in index(p, False).get("items", []) if it["kind"] in ("caption", "screenshot", "reference_video") and not it.get("error")}
 
 
 def element_problems(p):
@@ -663,7 +674,11 @@ def element_problems(p):
 def check(p):
     """`./fyem strategy --check` for a v4 profile: every taste file present is valid, and the hand-off that is due is written"""
     if not is_v4(p): return []
+    if stage(p)["id"] == "audience": return audience_problems(p)
     bad = []; dirs = None
+    if os.path.exists(_bd().path(p)):
+        try: bad += _bd().validate(_bd().load(p), p)
+        except ValueError as e: bad.append(str(e))
     for name, fn in (("hypotheses.yaml", validate_hypotheses), ("directions.yaml", validate_directions)):
         try:
             d = load(tfile(p, name))
@@ -676,7 +691,7 @@ def check(p):
             if d is not None: bad += fn(d, p)
         except ValueError as e: bad.append(str(e))
     st = stage(p)["id"]
-    need = {"handoff1": ("hypotheses.yaml", "directions.yaml"), "handoff2": ("pairs.yaml",), "handoff3": ("rules.yaml",)}.get(st, ())
+    need = {"handoff1": ("hypotheses.yaml", "storyboard.yaml"), "handoff2": ("pairs.yaml",), "handoff3": ("rules.yaml",)}.get(st, ())
     bad += [f"missing: taste/{n} (due now: {st})" for n in need if not os.path.exists(tfile(p, n))]
     if st in ("handoff3", "redo") and os.path.exists(tfile(p, "rules.yaml")) and element_sources(p):
         bad += element_problems(p)
@@ -779,6 +794,12 @@ def direction_spec(d, choice=None):
 
 
 def chosen_spec(p):
+    """(style, graphic) the eye test stays inside: their storyboard choice (or, in an older profile, the chosen direction)"""
+    B = _bd(); ch = B.chosen(p)
+    if ch:
+        g = B.graphics(B.load(p), ch["graphics"])
+        first = next((dict(x, at=s["at"]) for s in g for x in s["draw"] if x["kind"] != "layout"), {"kind": "none"})
+        return B.style_of(p, ch), first
     d = directions(p)
     return direction_spec(d, (d or {}).get("choice")) if d and d.get("choice") else ({}, None)
 
@@ -877,12 +898,14 @@ def rules(p):
 
 
 def style_overrides(p):
-    """what the taste adds to style.yaml, in order: the chosen direction (or the mix), the sides picked in the eye test, the plain values of
+    """what the taste adds to style.yaml, in order: their storyboard choice, the sides picked in the eye test, the plain values of
     the rules that are confirmed or inferred (never `testing`) -> (style dict, notes)"""
     if not is_v4(p): return {}, []
     st, notes = {}, []
     d = directions(p)
-    if d and d.get("choice") and not validate_directions(d, p):
+    if _bd().chosen(p):
+        st = _bd().style_of(p, _bd().chosen(p)); notes.append("storyboard " + ", ".join(f"{k} {v}" for k, v in _bd().chosen(p).items()))
+    elif d and d.get("choice") and not validate_directions(d, p):
         st, _g = direction_spec(d, d["choice"]); notes.append(f"direction {d['choice']['base']}" + (f" + {d['choice']['take']}" if d["choice"].get("take") else ""))
     pr = pairs(p) or {}; byp = {x.get("id"): x for x in pr.get("pairs") or []}
     for x in _choices(p).get("picks") or []:
@@ -901,7 +924,8 @@ def brief(p, lang="ro"):
     h = load(tfile(p, "hypotheses.yaml"), {}) or {}; d = directions(p) or {}; c = _choices(p); r = rules(p) or {}
     ans = [s.get("answer") for s in h.get("statements") or [] if isinstance(s, dict)]
     by = {x["id"]: x for x in d.get("directions") or []}; ch = d.get("choice") or {}
-    return {"files": "taste/ (hypotheses, directions, pairs, choices, rules) + taste/evidence/index.json",
+    return {"files": "taste/ (hypotheses, storyboard, pairs, choices, rules) + taste/evidence/index.json",
+            "storyboard": _bd().chosen(p),
             "mirror": {k: ans.count(k) for k in ANSWERS} if ans else None,
             "direction": {"base": ch.get("base"), "name": _t((by.get(ch.get("base")) or {}).get("name"), lang), "take": ch.get("take") or {},
                           "axes": {ax: (by.get((ch.get("take") or {}).get(ax, ch.get("base"))) or {}).get("axes", {}).get(ax) for ax in AXES}} if ch else None,
@@ -938,7 +962,10 @@ def constitution(p, lang="ro", style=None):
     L += ["", "### " + ("Cum arată" if ro else "Look"), ""]
     if r.get("look"): L += [_t(r["look"], lang), ""]
     d = directions(p) or {}; ch = d.get("choice") or {}; by = {x["id"]: x for x in d.get("directions") or []}
-    if ch:
+    sb = _bd().chosen(p)
+    if sb:
+        L.append(f"- Storyboard: " + " · ".join(f"{_t(c_['label'], lang)}: **{_t((_bd().option(c_['id'], sb[c_['id']]) or {}).get('label'), lang)}**" for c_ in _bd().categories()))
+    elif ch:
         axes = {ax: (by.get((ch.get("take") or {}).get(ax, ch["base"])) or {}).get("axes", {}).get(ax) for ax in AXES}
         L.append(f"- {'Direcția' if ro else 'Direction'}: **{_t((by.get(ch['base']) or {}).get('name'), lang)}**" + (f" + {', '.join(f'{a_} {s}' for a_, s in ch.get('take', {}).items())}" if ch.get("take") else "")
                  + " — " + ", ".join(f"{a_}: {v}" for a_, v in axes.items()))
@@ -1009,7 +1036,7 @@ def bundle(p, lang=None):
             with open(os.path.join(p, it["text_file"]), encoding="utf-8") as fh: txt = fh.read()
         L += [f"- **{it['id']}** writing `{os.path.join(p, it['file'])}` ({it.get('words', 0)} words)" + (f" ERROR: {it['error']}" if it.get("error") else ""), "",
               "> " + re.sub(r"\n+", "\n> ", txt.strip()[:6000]) + (" […]" if len(txt) > 6000 else ""), ""]
-    for kind, title in (("love", "images they love"), ("dislike", "things they dislike (the never list starts here)"), ("screenshot", "screenshots of graphics they like (the main reference)")):
+    for kind, title in (("love", "images they love"), ("dislike", "things they dislike (the never list starts here)"), ("caption", "captions they love (follow these for the captions)"), ("screenshot", "screenshots of graphics they like (the main reference)")):
         xs = [x for x in items if x["kind"] == kind]
         if not xs: continue
         L += [f"### {title}", ""]
@@ -1030,7 +1057,8 @@ def bundle(p, lang=None):
     music = sorted(f for f in os.listdir(os.path.join(p, "music")) if not f.startswith(".")) if os.path.isdir(os.path.join(p, "music")) else []
     L += [f"**Fonts in the profile:** {', '.join(fonts) or '(none)'}", f"**Music (the client's own tracks; there is no built-in music):** {', '.join(music) or '(none: no music)'}", ""]
     sid = st["id"]
-    if sid in ("session1", "handoff1"): L += _handoff1(p, a, lang)
+    if sid == "audience": L += _audience_brief(p) if not st.get("written") else ["(written: the client is checking it on the page)", ""]
+    elif sid in ("session1", "handoff1"): L += _handoff1(p, a, lang)
     elif sid in ("session2", "handoff2"): L += _mirror_lines(p, lang) + (_handoff2(p, lang) if sid == "handoff2" else ["(waiting for the client: nothing to write now)", ""])
     elif sid in ("eyetest", "handoff3"): L += _mirror_lines(p, lang) + _eye_lines(p, lang) + (_handoff3(p) if sid == "handoff3" else ["(waiting for the client: nothing to write now)", ""])
     elif sid == "elements": L += ["(waiting for the client: they are looking at their graphics on the page; nothing to write now)", ""]
@@ -1075,8 +1103,8 @@ layout {mode: split|top|green, bg: dark|light|<file in backgrounds/>, at}. `at` 
 preview window (above); missing words fall back to a third of the way in."""
 
 SCHEMA_P = """```yaml
-direction: D2                  # the chosen base direction
-pairs:                         # 15-20, most testing judgment, all inside the chosen direction
+direction: storyboard          # their storyboard choice
+pairs:                         # 15-20, most testing judgment, all inside that look
   - id: P01
     axis: emphasis             # what it tests; after 3 correct predictions in a row on an axis the page stops asking about it
     question: "Care e mai mult tu?"
@@ -1112,6 +1140,81 @@ sound: "…one paragraph: the sound…"                  # optional
 ```"""
 
 
+def audience_problems(p):
+    """the part of strategy.yaml the client checks before anything is designed"""
+    s = load(os.path.join(p, "strategy.yaml"))
+    if not isinstance(s, dict): return ["missing: strategy.yaml (their audience profile; docs/STRATEGY.md)"]
+    bad = [f"strategy.yaml: needs {what}" for what, ok in (
+        ("offers (what they sell)", bool(s.get("offers"))), ("audience.primary.who", bool(((s.get("audience") or {}).get("primary") or {}).get("who"))),
+        ("positioning.promise", bool((s.get("positioning") or {}).get("promise"))), ("3-5 pillars", 3 <= len(s.get("pillars") or []) <= 5),
+        ("cta.primary", bool((s.get("cta") or {}).get("primary")))) if not ok]
+    return bad
+
+
+AUDIENCE = (   # id, path in strategy.yaml, a list?, label
+    ("offer", ("offers", 0, "name"), False, ("Ce vinzi sau oferi", "What you sell or offer")),
+    ("who", ("audience", "primary", "who"), False, ("Clientul tău ideal", "Your ideal customer")),
+    ("situation", ("audience", "primary", "situation"), False, ("Situația în care e acum", "Where they are now")),
+    ("pains", ("audience", "primary", "pains"), True, ("Ce îl doare (câte una pe rând)", "What hurts (one per line)")),
+    ("desires", ("audience", "primary", "desires"), True, ("Ce își dorește", "What they want")),
+    ("objections", ("audience", "primary", "objections"), True, ("Ce îl oprește să cumpere", "What stops them from buying")),
+    ("promise", ("positioning", "promise"), False, ("Ce îi promiți", "What you promise them")),
+    ("difference", ("positioning", "difference"), False, ("De ce tu și nu altcineva", "Why you and not someone else")),
+    ("pillars", ("pillars",), True, ("Despre ce vorbești în clipuri", "What your videos are about")),
+    ("cta", ("cta", "primary"), False, ("Ce să facă la final", "What they should do at the end")),
+)
+
+
+def _dig(s, path):
+    for k in path:
+        try: s = s[k]
+        except (KeyError, IndexError, TypeError): return None
+    return s
+
+
+def audience_view(p, lang="ro"):
+    s = load(os.path.join(p, "strategy.yaml")); bad = audience_problems(p)
+    if bad: return {"ready": False, "fields": []}
+    out = []
+    for fid, path, many, lab in AUDIENCE:
+        v = _dig(s, path)
+        if fid == "pillars": v = [x.get("name") if isinstance(x, dict) else x for x in v or []]
+        text = "\n".join(str(x) for x in (v if isinstance(v, list) else [v] if v else [])) if many else str(v or "")
+        out.append({"id": fid, "label": lab[0 if lang == "ro" else 1], "many": many, "value": text})
+    return {"ready": True, "fields": out}
+
+
+def audience_save(p, values):
+    """the client's corrections go straight into strategy.yaml"""
+    f = os.path.join(p, "strategy.yaml"); s = load(f)
+    if audience_problems(p): raise ValueError("the audience profile is not written yet")
+    for fid, path, many, _lab in AUDIENCE:
+        if fid not in (values or {}): continue
+        text = str(values[fid]).strip(); v = [x.strip() for x in text.split("\n") if x.strip()] if many else text
+        if not v: continue                                   # an emptied box keeps what was there
+        if fid == "pillars":
+            old = [x if isinstance(x, dict) else {"name": x} for x in s.get("pillars") or []]; byname = {x.get("name"): x for x in old}
+            v = [byname.get(n) or (dict(old[i], name=n) if i < len(old) else {"name": n}) for i, n in enumerate(v)]
+        cur = s
+        for i, k in enumerate(path[:-1]):
+            if isinstance(k, int):
+                while len(cur) <= k: cur.append({})
+                cur = cur[k]
+            else:
+                if not isinstance(cur.get(k), (dict, list)): cur[k] = [] if isinstance(path[i + 1], int) else {}
+                cur = cur[k]
+        cur[path[-1]] = v
+    save(f, s, "# the personal-brand strategy (docs/STRATEGY.md); the client checks and corrects the audience part on the onboarding page.\n")
+
+
+def _audience_brief(p):
+    return ["## AUDIENCE: what to write now (before anything is designed)", "",
+            "Understand their business first: the facts above, their website (read it if they gave one) and anything they uploaded so far.",
+            f"Write `{os.path.join(p, 'strategy.md')}` and `{os.path.join(p, 'strategy.yaml')}` following docs/STRATEGY.md: who the customer is, what they",
+            "are sold, what hurts, what they want, what stops them, the promise, 3-5 pillars, the action at the end. Plain words in their language;",
+            "no guesses presented as facts (put doubts under `questions:`). The page then shows them a one-page summary that they correct.", ""]
+
+
 def _handoff1(p, a, lang):
     L = ["## HAND-OFF 1: what to write now", "",
          "Read every evidence item above (the sheets are images: open them), the facts (the document above) and the clip transcript. Then write:", "",
@@ -1119,14 +1222,14 @@ def _handoff1(p, a, lang):
          "   Look for: how they speak (pace, pauses, how they open and close a thought), the words they repeat, what the loved images share",
          "   (palette, type, density, warmth), what the dislikes share, contradictions between what they say and what they do (flag them with",
          "   `contradicts:`). The page shows each statement; the client answers true / false / «true, but I want to change it».", "", SCHEMA_H, "",
-         f"2. `{tfile(p, 'directions.yaml')}`: three deliberately different directions, composed from the evidence and the engine's vocabulary",
-         "   (the v3 cards C1–C16, engine/ui, the doodles). Start from the draft below (recipes from engine/matching_rules.yaml that fit the",
-         "   facts, compiled for this profile) and make each one theirs: the colours, the graphic and its words, the `built_from` line.", "", SCHEMA_D, "",
-         "3. If `strategy.md` / `strategy.yaml` are not written yet, write them too (docs/STRATEGY.md): the facts are all here.", "",
-         "The three directions render on the client's clip in the background while they answer the mirror.", "",
-         "### Draft directions (a starting point, not the answer)", "", "```yaml", dump(draft_directions(p, a, lang)).rstrip(), "```", "",
-         "### Axis vocabulary (engine/matching_rules.yaml `axes:`)", ""]
-    for ax, v in axes_vocab().items(): L.append(f"- **{ax}**: {', '.join(map(str, v.get('values') or []))} — {_t(v.get('note'), 'en')}")
+         f"2. `{tfile(p, 'storyboard.yaml')}`: their storyboard, one short video in four scenes (hook, point, example, ending) cut from the preview",
+         "   window of their clip. For each scene: `at` (a word they say there, in order), `title` (up to 4 of their words), `points` (2–3 short",
+         "   labels) and `number` only if they say one. Then what you recommend in each category and why, from their audience profile",
+         "   (strategy.yaml) and their screenshots. The looks themselves are fixed; you only choose among these:", ""]
+    B = _bd()
+    for c_ in B.categories(): L.append(f"- **{c_['id']}**: " + ", ".join(f"`{o['id']}` ({_t(o['label'], 'en')}: {_t(o.get('note'), 'en')})" for o in c_["options"]))
+    L += ["", "The board renders on their clip while they answer the mirror.", "", "### Draft (make the words and the picks theirs)", "",
+          "```yaml", dump(B.draft(p, a)).rstrip(), "```"]
     return L + [""]
 
 
@@ -1137,7 +1240,10 @@ def _mirror_lines(p, lang):
         L.append(f"- {s.get('id')} [{s.get('answer') or '—'}] {_t(s.get('text'), lang)}" + (f" — «{s['note']}»" if s.get("note") else ""))
     for x in h.get("settled") or []: L.append(f"- settled {x.get('pair')}: keep {x.get('keep')}" + (f" — «{x['note']}»" if x.get("note") else ""))
     ch = d.get("choice")
-    if ch:
+    if _bd().chosen(p):
+        st, g = chosen_spec(p)
+        L += ["", "**Their storyboard choice:** " + ", ".join(f"{k} `{v}`" for k, v in _bd().chosen(p).items()), "", "```yaml", dump({"style": st, "graphic": g}).rstrip(), "```"]
+    elif ch:
         st, g = direction_spec(d, ch)
         L += ["", f"**Chosen direction:** {ch['base']}" + (f", taking {ch['take']}" if ch.get("take") else ""), "", "```yaml", dump({"style": st, "graphic": g}).rstrip(), "```"]
     return L + [""]
@@ -1145,7 +1251,7 @@ def _mirror_lines(p, lang):
 
 def _handoff2(p, lang):
     return ["## HAND-OFF 2: what to write now", "",
-            f"Write `{tfile(p, 'pairs.yaml')}`: 15–20 pairs inside the chosen direction (above), each rendered on the client's clip. Most pairs test judgment",
+            f"Write `{tfile(p, 'pairs.yaml')}`: 15–20 pairs inside their storyboard choice (above; `direction: storyboard`), each rendered on the client's clip. Most pairs test judgment",
             "(this accent or that one, a graphic here or nothing, the whisper or the shout of the same sentence, silence / a pop / their music,",
             "tap the word that matters). Write your prediction for every pair before the client sees it: the score «I predicted N of M» is how",
             "the system shows it understands them. Order them so the axes alternate.", "", SCHEMA_P, ""]

@@ -1,5 +1,5 @@
 """BT.709 limited-range 4:2:0 conversion with TPDF dither + libx264 encoder."""
-import subprocess, numpy as np
+import os, subprocess, numpy as np
 import config
 W, H, FPS = config.W, config.H, 25
 from timeline import END
@@ -31,7 +31,7 @@ def encoder(path, audio):
     if audio:
         cmd += ["-i", audio]
     cmd += ["-map", "0:v"] + (["-map", "1:a"] if audio else []) + [
-        "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-profile:v", "high", "-pix_fmt", "yuv420p",
+        "-c:v", "libx264", *(["-preset", "veryfast", "-crf", "20"] if os.environ.get("FYEM_FAST_CLIP") else ["-preset", "slow", "-crf", "16"]),       # fast: previews only "-profile:v", "high", "-pix_fmt", "yuv420p",
         "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
         "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:range=tv"]
     if audio:

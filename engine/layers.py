@@ -67,6 +67,11 @@ def render():
             if a0 < b1 - 0.05 and b0 < a1 - 0.05: print("  WARNING overlap picture / doodle:", _f.__qualname__, sn)
     legible.graphics(gx.SC, gx._font)                                 # text too small, too fast or under the app's buttons
     if "--dry" in sys.argv: return
+    only = None                                  # a storyboard draws single frames (stills.json), not the whole shot
+    if os.environ.get("FYEM_STILLS") == "storyboard":
+        import storyboard; print(len(storyboard.write_plan(S, gx, TL, legible)), "scenes in the storyboard", flush=True)
+    if os.environ.get("FYEM_STILLS"):
+        with open("stills.json", encoding="utf-8") as fh: only = set(json.load(fh))
     blank = Image.new("RGBA", (TL.W, TL.H), (0, 0, 0, 0)); runs = runs_with_layer(); problems = {}
     for r in TL.RUNS:
         for d in (f"gfx/{r['id']}", f"gfx/{r['id']}_back", f"gfx/{r['id']}_front"): shutil.rmtree(d, ignore_errors=True)
@@ -74,6 +79,7 @@ def render():
         if r in runs_with_front():
             os.makedirs(f"gfx/{r['id']}_front")
             for i, k in enumerate(range(r["f0"], r["f1"])):
+                if only is not None and k not in only: continue
                 FR[i] = cards_layer(k, front=True); (FR[i] or blank).save(f"gfx/{r['id']}_front/{i + 1:04d}.png", compress_level=1)
         A = np.load(f"matte/{r['id']}_alpha.npy", mmap_mode="r") if os.path.exists(f"matte/{r['id']}_alpha.npy") else None
         if r not in runs:
@@ -82,6 +88,7 @@ def render():
         if r not in runs: continue
         os.makedirs(f"gfx/{r['id']}_back")
         for i, k in enumerate(range(r["f0"], r["f1"])):
+            if only is not None and k not in only: continue
             im = None
             for L in (gx.frame_layer(k), cards_layer(k), gx.frame_layer(k, top=True)):
                 if L is not None: im = L if im is None else Image.alpha_composite(im, L)

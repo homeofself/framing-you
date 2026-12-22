@@ -6,7 +6,7 @@ personal-brand strategist (docs/STRATEGY.md), and a check of the result.
     ./fyem strategy [--profile ...] --check            checks profiles/<name>/strategy.yaml against the shape in docs/STRATEGY.md
                                                        and, for an onboarding v4 profile (taste/), every taste file (taste.check)
 
-Onboarding v4: the bundle also holds the taste evidence and the hand-off that is due (hypotheses + directions, then the eye-test pairs,
+Onboarding v4: the bundle also holds the taste evidence and the hand-off that is due (the audience profile first, then hypotheses + storyboard, then the eye-test pairs,
 then the rules), with its schema (engine/onboard/taste.py, docs/ONBOARDING.md).
 
 The analysis itself is the assistant's work: it reads the bundle (and the brand book files and reference sheets it points to) and writes
@@ -57,6 +57,8 @@ def bundle(profile):
 
 def check(profile):
     p = os.path.join(profile, "strategy.yaml")
+    if TS.is_v4(profile) and TS.stage(profile)["id"] == "audience":        # early on only the audience part is asked for
+        return TS.audience_problems(profile) + ([] if os.path.exists(os.path.join(profile, "strategy.md")) else ["missing: strategy.md"])
     if not os.path.exists(p): return [f"missing: {p}"] + TS.check(profile)
     s = yaml.safe_load(open(p, encoding="utf-8")) or {}; bad = [f"missing key: {k} ({v})" for k, v in SHAPE.items() if not s.get(k)]
     if isinstance(s.get("pillars"), list) and not 3 <= len(s["pillars"]) <= 5: bad.append("pillars: 3 to 5")

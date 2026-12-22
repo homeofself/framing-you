@@ -16,11 +16,13 @@ import previews as PV
 import refs as RF
 import document as DOC
 import taste as TS
+import board as BD
 
 HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, "web"); EX = os.path.join(HERE, "examples")
 ROOT = os.path.dirname(os.path.dirname(HERE))
 UP = {"clip": "test", "brand": "brand", "font": "fonts", "ref": "refs", "viral": "viral", "sfx": "sfx",
-      "writing": "taste/evidence/writing", "love": "taste/evidence/love", "dislike": "taste/evidence/dislike", "screenshot": "taste/evidence/screenshots"}
+      "writing": "taste/evidence/writing", "love": "taste/evidence/love", "dislike": "taste/evidence/dislike", "caption": "taste/evidence/captions",
+      "screenshot": "taste/evidence/screenshots"}
 
 
 class State:
@@ -84,18 +86,26 @@ def lang_of(state):
 def doc_name(lang): return "identitatea-mea-video.md" if lang == "ro" else "my-video-identity.md"
 
 
+def board_job(state, pv, choice):
+    """the four stills of one combination of the storyboard (rendered once, then served from the cache)"""
+    d = BD.load(state.dir)
+    return pv.board_request(BD.style_of(state.dir, choice, state.data["answers"]), BD.graphics(d, choice["graphics"]))
+
+
 def taste_previews(state, pv, queue_pairs=True):
-    """the full previews of onboarding v4: the three directions (and the mix being looked at), then the pairs of the eye test.
-    Asking is idempotent: a preview that is rendered or queued is not queued again. -> {"directions": {id: job}, "pairs": {id: {a, b}}}"""
-    out = {"directions": {}, "pairs": {}}
+    """the previews of onboarding v4: the storyboard as recommended (or as chosen), then the pairs of the eye test.
+    Asking is idempotent: a preview that is rendered or queued is not queued again. -> {"board": job, "directions": {id: job}, "pairs": {id: {a, b}}}"""
+    out = {"board": None, "directions": {}, "pairs": {}}
     if not pv.clip_for(): return out
     d = TS.directions(state.dir)
-    if not d or TS.validate_directions(d, state.dir): return out
-    for x in d["directions"]:
-        st, g = TS.direction_spec(d, x["id"]); out["directions"][x["id"]] = pv.full_request(st, g)
-    ch = d.get("choice"); pr = TS.pairs(state.dir)
-    if ch and queue_pairs and pr and not TS.validate_pairs(pr, state.dir, d):
-        st, g = TS.direction_spec(d, ch)
+    if d and TS.validate_directions(d, state.dir): d = None
+    if BD.ready(state.dir): out["board"] = board_job(state, pv, BD.chosen(state.dir) or BD.load(state.dir)["recommend"])
+    elif d:                                        # a profile from before the storyboard: its three directions
+        for x in d["directions"]:
+            st, g = TS.direction_spec(d, x["id"]); out["directions"][x["id"]] = pv.full_request(st, g)
+    pr = TS.pairs(state.dir)
+    if (BD.chosen(state.dir) or (d or {}).get("choice")) and queue_pairs and pr and not TS.validate_pairs(pr, state.dir, d):
+        st, g = TS.chosen_spec(state.dir)
         for x in pr["pairs"]:
             if x.get("kind", "ab") != "ab": continue
             out["pairs"][x["id"]] = {side: pv.full_request(TS.merge(st, (x[side] or {}).get("style") or {}),
@@ -161,6 +171,11 @@ def make_handler(state, finish_cb, pv, rf, rv):
             if p == "/api/taste/text":
                 f = os.path.join(TS.kind_dir(state.dir, "writing"), ".text", safe_name((parse_qs(u.query).get("name") or [""])[0]) + ".txt")
                 return self._send(200, open(f, encoding="utf-8").read() if os.path.exists(f) else "", "text/plain; charset=utf-8")
+            if p == "/api/taste/audience": return self._send(200, TS.audience_view(state.dir, lang_of(state)))
+            if p == "/api/taste/board":
+                out = BD.public(state.dir, lang_of(state))
+                if out["ready"] and pv.clip_for(): out["preview"] = board_job(state, pv, out["choice"] or out["recommend"])
+                return self._send(200, out)
             if p == "/api/taste/mirror": return self._send(200, TS.mirror(state.dir, lang_of(state)))
             if p == "/api/taste/directions":
                 d = TS.directions(state.dir) or {}; bad = TS.validate_directions(d, state.dir) if d else ["directions.yaml is not written yet"]
@@ -245,6 +260,20 @@ def make_handler(state, finish_cb, pv, rf, rv):
             if u.path == "/api/taste/text":
                 if not (body.get("text") or "").strip(): return self._send(400, {"error": "empty"})
                 name = TS.add_text(state.dir, body["text"], body.get("title")); TS.index(state.dir); return self._send(200, {"ok": True, "file": name})
+            if u.path == "/api/taste/audience":                           # their corrections, then "yes, that is my business"
+                try: TS.audience_save(state.dir, body.get("fields") or {})
+                except ValueError as e: return self._send(400, {"error": str(e)})
+                state.data["answers"]["V15"] = {"confirmed": True}; state.save()
+                return self._send(200, {"ok": True, "stage": TS.stage(state.dir)})
+            if u.path in ("/api/taste/board/preview", "/api/taste/board/play", "/api/taste/board/choose"):
+                pick = body.get("pick") or {}; known = BD.ids()
+                if not BD.ready(state.dir) or set(pick) != set(known) or any(pick[k] not in known[k] for k in known): return self._send(400, {"error": "pick one option in each category"})
+                if u.path.endswith("/preview"): return self._send(200, board_job(state, pv, pick))
+                if u.path.endswith("/play"):
+                    bd = BD.load(state.dir)
+                    return self._send(200, pv.full_request(BD.style_of(state.dir, pick, state.data["answers"]), {"kind": "board", "scenes": BD.graphics(bd, pick["graphics"])}))
+                BD.choose(state.dir, pick)
+                return self._send(200, {"ok": True, "stage": TS.stage(state.dir)})
             if u.path == "/api/taste/answer":
                 try: TS.answer(state.dir, body.get("id"), body.get("answer"), body.get("note", ""))
                 except (KeyError, ValueError) as e: return self._send(400, {"error": str(e)})

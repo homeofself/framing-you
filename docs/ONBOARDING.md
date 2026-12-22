@@ -10,8 +10,8 @@ rules any AI can apply.
 
 | Session | What the creator does | What the AI does |
 |---|---|---|
-| 1 | gives evidence (no style questions) | hand-off 1: hypotheses + three directions |
-| 2 | the mirror, the directions, the eye test | hand-off 2: the pairs; hand-off 3: the rules |
+| 1 | says what their business is and checks the audience profile, then gives evidence (no style questions) | audience: `strategy.yaml`; hand-off 1: hypotheses + storyboard |
+| 2 | the mirror, the storyboard, the eye test | hand-off 2: the pairs; hand-off 3: the rules |
 | 3 | the pilot video, then the review page | edits it, writes `decisions.md`, learns from corrections |
 
 The AI never needs a new command: `./fyem strategy --profile <p>` prints the bundle for the hand-off that is due (it says which), and
@@ -23,46 +23,53 @@ and moves on by itself when the files are valid.
 | Step | What is asked | Saved in |
 |---|---|---|
 | A1–A2 | language, format (9:16, 16:9, both) | `onboarding.json` |
+| V5 | short business facts (business, domain, mission, audience, problem, objection, platforms, content types, length, final action, website), saved under their v3 ids B1–B8 and A5 | `onboarding.json` |
+| V15 | **the audience profile**: the AI's one-page reading of the business, corrected and confirmed by the creator before anything is designed | `strategy.yaml` |
 | A3 | a 20–60 s clip per format (**required**: every preview runs on it) | `test/` |
 | V1 | 2–5 texts they wrote: pasted, or .txt .md .pdf .docx | `taste/evidence/writing/` |
 | V2 | 5–10 images of anything they love | `taste/evidence/love/` |
 | V3 | 2–3 images or screenshots they can't stand (the never list starts here) | `taste/evidence/dislike/` |
+| V16 | up to 10 screenshots of captions they love | `taste/evidence/captions/` |
 | V4 | 3–30 screenshots of graphics they like (**the main reference path**); video links optional | `taste/evidence/screenshots/`, `refs/` |
 | A4 | logo and brand book (optional; colours come from here) | `brand/` |
 | A5 | name, handle, language, website, text and accent colour | `onboarding.json` |
 | B9 | their own best videos (optional) | `viral/` |
-| V5 | short business facts (business, domain, mission, audience, problem, objection, platforms, content types, length, final action), saved under their v3 ids B1–B8 | `onboarding.json` |
 | V6 | hand-off 1 | |
 
 While the creator goes on, the clip is prepared in the background (transcript, faces) and a 10–15 s window that starts and ends on a pause
 is picked and cut out as its own project, with its cutout computed once (about 10 minutes on an M-series Mac for a 3-minute 4K clip).
 
-`taste/evidence/index.json` gives every item a stable id (`C01` clip, `W01` writing, `L01` loved, `D01` disliked, `S01` screenshot, `B01`
+`taste/evidence/index.json` gives every item a stable id (`C01` clip, `W01` writing, `L01` loved, `D01` disliked, `K01` caption, `S01` screenshot, `B01`
 brand file, `V01` own video, `R01` reference video). A removed file's id is never reused. Images get a palette and plain measures
 (brightness, saturation, contrast, warmth, busy), and two contact sheets (`screenshots_sheet.jpg`, `images_sheet.jpg`) the AI reads.
+
+## The audience hand-off
+
+As soon as the business facts (V5) are in, the page waits for `strategy.md` and `strategy.yaml` (`docs/STRATEGY.md`). It then shows the
+creator ten boxes (offer, ideal customer, their situation, pains, wants, objections, promise, difference, what the videos are about,
+final action). What they change is written back into `strategy.yaml`; an emptied box keeps the old value.
 
 ## Hand-off 1
 
 The bundle holds the v3 document (every answer with its question, the transcript, the pace), then the evidence with ids, the pauses, the
-words of the preview window, the fonts and music in the profile, the schemas below and a **draft** of three directions compiled from the
-recipes in [`engine/matching_rules.yaml`](../engine/matching_rules.yaml) (`axes:`, `recipes:`).
+words of the preview window, the fonts and music in the profile, the schemas below and a **draft** storyboard.
 
 - `taste/hypotheses.yaml`: 10–15 statements about the creator, specific and checkable, each with evidence (a quote and its source, a
   clip timestamp, an image id, a fact). `contradicts: [H07]` flags two statements the page asks the creator to settle.
-- `taste/directions.yaml`: exactly 3 directions that differ on at least 3 of the 5 axes (type, density, motion, sound, colour), in the
-  labels **and** in the style. Each has `built_from` (one line), `style` keyed by axis (real keys of `engine/defaults.yaml`;
-  `preferences:` is free) and one `graphic` (`none | banner | title | bigstat | flow | icon_list | search | layout`).
+- `taste/storyboard.yaml`: four scenes (`hook`, `point`, `example`, `ending`), each with `at` (a word said in the preview window),
+  `title`, 2–3 `points` and optionally `number`; `recommend` and `why` for the four categories ([STORYBOARD.md](STORYBOARD.md)).
 
 ## Session 2
 
 **The mirror (V7).** One card per statement with its evidence (the image, the quote, the second in the clip). The creator answers *true*,
 *false* or *true, but I want to change it* (with a note), then settles the contradictions. Answers are written into `hypotheses.yaml`.
 
-**The directions (V8).** The three directions render on the creator's own window in the background while they answer the mirror: captions,
-the graphic, cutout, pops, their own music. They pick one, or take parts of two (by axis) and preview the mix. The choice is written to
-`directions.yaml`.
+**The storyboard (V8).** Four frames cut from the creator's own window, and six looks in each of four categories: text, graphics, motion,
+colour ([`engine/onboard/board.yaml`](../engine/onboard/board.yaml)). The recommended look of each category is pre-picked; changing one
+redraws the four frames (about 5 s), and *Play* renders the whole thing with sound. The choice is written to `storyboard.yaml`. It
+replaces the three "directions" of earlier v4; a profile that already chose a direction keeps it.
 
-**Hand-off 2** writes `taste/pairs.yaml`: 15–20 pairs inside the chosen direction, mostly testing judgment (this accent or that one, a
+**Hand-off 2** writes `taste/pairs.yaml`: 15–20 pairs inside the chosen storyboard, mostly testing judgment (this accent or that one, a
 graphic here or nothing, pop or silence, tap the word that matters). Each has `predict` (and may have `because`).
 
 **The eye test (V10).** The page never receives a prediction before the pick. It asks *why?* only when the pick differs from the
@@ -85,8 +92,8 @@ again. What they keep goes into `preferences.custom_elements` and is used in eve
 
 ## What gets written
 
-`style.yaml`, in this order (later wins): the cards' defaults, the chosen direction (or the mix), the style of the sides picked in the eye
-test, the `style:` of `confirmed` and `inferred` rules. A `testing` rule never changes the style. `brief.yaml` gets `taste:` (direction,
+`style.yaml`, in this order (later wins): the cards' defaults, the chosen storyboard looks (or, on older profiles, the direction), the
+style of the sides picked in the eye test, the `style:` of `confirmed` and `inferred` rules. A `testing` rule never changes the style. `brief.yaml` gets `taste:` (storyboard or direction,
 mirror counts, score, signature, never, rule statuses) and `style_priority: taste_first`. `identitatea-mea-video.md` /
 `my-video-identity.md` gets the constitution right after the AI brief, then the writing, the images, and the mirror; the .zip also holds
 the taste files and the contact sheets.
@@ -117,9 +124,10 @@ the new rules into `style.yaml` and the document.
 | File | Holds |
 |---|---|
 | `engine/onboard/taste.py` | the evidence index, the schemas and their checks, the mirror, the directions, the eye test, what goes into style and brief, the hand-off bundle |
-| `engine/onboard/previews.py` | the clip preparation, the light v3 previews, the full v4 previews |
+| `engine/onboard/previews.py` | the clip preparation, the light v3 previews, the full v4 previews, the storyboard frames |
+| `engine/onboard/board.py`, `board.yaml` | the onboarding storyboard: its looks, its checks, what each look sets |
 | `engine/onboard/steps.py` | `STEPS` (v3) and `V4_STEPS` / `SESSIONS` (v4) |
-| `engine/onboard/server.py`, `web/` | the page and its API (`/api/taste/*`, `/api/full`) |
+| `engine/onboard/server.py`, `web/` | the page and its API (`/api/taste/*`, including `audience` and `board`, and `/api/full`) |
 | `engine/matching_rules.yaml` | `rules:` (v3 recommendations), `axes:` and `recipes:` (the direction starting points) |
 
 **Full previews.** The window is its own project in `test/.prep/<clip>/full/`; the mattes are computed once. Each variant writes an

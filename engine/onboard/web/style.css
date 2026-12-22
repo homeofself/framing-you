@@ -114,3 +114,11 @@ table.mix { width: 100%; border-collapse: collapse; font-size: 14px; } table.mix
 .drop a { color: var(--acc); font-weight: 600; }
 
 .ab .media { aspect-ratio: auto; height: min(44vh, 520px); } .dirs .media { aspect-ratio: auto; height: min(52vh, 560px); }
+
+.frames { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.frame { margin: 0; } .frame img, .frame .ph { width: 100%; aspect-ratio: 9/16; object-fit: cover; border-radius: 14px; background: var(--card2); display: grid; place-items: center; text-align: center; padding: 0; color: var(--mute); font-size: 12px; border: 1px solid var(--line); }
+.frame.busy img { opacity: .4; } .frame figcaption { font-size: 13px; color: var(--mute); margin-top: 6px; } .frame figcaption b { color: var(--ink); }
+.cat { margin-top: 22px; } .cat-h { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; } .cat-h small { color: var(--mute); }
+.chip.look { display: flex; gap: 8px; align-items: center; text-align: left; border-radius: 14px; } .chip.look span { display: grid; } .chip.look small { font-size: 12px; opacity: .75; } .chip.look em { font-size: 11px; font-style: normal; color: var(--acc); }
+.chip.look.on em { color: inherit; } .chip.look .sw { width: 16px; height: 16px; border-radius: 999px; border: 1px solid var(--line); flex: none; }
+@media (max-width: 640px) { .frames { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

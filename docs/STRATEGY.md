@@ -101,6 +101,9 @@ Then check the shape:
 
 ## 4. Review with the creator
 
+In the v4 onboarding the strategy is written **first**, from the business facts and their website, before any evidence about taste:
+the page shows the audience part and the creator corrects it. Come back to it after the onboarding, when there is more to add.
+
 Show the positioning statement, the pillars and the risks; ask the questions. Update both files with what they correct. The strategy is
 theirs: never present an inference as a fact.
 

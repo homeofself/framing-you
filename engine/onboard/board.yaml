@@ -1,0 +1,86 @@
+# The onboarding storyboard (step V8): four categories, six looks each. Every client gets the same table; the AI only writes the four
+# scenes and which option it recommends (<profile>/taste/storyboard.yaml). `picks` use the v3 card vocabulary (compiled by
+# compile.py); `style` is plain style.yaml keys.
+categories:
+  - id: text
+    label: {ro: "Text", en: "Text"}
+    options:
+      - id: serif
+        label: {ro: "Serif liniștit", en: "Quiet serif"}
+        note: {ro: "fraze, accent italic", en: "phrases, italic accent"}
+        picks: {C1: serif, C2: instrument_serif, "C3@9:16": phrases, "C3@16:9": lines_3_4, C4: italic}
+      - id: editorial
+        label: {ro: "Revistă", en: "Magazine"}
+        note: {ro: "linie lungă, sublinieri de marker", en: "long line, marker underlines"}
+        picks: {C1: serif, C2: fraunces, "C3@9:16": long_line, "C3@16:9": phrase, C4: marker_underline}
+      - id: bold
+        label: {ro: "Sans îndrăzneț", en: "Bold sans"}
+        note: {ro: "1–2 cuvinte, cuvântul evidențiat", en: "1–2 words, highlighted word"}
+        picks: {C1: sans, C2: plus_jakarta, "C3@9:16": sans_words, "C3@16:9": lines_3_4, C4: highlight}
+      - id: clean
+        label: {ro: "Sans curat", en: "Clean sans"}
+        note: {ro: "fraze, accent colorat", en: "phrases, coloured accent"}
+        picks: {C1: sans, C2: manrope, "C3@9:16": phrases, "C3@16:9": phrase, C4: color}
+      - id: hand
+        label: {ro: "Scris de mână", en: "Handwritten"}
+        note: {ro: "fraze, marker peste cuvânt", en: "phrases, marker swipe"}
+        picks: {C1: hand, C2: caveat, "C3@9:16": phrases, "C3@16:9": lines_3_4, C4: marker_swipe}
+      - id: mono
+        label: {ro: "Mașină de scris", en: "Typewriter"}
+        note: {ro: "monospace, cuvânt în chenar", en: "monospace, boxed word"}
+        picks: {C1: mono, C2: geist_mono, "C3@9:16": long_line, "C3@16:9": phrase, C4: marker_box}
+  - id: graphics
+    label: {ro: "Grafică", en: "Graphics"}
+    # per scene role: the graphic(s) drawn there, from the scene's title / points / number
+    options:
+      - id: quiet
+        label: {ro: "Aproape nimic", en: "Almost nothing"}
+        note: {ro: "text mare doar la început și la final", en: "big text at the start and the end only"}
+        scenes: {hook: [banner], point: [], example: [], ending: [banner]}
+      - id: words
+        label: {ro: "Cuvinte mari", en: "Big words"}
+        note: {ro: "ideea, scrisă mare deasupra capului", en: "the idea, large above your head"}
+        scenes: {hook: [banner], point: [points], example: [number], ending: [banner]}
+      - id: titles
+        label: {ro: "Titluri", en: "Titles"}
+        note: {ro: "titlu cu subtitlu la fiecare idee", en: "title and subtitle for each idea"}
+        scenes: {hook: [title], point: [title], example: [title], ending: [title]}
+      - id: drawn
+        label: {ro: "Desenat", en: "Hand-drawn"}
+        note: {ro: "scheme și liste care se desenează", en: "flows and lists that draw themselves"}
+        scenes: {hook: [banner], point: [flow], example: [icon_list], ending: [banner]}
+      - id: interface
+        label: {ro: "Ecrane", en: "Screens"}
+        note: {ro: "o bară de căutare care scrie singură", en: "a search bar that types itself"}
+        scenes: {hook: [search], point: [icon_list], example: [number], ending: [search]}
+      - id: layout
+        label: {ro: "Pagină", en: "Page"}
+        note: {ro: "tu cobori, sus apare un fundal cu text", en: "you move down, a page with text opens above"}
+        scenes: {hook: [layout, banner], point: [points], example: [layout, number], ending: [banner]}
+  - id: motion
+    label: {ro: "Mișcare", en: "Motion"}
+    options:
+      - {id: still, label: {ro: "Nemișcat", en: "Still"}, note: {ro: "apariție directă, fără zoom", en: "straight in, no zoom"}, picks: {C6: pop, C15: none}}
+      - {id: soft, label: {ro: "Moale", en: "Soft"}, note: {ro: "apare din estompare", en: "fades in"}, picks: {C6: fade_blur, C15: none}}
+      - {id: calm, label: {ro: "Calm", en: "Calm"}, note: {ro: "estompare și apropiere lentă", en: "fade and a slow push-in"}, picks: {C6: fade_blur, C15: push_in}}
+      - {id: slide, label: {ro: "Alunecă", en: "Slide"}, note: {ro: "intră alunecând", en: "slides in"}, picks: {C6: slide_blur, C15: none}}
+      - {id: punchy, label: {ro: "Energic", en: "Punchy"}, note: {ro: "apare brusc, zoom scurt pe idee", en: "pops in, short punch-in"}, picks: {C6: pop, C15: punch_in}}
+      - {id: cinematic, label: {ro: "Cinematic", en: "Cinematic"}, note: {ro: "se mărește, apropiere și revenire", en: "grows in, push in and back"}, picks: {C6: scale_blur, C15: push_return}}
+  - id: colour
+    label: {ro: "Culoare", en: "Colour"}
+    options:
+      - {id: brand, label: {ro: "Brandul tău", en: "Your brand"}, note: {ro: "culorile pe care le-ai dat", en: "the colours you gave"}, colour: brand}
+      - {id: images, label: {ro: "Din imaginile tale", en: "From your images"}, note: {ro: "accent din ce iubești", en: "an accent from what you love"}, colour: images}
+      - {id: warm, label: {ro: "Cald", en: "Warm"}, note: {ro: "chihlimbar", en: "amber"}, colour: {accent: "#e8a15a"}}
+      - {id: white, label: {ro: "Alb", en: "White"}, note: {ro: "fără culoare de accent", en: "no accent colour"}, colour: mono}
+      - {id: fresh, label: {ro: "Proaspăt", en: "Fresh"}, note: {ro: "verde-mentă", en: "mint"}, colour: {accent: "#6fd6c2"}}
+      - {id: strong, label: {ro: "Puternic", en: "Strong"}, note: {ro: "coral aprins", en: "bright coral"}, colour: {accent: "#ff6a4d"}}
+
+# what is recommended when the AI says nothing: by the best-matching recipe of engine/matching_rules.yaml
+by_recipe:
+  quiet_editorial: {text: serif, graphics: quiet, motion: calm, colour: brand}
+  bold_kinetic: {text: bold, graphics: words, motion: punchy, colour: brand}
+  handmade_notebook: {text: hand, graphics: drawn, motion: cinematic, colour: warm}
+  clean_interface: {text: clean, graphics: interface, motion: still, colour: brand}
+  warm_story: {text: editorial, graphics: titles, motion: soft, colour: warm}
+default: {text: serif, graphics: words, motion: soft, colour: brand}
