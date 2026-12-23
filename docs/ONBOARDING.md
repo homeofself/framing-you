@@ -41,7 +41,7 @@ The bundle holds the evidence with ids, the transcript with its pauses, the word
 the options, and a **draft** of both files.
 
 - `taste/storyboard.yaml`: four scenes (`hook`, `point`, `example`, `ending`), each with `at` (a word said in the preview window),
-  `title`, 2–3 `points` and optionally `number`; `recommend` and `why` for the eight categories ([STORYBOARD.md](STORYBOARD.md)).
+  `title`, 2–3 `points` and optionally `number`; `recommend` and `why` for the categories ([STORYBOARD.md](STORYBOARD.md)).
 - `taste/pairs.yaml`: 4–8 pairs (6 is right) about what the screenshots don't tell: the accent, a graphic here or nothing, half or full
   screen, whole phrases or two words, size, and one "tap the word that matters". Only what a photo can show: the camera and the sounds are chosen on the look page. Each has `predict` (and may have `because`).
 
@@ -50,11 +50,13 @@ the options, and a **draft** of both files.
 **Details (V5).** What was found is filled in: format, language, name, colour. They correct it.
 
 **The look (V8).** Photos only, nothing plays. At the top, **their next video as eight photos** of their own clip, in order: them, then the idea on
-half a screen, them, a full screen, them. Under it every option is a photo too: how ideas look (seven [looks](LOOKS.md)), the backgrounds, the captions, the
-colour, how much of it, the small moments (all chosen: they tap what they don't want), the camera; behind "More options", the hand-drawn marks and the sounds (with *Listen*). [`board.yaml`](../engine/onboard/board.yaml)
-holds them. The recommended option of each is pre-picked; tapping another redraws the eight photos (a few seconds). A photo opens large. *Continue*
-writes the choice to `storyboard.yaml`. Another look later starts the eye test again, because it was taken inside the old one; another camera move or
-sound does not, since a photo can't show them. Later, `./fyem onboard --step V8` opens this page again.
+half a screen, them, a full screen, them. Under it every option is a photo too: how ideas look (seven [looks](LOOKS.md)), the captions, the
+colour, how much of it, the small moments (all chosen: they tap what they don't want), **Only if you like them** (nothing chosen: a full-screen card, footage on half the
+screen, pictures on a background, at most 2 words, letters like printed ink), the backgrounds and whether they are dark, light or both, the camera, the sounds (with *Listen*);
+behind "More options", the hand-drawn marks. [`board.yaml`](../engine/onboard/board.yaml) holds them. The recommended option of each is pre-picked, except in
+*Only if you like them*: a new idea that worked for one creator is offered to the others there, never switched on for them ([LOOKS.md](LOOKS.md), "Only if they like it"); tapping another redraws the eight photos (a few seconds). A photo opens large. *Continue*
+writes the choice to `storyboard.yaml`. Another look later starts the eye test again, because it was taken inside the old one; another camera move,
+sound or extra does not. Later, `./fyem onboard --step V8` opens this page again.
 
 **The eye test (V10).** Pairs of photos, drawn inside the look they chose; both show the moment where they differ (captions are shown from nearer). A pair
 that makes no difference in that look is skipped, and so is one whose two photos come out the same on their clip (`Previews.looks_same`). The page never receives a prediction before the pick. After 3 correct predictions in a row on

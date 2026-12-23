@@ -109,7 +109,10 @@ def render():
     bgw += [(w["t0"], w["t1"]) for w in TL.WIN.get("push", [])]
     photo_runs = [r["id"] for r in TL.RUNS if r in runs_with_layer() or any(TL.f(a) < r["f1"] and TL.f(b) > r["f0"] for a, b in bgw)]   # every shot with graphics behind the speaker (head rule) or a background layout gets a cutout
     open("matte_runs.txt", "w").write(" ".join(photo_runs))
-    ev = [dict(t=round(e["t"], 3), type=e["type"], note=e["note"], **({"d": e["d"]} if "d" in e else {})) for e in S.SOUNDS if e["type"] in ("pop", "marker")] + gx.SND + camera_sounds()
+    ev = [dict(t=round(e["t"], 3), type=e["type"], note=e["note"], **({"d": e["d"]} if "d" in e else {})) for e in S.SOUNDS if e["type"] in ("pop", "marker")]
+    if config.S("sound.pictures", False):                             # they chose a click on pictures instead of the pop
+        for e in [e for e in ev if e["type"] == "pop"]: ev.remove(e); gx.click(e["t"], e["note"])
+    ev += gx.SND + camera_sounds()
     ev += light_sounds(flashes, ev)
     json.dump(sorted(ev, key=lambda e: e["t"]), open("sfx_events.json", "w"), ensure_ascii=False, indent=0)
     json.dump([dict(t0=round(a, 3), t1=round(b, 3), name=n) for a, b, n in gx.SCENES], open("scenes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)   # the review page names what is drawn at a moment

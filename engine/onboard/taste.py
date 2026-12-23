@@ -600,7 +600,7 @@ def stage(p):
     done = finished(p); r = load(tfile(p, "rules.yaml"))
     if not done: return {"id": "finish", "text": "waiting for the client: they press «Finalizează» / Finish on the page"}
     if r is None or validate_rules(r, p): return {"id": "handoff2", "text": "HAND-OFF 2: write taste/rules.yaml (rules, signature moves, never list)"}
-    if element_sources(p) and not old:                                      # an older profile was asked about its graphics before Finish
+    if (element_sources(p) or _wants_card(p)) and not old:                  # an older profile was asked about its graphics before Finish
         import elements as EL
         d = EL.load(p); xs = [x for x in EL.items(d) if not d.get("skip")]
         if any(x.get("decision") == "change" for x in xs): return {"id": "redo", "text": "REDO: the client asked for changes to their graphics (proposal/proposal.json)"}
@@ -612,6 +612,11 @@ def stage(p):
 def element_sources(p):
     """what their own graphics are designed from: the captions and screenshots and the videos they like"""
     return {it["id"] for it in index(p, False).get("items", []) if it["kind"] in ("caption", "screenshot", "reference_video") and not it.get("error")}
+
+
+def _wants_card(p):
+    import elements as EL
+    return EL.wants_card(p)
 
 
 def element_problems(p):
@@ -635,7 +640,7 @@ def check(p):
         except ValueError as e: bad.append(str(e))
     need = {"handoff1": ("storyboard.yaml", "pairs.yaml"), "handoff2": ("rules.yaml",)}.get(st, ())
     bad += [f"missing: taste/{n} (due now: {st})" for n in need if not os.path.exists(tfile(p, n))]
-    if st in ("handoff2", "redo") and os.path.exists(tfile(p, "rules.yaml")) and element_sources(p):
+    if st in ("handoff2", "redo") and os.path.exists(tfile(p, "rules.yaml")) and (element_sources(p) or _wants_card(p)):
         bad += element_problems(p)
         if st == "redo": bad.append("the client asked for changes: redo those elements, then ./fyem elements --profile " + p)
     try: bad += [f"engine/matching_rules.yaml: {x}" for x in validate_recipes()]
@@ -1028,7 +1033,7 @@ def _handoff1(p, a, lang):
          "   For each scene: `at` (a word they say there, in order), `title` (up to 4 of their words), `points` (2–3 short labels) and `number` only if",
          "   they say one. A word the transcript misheard (a name, an abbreviation): `fixes: [[heard, right]]`. Then what you recommend in each category and why, in one line, from their screenshots and the way they speak. The looks",
          "   themselves are fixed; choose among these:", ""]
-    for c_ in B.categories(): L.append(f"- **{c_['id']}**: " + ", ".join(f"`{o['id']}` ({_t(o['label'], 'en')}: {_t(o.get('note'), 'en')})" for o in B.offered(c_) if o.get("colour") != "images" or image_accent(p)) + (" (a list: the ones that fit them; leave out only what goes against their screenshots)" if c_.get("multi") else ""))
+    for c_ in B.categories(): L.append(f"- **{c_['id']}**: " + ", ".join(f"`{o['id']}` ({_t(o['label'], 'en')}: {_t(o.get('note'), 'en')})" for o in B.offered(c_) if o.get("colour") != "images" or image_accent(p)) + (" (a list, only a hint: on the page nothing of it is chosen until they choose it themselves)" if c_.get("opt_in") else " (a list: the ones that fit them; leave out only what goes against their screenshots)" if c_.get("multi") else ""))
     L += ["", "   Draft (make the words and the picks theirs):", "", "```yaml", dump(B.draft(p, a)).rstrip(), "```", "",
           f"3. `{tfile(p, 'pairs.yaml')}`: the eye test, {N_PAIRS[0]}–{N_PAIRS[1]} pairs (6 is right), each about one thing you can't tell from the screenshots: which word gets the",
           "   accent, a graphic here or nothing, a zoom or stillness, a pop or silence, bigger or smaller. `predict` = what you think they will pick,",
@@ -1071,7 +1076,7 @@ def _handoff2(p):
             f"Write `{tfile(p, 'rules.yaml')}`: the judgment rules (from their look, the eye test, the screenshots and the clip), 2–3 signature moves and",
             "the never list. Every rule says when / do / because, its status and its evidence. A rule is `confirmed` only when the client chose it; an",
             "inference is `inferred`; what to try in the first video is `testing`. Plain values (a size, a threshold) go under `style:`;",
-            "`./fyem strategy --check` writes them into style.yaml and their document.", "", SCHEMA_R, ""] + (_elements_brief(p) if element_sources(p) else [])
+            "`./fyem strategy --check` writes them into style.yaml and their document.", "", SCHEMA_R, ""] + (_elements_brief(p) if element_sources(p) else []) + (_card_brief(p) if _wants_card(p) else [])
 
 
 SCHEMA_E = """```json
@@ -1098,6 +1103,19 @@ def _elements_brief(p):
             "4. Open the page again (`./fyem onboard`): it shows only these; the client keeps, changes or drops each. Only what they keep is used in their videos (`X.element`).", "",
             "`at` = a word they say in the clip (when it appears); `front` = in front of them, only for something below the chin. If HyperFrames can't run on",
             "this computer after `./fyem doctor`, write `{\"items\": [], \"skip\": \"<why>\"}` and tell the client in one sentence.", "", SCHEMA_E, ""]
+
+
+def _card_brief(p):
+    return ["### Their card over the whole screen", "",
+            "They said yes to one card that fills the screen, for the name of a series or one very important idea. **Design it from their own image**: the look and",
+            "the captions they chose, their fonts and colours, one of the backgrounds they approved, what their screenshots share. Never reuse a card made for",
+            "another creator and never fall back on a ready-made one (docs/ELEMENTS.md, \"The card of a series\").", "",
+            f"1. `{os.path.join(p, 'elements', 'card_serie.html')}`: a transparent page; the name of the series and the episode are variables; nothing but them and one mark.",
+            f"2. In `{os.path.join(p, 'proposal', 'proposal.json')}` one item with `\"card\": true` (and, if it needs them, `surface`: `lib:<id>`, `light`, `vignette`, `caption_base`), then",
+            f"   `./fyem elements --profile {p}`, look at the still, and the page shows it for their yes. If they drop it, no video gets one.",
+            "3. In a video: `X.card`, only when they announce a series or say the one idea the video is about, at most once.", "",
+            "```json", '{"step": null, "card": true, "label": "Cardul seriei", "element": "elements/card_serie.html", "from": [], "why": "their serif, their colour, the paper they chose",',
+            ' "variables": {"name": "numele seriei", "episode": "episodul 1"}, "at": "idee", "surface": "lib:light_paper"}', "```", ""]
 
 
 def _redo(p):

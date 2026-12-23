@@ -23,7 +23,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__)); ENGINE = os.path.dirname(HERE); ROOT = os.path.dirname(ENGINE)
 def _rev():
     h = hashlib.sha1(); e = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); d = os.path.join(e, "looks")
-    for p in [os.path.abspath(__file__)] + [os.path.join(e, x) for x in ("look_surfaces.py", "library.py", "library.yaml", "light.py", "captions.py")] + [os.path.join(d, x) for x in sorted(os.listdir(d)) if x.endswith(".py")]:
+    for p in [os.path.abspath(__file__)] + [os.path.join(e, x) for x in ("look_surfaces.py", "library.py", "library.yaml", "light.py", "captions.py", "extras.py", "onboard/standin.py")] + [os.path.join(d, x) for x in sorted(os.listdir(d)) if x.endswith(".py")]:
         with open(p, "rb") as f: h.update(f.read())
     return h.hexdigest()[:8]
 
@@ -253,6 +253,14 @@ def _graphic_lines(g, words, acc, first):
         L.append("gx.flow(T1, _items, 'preview flow')" if k == "flow" else "gx.icon_list(T1, _items, None, 'preview list')")
     elif k == "search":
         L.append(f"X.searchbar(T0, T1, {_py(str(g.get('text') or first or acc))}, name='preview search')")
+    elif k == "element" and g.get("card"):      # their card for a series: the whole screen, as long as the page is, or 4 s
+        d = min(4.0, float(g.get("dur") or 3.0)); own = "".join(f", {x}={_py(g[x])}" for x in ("surface", "light", "vignette", "caption_base") if g.get(x) is not None)
+        L.append(f"T0 = min(T0, max(0.0, END - {d} - 0.3)); X.card(T0, T0 + {d}, {_py(g['file'])}, {_py(g.get('variables') or {})}{own}, note='preview graphic')")
+    elif k == "extra":                # what comes only if they like it (board.py, extras): the place of it on their clip, with a drawn landscape instead of their own footage
+        pic = "__import__('os').path.abspath('../standin.%s')"
+        if g.get("do") == "series": L += ["import library", f"looks.title(T0, T1, {_py(g.get('text'))}, {_py(g.get('sub'))}, look='cards', place='full', bg=next((b for b in library.theirs() if library.light(b)), None))"]
+        elif g.get("do") == "broll": L += ["T1 = min(T1, T0 + 1.5)", f"X.half(T0, T1, {pic % 'mp4'})"]
+        elif g.get("do") == "illustrations": L.append(f"looks.photo(T0, T1, {pic % 'jpg'}, look='cards', place='split')")
     elif k == "element":              # one of the client's own designed graphics (elements.py)
         L.append(f"X.element(min(T0, max(0.0, END - 4.0)), {_py(g['file'])}, {_py(g.get('variables') or {})}, front={bool(g.get('front'))}, note='preview graphic')")
     elif k == "look":                 # one of the looks (engine/looks): in their room, or above the moved-down picture
@@ -516,6 +524,9 @@ class Previews:
             self._respell(fd); win = _jload(os.path.join(fd, "window.json")); style = spec["style"]
             with open(os.path.join(fd, "edit.py"), "w", encoding="utf-8") as f: f.write(edit_py(spec["pair"].get("graphic"), win["words"], win["end"], "none", False, spec["pair"]) if spec.get("pair") else edit_py({"kind": "board", "scenes": spec["scenes"]}, win["words"], win["end"], "none", False))
             if os.path.exists(os.path.join(work, ".gfx_key")): os.remove(os.path.join(work, ".gfx_key"))   # only single frames get drawn now
+            if any(x.get("kind") == "extra" for s in spec.get("scenes") or [] for x in s.get("draw") or []):
+                import standin
+                standin.files(fd)
             env = dict(os.environ, FYEM_PROJECT=fd, PYTHONPATH=ENGINE + os.pathsep + os.environ.get("PYTHONPATH", ""), FYEM_STYLE=json.dumps(style, ensure_ascii=False))
             self._run(fd, None, style, "graphics", "captions", env={"FYEM_STILLS": "1"})
             if (spec.get("pair") or {}).get("focus") == "accent": _on_accent(work, _accent_of(fd, win))

@@ -62,19 +62,50 @@ follow the surface the creator chose, dark and light by turns. A clipping quotes
 (`library.zoom`). A page that comes in on a cut gets a whoosh whose peak is on the cut. `sound.moves: false` turns both off;
 `preferences.pop_density: none` keeps them and silences what appears on words (pops, pens, paper).
 
+## More sounds, when they chose them
+
+A video can be heard more often than it moves, as long as every sound belongs to something on screen and stays under the voice. With *More often* on the
+look page (`sound.pictures`, `sound.parts`):
+
+- every picture that comes in is heard as a **soft click** (`L.photo` and the pictures above the head do it by themselves; for a picture in `X.half`:
+  `gx.click(t)`), three takes in turn. The creator's own clicks come first: `sfx/handmade/click_01.wav` … `click_03.wav` in their profile;
+- where a **new part** begins, on the cut, `L.part(T("so"))` plays a whoosh with a low hit under it; a full-screen card (`X.card`) brings the same by itself.
+
+For the others both stay silent, so `edit.py` can always write them. No pops on words unless they chose *On words too*.
+
+## Backgrounds for illustrations
+
+A dark one and a light one, chosen on the look page (`graphics.backgrounds`; `graphics.tone`: both, or only the dark or the light ones). In the look `cards` the
+ideas stand on them. For a creator who said yes to *Pictures on a background* they also carry illustrations in any other look, **above all when there is no room
+above the head**: `L.photo(t0, t1, "x.jpg", look="cards", place="split")`, or `X.background(t0, t1, bg="theirs")` and then any picture, drawing or own graphic on it
+(`bg="lib:<id>"` names one). The upper half is the background, the person stays below it; it comes and goes as a cut.
+
 ## Style keys
 
 `graphics.look: cards` · `graphics.backgrounds` (the ids taken by turns, set by the surface the creator chose) · `graphics.marks` (marker | pen | chalk) ·
-`camera: {move, per_shot, push, sound}` · `sound: {moves, zoom_db, whoosh_db}`. The defaults and their notes are in `engine/defaults.yaml`.
+`graphics.tone` (both | dark | light) · `camera: {move, per_shot, push, sound}` · `sound: {moves, pictures, parts, zoom_db, whoosh_db, picture_db, part_db}`. The defaults and their notes are in `engine/defaults.yaml`.
 
 ## Adding something
 
 A line in `engine/library.yaml` (an ascii id, a label in Romanian and in English, for a background its tone) and its file in `library/backgrounds`,
 `library/graphics` or `library/sounds`. Check: `.venv/bin/python setup/test_library.py`.
 
+## A card over the whole screen: a series, or a very important idea
+
+**Only for a creator who said yes to it** (`graphics.extras`: `series`), only when they announce a series or say the one idea the video is about, at most once in a video.
+It is **redesigned for every creator**, from their own image: how to do that is in [ELEMENTS.md](ELEMENTS.md), "The card of a series". Never reuse somebody else's.
+
+`X.card(t0, t1, "elements/<name>.html", {...})`: a background over the whole frame (the first one they approved, or `surface="lib:<id>"`), the creator's own lettering on it, a hard
+cut in and out. `vignette` (0–1): darker edges that close in during the first second. `caption_base`: where the captions stand meanwhile (dark letters on a light page).
+`sound={"whoosh": dB, "hit": dB}`, against the voice peak: a whoosh whose loudest moment is on the cut and a low hit on the same frame; without `sound` it follows what they chose (`sound.parts`), `sound={}` is silent.
+The graphic must last at least as long as the page. In the XML the page is a clip of its own under the graphics. Check: `.venv/bin/python setup/test_card.py`.
+
+**A second XML of the same video**: `media: Media 2` in `project.yaml` writes the clips of the new version to another folder, so the timeline that is already being edited keeps its own.
+
 ## Half a screen of B-roll, and the accent words as printed ink
 
-`X.half(t0, t1, "broll/clip.mp4")` (9:16): the B-roll fills the upper half, the speaker the lower one, the top of the head a little in front; `paper="light_paper"` puts the
+`X.half(t0, t1, "broll/clip.mp4")` (9:16): the B-roll fills the upper half, the speaker the lower one, the top of the head a little in front. Only for a creator who said yes to it (`graphics.extras`: `broll`). `paper="light_paper"` puts the
 B-roll as a card on a background of the library. Best from one cut to the next; the clip is about 9:8, muted, at least as long as the moment. The captions stand on the B-roll.
-`captions.accent_round` (px at size 96) and `captions.accent_wear` (0–1) give the accent words of phrase captions rounder corners and a worn surface; `engine/ink.py <out.png>`
+In the XML every part is a clip of its own. `parts=[(second, "name")]` gives every picture or shot its own clip, `clean=` a longer clip without what is drawn on it, `drawing=` the drawing apart (alpha).
+`captions.accent_round` (px at size 96) and `captions.accent_wear` (0–1) give the accent words of phrase captions rounder corners and a worn surface (off unless they chose *Letters like printed ink*); `engine/ink.py <out.png>`
 writes the same surface as a mask for the creator's own graphics. Check: `.venv/bin/python setup/test_half.py`.

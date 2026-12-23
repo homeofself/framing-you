@@ -93,6 +93,18 @@ def _make(name, w):
 
 
 def frame(name, k, w):
+    """the surface at frame k, with darker edges that close in during the first second when the window asks for them (w["vignette"], X.card)"""
+    b = _frame(name, k, w); v = float(w.get("vignette") or 0)
+    if v <= 0: return b
+    tone = ("tone", name, round(w.get("t0", 0) * FPS))
+    if tone not in _c: _c[tone] = _frame(name, tone[2], w)[::8, ::8].mean((0, 1))
+    b = b * (_c[tone] / np.maximum(b[::8, ::8].mean((0, 1)), 1e-3)).astype(np.float32)      # filmed paper changes its tint from frame to frame: here only its texture moves
+    if "vignette" not in _c:
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); d = np.hypot((xx - W / 2) / (0.62 * W), (yy - 0.47 * H) / (0.60 * H)); _c["vignette"] = np.clip(d - 0.5, 0, 1)[..., None] ** 1.4
+    u = min(1.0, max(0.0, (k - round(w.get("t0", 0) * FPS)) / (1.2 * FPS))); u = u * u * (3 - 2 * u); return np.clip(b * 1.08 * (1 - v * (0.45 + 0.55 * u) * _c["vignette"]), 0, 1)
+
+
+def _frame(name, k, w):
     """the surface at frame k (float rgb), with a little life: light flicker and grain on held frames for paper, none on white"""
     if name.startswith("lib:"):
         import library

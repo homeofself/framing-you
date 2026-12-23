@@ -28,5 +28,9 @@ assert cut("filmezi cu Apple Log 2 mereu bine", max_chars=16, keep={2, 3}) == ["
 assert cut("supercalifragilisticexpialidocious da", max_chars=10)[0].startswith("super")     # one word longer than the limit still shows
 assert max(len(x) for x in cut("unu doi trei patru cinci șase", fits=lambda t: len(t) <= 12)) <= 12
 assert P.lines([], 24) == []
+for lang, text in (("ro", "Bine, probabil vrea mâncare. Păi se ceartă pe mâncare, pe care doarme mai aproape de celălalt, locul în care dorm."),      # captions.break_at_marks
+                   ("en", "Well, it probably wants food. So, the next time your dog barks at the door, listen.")):
+    out = cut(text, lang, max_words=2, marks=True); print(" | ".join(out)); inside = [x for x in out if any(c in ".,?!;:" for c in x[:-1])]
+    assert " ".join(out) == text and all(len(x.split()) <= 2 for x in out) and not inside, (out, inside)
 w = say("Peste 2 ani. Îl vezi undeva departe de tine."); assert P.sentence(w, 0, 2) and not P.sentence(w, 3, 5) and P.sentence(w, 3, 8)
 print("phrases OK")

@@ -10,6 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ENGINE = os.path.dirname(HERE
 sys.path[:0] = [p for p in (HERE, ENGINE) if p not in sys.path]
 N = (3, 6)
 DECISIONS = (None, "", "ok", "change", "drop")
+CARD = ("surface", "light", "vignette", "caption_base")      # how a card stands on the screen (X.card)
 
 
 def pfile(p): return os.path.join(p, "proposal", "proposal.json")
@@ -37,7 +38,7 @@ def _path(p, x):
 def _rev(p, x):
     """changes when the page, its words or its place change: then the preview is old and the client is asked again"""
     import hashlib
-    with open(_path(p, x), "rb") as f: return hashlib.sha1(f.read() + json.dumps([x.get("variables"), x.get("front"), x.get("at")], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:14]
+    with open(_path(p, x), "rb") as f: return hashlib.sha1(f.read() + json.dumps([x.get("variables"), x.get("front"), x.get("at")] + ([x.get(k) for k in ("card",) + CARD] if x.get("card") else []), sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:14]
 
 
 def _hf():
@@ -50,19 +51,28 @@ def _hf():
     finally: del sys.modules["config"]
 
 
+def wants_card(p):
+    """they said yes to a card over the whole screen (board.yaml, extras: series): it is always designed for them, and they approve it too"""
+    import board as BD
+    return "series" in (BD.extras(p) or [])
+
+
 def validate(p, d, sources):
     """problems of the elements in proposal.json; sources = evidence ids of the screenshots and videos they may come from"""
     if str(d.get("skip") or "").strip(): return []                    # written by the assistant when nothing can be rendered on this computer
     xs, bad, hf = items(d), [], _hf()
-    if not N[0] <= len(xs) <= N[1]: bad.append(f"proposal.json: {len(xs)} original elements (items without a step), want {N[0]}-{N[1]}")
+    cards = [x for x in xs if x.get("card")]; own = len(xs) - len(cards); low = N[0] if sources else 0
+    if not low <= own <= N[1]: bad.append(f"proposal.json: {own} original elements (items without a step), want {low}-{N[1]}")
+    if wants_card(p) and len(cards) != 1: bad.append(f"proposal.json: they said yes to a card over the whole screen: design one for them, `card: true` (docs/ELEMENTS.md, \"The card of a series\"), now {len(cards)}")
+    if cards and not wants_card(p): bad.append("proposal.json: a full-screen card (`card: true`), but they did not say yes to one: take it out")
     names = [name_of(x) for x in xs]
     for x, n in zip(xs, names):
         w = f"proposal.json element {n}"; f = _path(p, x)
         if names.count(n) > 1: bad.append(f"{w}: two elements have the same file name")
-        for k in ("label", "why", "changed"):
+        for k in ("label", "why") if x.get("card") and not x.get("from") else ("label", "why", "changed"):
             if not str(x.get(k) or "").strip(): bad.append(f"{w}: needs `{k}`" + (" (what is different from the screenshot: shapes, type, motion, words)" if k == "changed" else ""))
         fr = x.get("from") if isinstance(x.get("from"), list) else []
-        if not fr or [i for i in fr if i not in sources]: bad.append(f"{w}: `from` must list the screenshots or videos it is inspired by ({', '.join(sorted(sources)[:8])}…)")
+        if not (fr or x.get("card")) or [i for i in fr if i not in sources]: bad.append(f"{w}: `from` must list the screenshots or videos it is inspired by ({', '.join(sorted(sources)[:8])}…)")
         if x.get("decision") not in DECISIONS: bad.append(f"{w}: decision is the client's (ok / change / drop)")
         if not f: bad.append(f"{w}: `element` must be a path inside elements/ (elements/<name>.html)"); continue
         pr = hf.problems(f); bad += [f"{w}: {y}" for y in pr]
@@ -88,6 +98,7 @@ def make(p):
         if x.get("rev") == rev and os.path.exists(mp4): print(f"{n}: up to date"); continue
         print(f"{n}: rendering on the client's clip", flush=True)
         g = {"kind": "element", "file": os.path.relpath(f, p).replace(os.sep, "/"), "variables": x.get("variables") or {}, "front": bool(x.get("front")), "at": x.get("at"), "rev": rev}
+        if x.get("card"): g.update(card=True, dur=hf.info(f)["dur"], **{k_: x[k_] for k_ in CARD if x.get(k_) is not None})
         r = pv.full_request(st, g, short=True); pv.drain(); r = pv.full_state(r["key"]) if r.get("key") else r
         if r.get("state") != "done": print(f"  failed: {r.get('error')}"); fails += 1; continue
         os.makedirs(os.path.dirname(mp4), exist_ok=True); shutil.copy(os.path.join(pv.out, os.path.basename(r["url"])), mp4)

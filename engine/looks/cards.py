@@ -57,7 +57,7 @@ def on_light(a):
 
 class Card:
     def __init__(s, t0, t1, place, bg, need=420):
-        s.t0, s.t1 = t0, t1; names = config.S("graphics.backgrounds", ["dark_grid", "light_grid"]) or ["dark_grid"]
+        s.t0, s.t1 = t0, t1; names = library.theirs()
         if bg is None: bg = names[_n["bg"] % len(names)]; _n["bg"] += 1
         s.bg = bg; tone = library.item("backgrounds", bg)["tone"]; s.light = tone == "light"; s.mode = "full"; M = int(84 * K)
         if place == "split" and config.PORTRAIT: s._split(need, M)

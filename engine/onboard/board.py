@@ -5,7 +5,8 @@ the page adds `choice`. The choice is what goes into style.yaml and what the eye
 
   scenes:     [{role: hook|point|example|ending, at: "a word said in the preview window", title: "≤4 words", points: ["…"], number: "3x"}]
   recommend:  {graphics: cards, surface: grid, text: serif, colour: brand, amount: few, marks: marker, motion: push, sound: moves,
-               moments: [tags, corners, ...]}          (moments: the ones to keep; without it: all of them)
+               tone: both, moments: [tags, corners, ...],      (moments: the ones to keep; without it: all of them)
+               extras: [illustrations]}                        (only a hint on the page: nothing of it is chosen until they choose)
   why:        {text: "one line, in their language", ...}
   fixes:      [[iutub, YouTube]]                          (optional: a word of the window the transcript misheard, and how it is written)
   choice:     (the page)"""
@@ -33,11 +34,13 @@ def table():
 def categories(): return table()["categories"]
 
 
-LATER = {"amount", "surface", "marks", "sound", "moments"}      # categories added after the first profiles were made: a storyboard without them stays valid
-UNSEEN = {"motion", "sound", "moments"}                         # a photo can't show them: they are chosen with words, and the eye test does not depend on them
+LATER = {"amount", "surface", "tone", "marks", "sound", "moments", "extras"}      # categories added after the first profiles were made: a storyboard without them stays valid
+UNSEEN = {"motion", "sound", "moments", "extras", "tone"}       # the eye test does not depend on them: a change here keeps its answers
 
 
 def _multi(cid): return any(c["id"] == cid and c.get("multi") for c in categories())
+def _opt_in(cid): return any(c["id"] == cid and c.get("opt_in") for c in categories())      # nothing of it is chosen until they choose
+def extras(p): v = (chosen(p) or {}).get("extras"); return v if isinstance(v, list) else None      # what they said yes to; None: never asked
 
 
 def valid(cid, v):
@@ -48,7 +51,7 @@ def valid(cid, v):
 def named(cid, v, lang="ro"):
     """an answer in words, for their document"""
     if not isinstance(v, list): return TS._t((option(cid, v) or {}).get("label"), lang)
-    if len(v) == len(ids()[cid]): return "toate" if lang == "ro" else "all of them"
+    if len(v) == len(ids()[cid]) and not _opt_in(cid): return "toate" if lang == "ro" else "all of them"
     return ", ".join(TS._t((option(cid, x) or {}).get("label"), lang) for x in v) or ("niciunul" if lang == "ro" else "none")
 
 
@@ -128,8 +131,8 @@ def recommended(p, a=None):
 
 def full(x, ch=False):
     """a choice (or a recommendation) with the categories it was made without"""
-    d = {**{k: table()["default"][k] for k in LATER if k != "moments"}, "moments": list(table()["all_moments"])}
-    return {**d, **({"amount": "more"} if ch else {}), **(x or {})}
+    d = {**{k: table()["default"][k] for k in LATER if not _multi(k)}, "moments": list(table()["all_moments"]), "extras": []}
+    return {**d, **({"amount": "more", "sound": "moves"} if ch else {}), **(x or {})}      # ch: what was there before there was a choice
 
 
 def draft(p, a=None):
@@ -143,7 +146,7 @@ def draft(p, a=None):
     pick = lambda i: words[min(len(words) - 1, i)] if words else "cuvânt"
     n = len(words)
     scenes = [{"role": r, "at": pick(int(n * f)), "title": pick(int(n * f)), "points": [pick(int(n * f) + 1), pick(int(n * f) + 2)]} for r, f in zip(ROLES, (0.0, 0.3, 0.55, 0.8))]
-    return {"scenes": scenes, "recommend": {**recommended(p, a), "moments": list(table()["all_moments"])}, "why": {k: "…" for k in ids()}}
+    return {"scenes": scenes, "recommend": {**recommended(p, a), "moments": list(table()["all_moments"]), "extras": []}, "why": {k: "…" for k in ids()}}
 
 
 def draft_pairs(p, a=None):
@@ -190,6 +193,10 @@ def style_of(p, choice, a=None):
         if not c.get("multi"): st = TS.merge(st, option_style(c["id"], (choice or {}).get(c["id"]), p, a))
     kept = (choice or {}).get("moments")
     if isinstance(kept, list) and set(kept) != set(table()["all_moments"]): st = TS.merge(st, {"graphics": {"moments": [m for m in table()["all_moments"] if m in kept]}})      # all of them: nothing to write, new ones join later
+    yes = (choice or {}).get("extras")
+    if isinstance(yes, list):                                    # what they said yes to: plain style values, and the names of the pages a video may use
+        for o in yes: st = TS.merge(st, option_style("extras", o, p, a))
+        st = TS.merge(st, {"graphics": {"extras": [o for o in ids()["extras"] if o in yes and not (option("extras", o) or {}).get("style")]}})
     fam, amount = option("graphics", (choice or {}).get("graphics")) or {}, option("amount", (choice or {}).get("amount")) or {}
     st = TS.merge(st, {"preferences": {"graphics_family": (choice or {}).get("graphics")}})
     if fam.get("look"): st = TS.merge(st, {"graphics": {"look": fam["look"]}})
@@ -269,6 +276,16 @@ def moment_scenes(d, lang="ro", batch=4):
     al = [(m, {"role": m, "at": None, "title": None, "draw": [moment(m, d, lang)]}) for m in table()["all_moments"]]; return [al[i:i + batch] for i in range(0, len(al), batch)]
 
 
+X_ = {"ro": ("numele *seriei tale*", "episodul 1"), "en": ("the name of *your series*", "episode 1")}
+def extra_scenes(p, lang="ro"):
+    """the photos of what comes only if they like it: [(id, scene for previews.board_request)]; the captions ones are photos of them talking (server.option_photos)"""
+    t = X_.get(lang, X_["ro"])
+    return [(o["id"], {"role": o["id"], "at": None, "title": None, "draw": [{"kind": "extra", "do": o["id"], "text": t[0], "sub": t[1]}]}) for o in _extras(p) if not o.get("style")]
+
+
+def _extras(p): return [o for c in categories() if c["id"] == "extras" for o in offered(c) if not (o.get("portrait") and TS.answers_of(p).get("A2") == "16:9")]
+
+
 NEAR = ("tags", "corners", "send", "call", "fill")      # what stands around them while they talk, for the photos of the board
 def near(choice):
     """{role: moment}: which photos of them talking also show a small moment they kept: one with a few graphics, two with more"""
@@ -306,18 +323,21 @@ def public(p, lang="ro"):
     bad = validate(d, p) if d else ["storyboard.yaml is not written yet"]
     if bad: return {"ready": False, "problems": bad}
     why = d.get("why") or {}; ch = d.get("choice"); rec = full(d["recommend"]); kept = {(k, v) for k, v in (ch or {}).items() if isinstance(v, str)}        # what is no longer offered stays for whoever chose it
+    hint = {c["id"]: rec[c["id"]] for c in categories() if c.get("opt_in")}; rec.update({k: [] for k in hint}); shown = {o["id"] for o in _extras(p)}      # recommended is not chosen: they say yes themselves
     for k, v in rec.items():
         if isinstance(v, str) and (option(k, v) or {}).get("retired") and (k, v) not in kept: rec[k] = table()["default"][k]
-    return {"ready": True, "choice": full(ch, True) if ch else None, "recommend": rec,
+    return {"ready": True, "choice": full(ch, True) if ch else None, "recommend": rec, "hint": hint,
             "scenes": [{"role": s["role"], "title": s["title"], "at": s["at"]} for s in d["scenes"]],
-            "categories": [{"id": c["id"], "label": TS._t(c["label"], lang), "why": TS._t(why.get(c["id"]), lang), "show": c.get("show") or "swatch", "only": c.get("only"), "more": bool(c.get("more")), "multi": bool(c.get("multi")), "help": TS._t(c.get("help"), lang),
+            "categories": [{"id": c["id"], "label": TS._t(c["label"], lang), "why": TS._t(why.get(c["id"]), lang), "show": c.get("show") or "swatch", "only": c.get("only"), "any": c.get("any"), "opt_in": bool(c.get("opt_in")), "more": bool(c.get("more")), "multi": bool(c.get("multi")), "help": TS._t(c.get("help"), lang),
                             "options": [{"id": o["id"], "label": TS._t(o["label"], lang), "note": TS._t(o.get("note"), lang), "swatch": _swatch(o, p), **_shown(c, o)} for o in c["options"]
-                                        if (o.get("colour") != "images" or TS.image_accent(p)) and (not o.get("retired") or (c["id"], o["id"]) in kept)]} for c in categories()]}
+                                        if (o.get("colour") != "images" or TS.image_accent(p)) and (c["id"] != "extras" or o["id"] in shown) and (not o.get("retired") or (c["id"], o["id"]) in kept)]} for c in categories()]}
 
 
 def _shown(c, o):
     """what the page needs to show an option without rendering anything"""
     if c.get("show") == "backgrounds": return {"photos": [f"/library/backgrounds/{b}.jpg" for b in o["style"]["graphics"]["backgrounds"]]}
+    if c.get("show") == "tone": return {"tones": o["tones"]}
+    if c.get("show") == "extras": return {"near": bool(o.get("style"))}      # about the letters: their photo is shown from nearer
     if c.get("show") == "marks": return {"photos": [f"/library/marks/{o['id']}.jpg"]}
     if c.get("show") == "camera": return {"zoom": o.get("zoom") or [1.0]}
     if c.get("show") == "amount": return {"holds": [f["draw"] for f in frames({"graphics": "depth", "amount": o["id"]})]}

@@ -157,7 +157,7 @@ def compile_all(profile_dir, a, taste=True):
     if fx: prefs["effects"] = {k: v for k, v in (card(a, "C13").get("votes") or {}).items() if k in fx}
     pf = os.path.join(profile_dir, "proposal", "proposal.json")      # elements the assistant designed from the reference videos and the creator approved
     if os.path.exists(pf):
-        prefs["custom_elements"] = [{"name": x.get("label"), "file": x.get("element"), "why": x.get("why"), **({"front": True} if x.get("front") else {}), **({"variables": x["variables"]} if x.get("variables") else {})} for x in json.load(open(pf, encoding="utf-8")).get("items", [])
+        prefs["custom_elements"] = [{"name": x.get("label"), "file": x.get("element"), "why": x.get("why"), **({"front": True} if x.get("front") else {}), **({"card": True, **{k: x[k] for k in ("surface", "light", "vignette", "caption_base") if x.get(k) is not None}} if x.get("card") else {}), **({"variables": x["variables"]} if x.get("variables") else {})} for x in json.load(open(pf, encoding="utf-8")).get("items", [])
                                     if x.get("decision") == "ok" and not x.get("step")]
     style["preferences"] = prefs
     # ---- brief

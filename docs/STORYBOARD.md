@@ -10,14 +10,16 @@ between. Nine categories, defined in [`engine/onboard/board.yaml`](../engine/onb
 | Category | Options |
 |---|---|
 | graphics (how ideas look) | the looks: cards, depth, paper, scrapbook, lines, page, world ([LOOKS.md](LOOKS.md)) |
-| surface (the backgrounds of `cards`) | grid, crumpled, plain, newspaper, desk, blueprint ([LIBRARY.md](LIBRARY.md)) |
 | text | serif, editorial, bold, clean, hand, mono, keyword (1–2 words; the key one alone and large) |
 | colour | brand, images, warm, white, fresh, strong |
 | amount | none (only them and the captions), few (about 20% of a video), more (about 40%) |
 | moments (small ones; several can be chosen) | tags, corners, call, send, fill, roll, slider, ring, waves, network, flash ([LOOKS.md](LOOKS.md)) |
+| extras (*Only if you like them*: nothing is chosen until they choose) | series, broll, illustrations, two_words, worn ([LOOKS.md](LOOKS.md), "Only if they like it") |
+| surface (for `cards`, and for illustrations and cards in the other looks) | grid, crumpled, plain, newspaper, desk, blueprint ([LIBRARY.md](LIBRARY.md)) |
+| tone | both (in turn), dark, light |
 | marks | marker, pen, chalk |
 | motion | push (moves in once, then holds to the cut), still, punchy (nearer on the cut) |
-| sound | moves (zoom and page changes), full (words too), none |
+| sound | moves (zoom and page changes), often (and a click on every picture, a low hit where a new part begins), full (words too), none |
 
 Options of older profiles (quiet, words, titles, drawn, interface, layout; soft, calm, slide, cinematic) stay valid for those who chose them.
 
@@ -30,13 +32,13 @@ scenes:
   - {role: point, at: "dificil", title: "De ce e greu", points: ["frica", "graba"]}
   - {role: example, at: "trebuie", title: "Primul pas", points: ["mic", "azi"], number: "5 min"}
   - {role: ending, at: "treaba", title: "Începe azi", points: ["scrie", "fă"]}
-recommend: {graphics: cards, surface: grid, text: serif, colour: brand, amount: few, marks: marker, motion: push, sound: moves}
+recommend: {graphics: cards, surface: grid, tone: both, text: serif, colour: brand, amount: few, marks: marker, motion: push, sound: often, extras: [illustrations]}
 fixes: [["iutub", "YouTube"]]     # optional: a word the transcript misheard, so that the photos spell it right
 why: {text: "one line, in their language", graphics: "…", motion: "…", colour: "…"}
 ```
 
 `at` is a word said inside the preview window, in order. Titles are short enough to read on a phone. `moments` may be left out: all of them are
-then offered as chosen, and the creator taps what they don't want. The numbers in those photos are true ones (this year, how many words they say
+then offered as chosen, and the creator taps what they don't want. `extras` is only a hint: the page marks those as recommended and leaves them unchosen. The numbers in those photos are true ones (this year, how many words they say
 in the clip). The chosen looks become style
 values (`board.style_of`), the look and the amount as `graphics.look` and `graphics.amount`. The page shows photos, never
 videos: a beginner decides faster on a photo, and nothing plays at the same time as something else.

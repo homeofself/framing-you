@@ -12,9 +12,10 @@ MIN_S = 0.8          # a line that stays up less than this is hard to read
 def _key(w): return re.sub(r"^\W+|\W+$", "", w.lower())
 
 
-def lines(words, max_chars, max_words=99, pause=0.5, glue=(), fits=None, keep=()):
+def lines(words, max_chars, max_words=99, pause=0.5, glue=(), fits=None, keep=(), marks=False):
     """words = [{w, s, e}] -> [(first, last)] indexes, last included. fits(text) = the text is not too wide for the frame;
-    keep = indexes i that must stay on the same line as i + 1 (project.yaml `groups`)"""
+    keep = indexes i that must stay on the same line as i + 1 (project.yaml `groups`);
+    marks = no comma, full stop or other mark ever stands inside a line, and a word stands alone mostly next to one (captions.break_at_marks)"""
     n = len(words); glue = set(glue); keep = set(keep)
     if not n: return []
     leans = [_key(w["w"]) in glue or _key(w["w"]).split("-")[-1] in glue and "-" in _key(w["w"]) for w in words]
@@ -24,6 +25,7 @@ def lines(words, max_chars, max_words=99, pause=0.5, glue=(), fits=None, keep=()
     def cost(i, j):
         text = " ".join(w["w"] for w in words[i:j + 1])
         if j > i and (len(text) > max_chars or j - i + 1 > max_words or (fits and not fits(text))): return None
+        if marks and any(stop[k] or comma[k] for k in range(i, j)): return None
         c = 0.0
         for k in range(i, j):                                    # what the line runs across
             c += 40 if gap[k] > pause else 12 if stop[k] else 0
@@ -36,7 +38,7 @@ def lines(words, max_chars, max_words=99, pause=0.5, glue=(), fits=None, keep=()
             if not (stop[j] or gap[j] > pause):
                 c += 0 if comma[j] else 9 if leans[j] else 1.5 if leans[j + 1] or gap[j] > 0.25 else 3.5
         whole = (i == 0 or stop[i - 1] or gap[i - 1] > pause) and (stop[j] or gap[j] > pause)      # a sentence of its own
-        if i == j and not whole: c += 5
+        if i == j and not whole: c += 5 if not marks or i == 0 or stop[i - 1] or comma[i - 1] or stop[j] or comma[j] else 11
         up = (words[j + 1]["s"] if j + 1 < n and gap[j] <= pause else words[j]["e"] + min(gap[j], 0.4)) - words[i]["s"]
         if up < MIN_S: c += (MIN_S - up) * 16
         return c + 2.0 * (1 - min(1.0, len(text) / max_chars)) ** 2 + 0.6

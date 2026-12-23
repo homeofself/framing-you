@@ -27,10 +27,13 @@ seconds at a time and never more than the share the creator chose.
     L.waves(t0, t1, "vocea ta", "copia ei", at=T("copia"))               # two voices; the first is their own recording
     L.network(t0, t1, "1.200", "de oameni")                              # dots spread and join while the number counts up
     L.flash(T("so"))                                                     # a flash of light, on the cut where a new part begins
+    L.part(T("so"))                                                      # and its sound, only if they chose to hear the parts
 
 place: room = in their room, above and behind the head · above = the picture moves down and the look's own surface opens above it (a close
 shot: there is no room above the head) · full = the whole frame for a few seconds (rare: graphics.full_screen_max) · auto = room when there
-is room, else above; in "cards" auto = full. split (cards) = half a screen: the surface above, the person below, cut in and out."""
+is room, else above; in "cards" auto = full. split (cards) = half a screen: the surface above, the person below, cut in and out.
+A picture or an illustration with no room above the head, in any look: L.photo(t0, t1, "x.jpg", look="cards", place="split") stands on one of the
+backgrounds they approved (style graphics.extras has "illustrations")."""
 import config
 import light
 import rhythm
@@ -64,7 +67,8 @@ def points(t0, t1, items, look=None, place="auto", **kw):
     return _run("points", t0, t1, look, place, items, **kw)
 def number(t0, t1, num, label="", look=None, place="auto", **kw): return _run("number", t0, t1, look, place, str(num), label, **kw)
 def photo(t0, t1, file, label="", look=None, place="auto", **kw):
-    m = look_of(look); return _run("photo", t0, t1, look if hasattr(m, "photo") else "paper", place, file, label, **kw)
+    import gx
+    m = look_of(look); gx.click(max(0.0, t0), label or "picture"); return _run("photo", t0, t1, look if hasattr(m, "photo") else "paper", place, file, label, **kw)
 def ending(t0, t1, text, sub=None, look=None, place="auto", **kw): return _run("ending", t0, t1, look, place, _stars(text, look), sub, **kw)
 def _stars(text, look): return text if look_of(look) is cards else str(text).replace("*", "")      # *key words*: only the cards set them apart
 
@@ -109,6 +113,12 @@ def flash(t0, kind="auto"):
     if kind == "auto": kind = ("edge", "soft")[len(FLASHES) % 2]
     if kind not in light.KINDS: raise ValueError(f"flash: {kind!r} is not one of {', '.join(light.KINDS)}")
     _moment("flash", t0, t0); WINDOWS.pop(); FLASHES.append(dict(t=round(float(t0), 3), kind=kind, seed=len(FLASHES) + 1))
+
+
+def part(t0, note="a new part"):
+    """a new part begins, on a cut: a whoosh with a low hit under it, for the creators who chose to hear it (sound.parts); silent for the others"""
+    import gx
+    gx.part(max(0.0, t0), note)
 
 
 def zoom(t0, d=1.4, to=None, out=False, note="zoom"):

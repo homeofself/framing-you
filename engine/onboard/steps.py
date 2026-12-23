@@ -297,8 +297,8 @@ V4_STEPS = [
                 "I filled in what I found in your files. Change what doesn't fit, then continue. The whole thing takes about 10 minutes, and you can close the page at any time: we pick up where you left off."), asks=_facts()),
     dict(id="V8", session="S2", type="board", title=t("Stilul tău", "Your look"),
          question=t("Așa ar arăta un video de-al tău. Îți place?", "This is how a video of yours would look. Do you like it?"),
-         help=t("Am ales deja totul pentru tine, după capturile tale și felul în care vorbești (✦). Dacă îți place, apasă „Continuă”. Dacă nu, atinge altă poză și cadrele de sus se schimbă.",
-                "Everything is already chosen for you, from your screenshots and the way you speak (✦). If you like it, press “Continue”. If not, tap another photo and the shots at the top change.")),
+         help=t("Am ales deja totul pentru tine, după capturile tale și felul în care vorbești (✦). Dacă îți place, apasă „Continuă”. Dacă nu, atinge altă poză și cadrele de sus se schimbă. Doar la „Doar dacă îți plac” nu e nimic ales: acolo hotărăști tu.",
+                "Everything is already chosen for you, from your screenshots and the way you speak (✦). If you like it, press “Continue”. If not, tap another photo and the shots at the top change. Only under “Only if you like them” nothing is chosen: that is for you to decide.")),
     dict(id="V10", session="S3", type="eyetest", title=t("Testul ochiului", "The eye test"),        # each pair has its own question
          help=t("Câteva perechi de poze. Alege repede, după instinct: care e mai mult tu?",
                 "A few pairs of photos. Pick fast, by instinct: which one is more you?")),
@@ -307,9 +307,9 @@ V4_STEPS = [
          help=t("Apasă „Finalizează” și se salvează. Se poate schimba oricând: îi spui asistentului sau redeschizi pagina.",
                 "Press “Finish” to save it. It can change at any time: tell your assistant, or open this page again.")),
     dict(id="V14", session="S5", type="elements", title=t("Grafica ta", "Your graphics"),
-         question=t("Din capturile tale am desenat grafică doar pentru tine. Ce păstrăm?", "From your screenshots I drew graphics that are only yours. What do we keep?"),
-         help=t("Sunt inspirate din ce ți-a plăcut, nu copiate, și le vezi pe clipul tău: cum intră, cum stau și cum ies. Ce păstrezi folosesc în videoclipurile tale. La „altceva”, scrie ce ai vrea în schimb.",
-                "They are inspired by what you liked, not copied, and you see them on your own clip: coming in, on screen and going out. What you keep is used in your videos. For “something else”, write what you'd like instead."),
+         question=t("Am desenat grafică doar pentru tine. Ce păstrăm?", "I drew graphics that are only yours. What do we keep?"),
+         help=t("Sunt inspirate din ce ți-a plăcut și din stilul ales de tine, nu copiate, și le vezi pe clipul tău: cum intră, cum stau și cum ies. Ce păstrezi folosesc în videoclipurile tale. La „altceva”, scrie ce ai vrea în schimb.",
+                "They are inspired by what you liked and by the look you chose, not copied, and you see them on your own clip: coming in, on screen and going out. What you keep is used in your videos. For “something else”, write what you'd like instead."),
          tell=t("Vreau alte variante la grafica mea. Rulează ./fyem strategy --profile {profile} și refă ce am cerut.", "I want other versions of my graphics. Run ./fyem strategy --profile {profile} and redo what I asked for.")),
 ]
 

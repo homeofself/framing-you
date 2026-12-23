@@ -22,7 +22,7 @@ PILL = (24, 23, 22)
 def _room(t0, t1, need, what):
     """the free band above their head (16:9: beside them, wherever it is widest); a close shot has none: said, never made by moving the picture"""
     z = stage.zone(t0, t1, None, 0, "room"); low = z.y1 + (min(z.tuck, 0.10 * z.face_h) if config.PORTRAIT else 0)
-    if low - z.y0 < need: print(f"  LOOK CHECK: {what} at {t0:.1f} s: only {max(0, low - z.y0):.0f} px above the head (a close shot): use L.corners there, or a page")
+    if low - z.y0 < need: print(f"  LOOK CHECK: {what} at {t0:.1f} s: only {max(0, low - z.y0):.0f} px above the head (a close shot): use L.corners there, a page, or one of their backgrounds (place=\"split\") if they approved illustrations")
     return z, max(low, z.y0 + need)
 
 

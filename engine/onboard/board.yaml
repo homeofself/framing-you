@@ -1,7 +1,7 @@
-# The onboarding storyboard (step V8): the look, its backgrounds and marks, the text, colour, how much graphics, the camera, sound. Every client
+# The onboarding storyboard (step V8): the look, the text, colour, how much graphics, small moments, what comes only if they like it, backgrounds, the camera, sound, marks. Every client
 # gets the same table; the AI only writes the four scenes and which option it recommends (<profile>/taste/storyboard.yaml). `picks` use the v3
 # card vocabulary (compiled by compile.py); `style` is plain style.yaml keys. The page shows every option as a photo (`show`: which one).
-#   only: shown when another category has this answer · more: behind "more options" · retired: valid for who chose it, no longer offered
+#   only / any: shown when the other categories have these answers (all of them / one of them) · more: behind "more options" · retired: valid for who chose it, no longer offered
 categories:
   - id: graphics
     label: {ro: "Cum arată ideile", en: "How ideas look"}
@@ -70,18 +70,6 @@ categories:
         label: {ro: "Pagină", en: "Page"}
         note: {ro: "tu cobori, sus apare un fundal cu text", en: "you move down, a page with text opens above"}
         scenes: {hook: [layout, banner], point: [points], example: [layout, number], ending: [banner]}
-  - id: surface
-    label: {ro: "Fundalurile", en: "The backgrounds"}
-    only: {graphics: cards}
-    show: backgrounds
-    # a dark one and a light one, in turn (graphics.backgrounds, ids of engine/library.yaml)
-    options:
-      - {id: grid, label: {ro: "Caroiaj", en: "Grid"}, note: {ro: "curat, tehnic", en: "clean, technical"}, style: {graphics: {backgrounds: [dark_grid, light_grid]}}}
-      - {id: crumpled, label: {ro: "Hârtie mototolită", en: "Crumpled paper"}, note: {ro: "tactil, de mână", en: "tactile, handmade"}, style: {graphics: {backgrounds: [dark_folds, light_folds]}}}
-      - {id: plain, label: {ro: "Hârtie simplă", en: "Plain paper"}, note: {ro: "liniștit", en: "quiet"}, style: {graphics: {backgrounds: [dark_grain, light_paper]}}}
-      - {id: newspaper, label: {ro: "Ziar", en: "Newspaper"}, note: {ro: "știri, dovezi", en: "news, proof"}, style: {graphics: {backgrounds: [dark_news, light_news]}}}
-      - {id: desk, label: {ro: "Birou", en: "Desk"}, note: {ro: "planșă de tăiat și carton", en: "cutting mat and cardboard"}, style: {graphics: {backgrounds: [cutting_mat, cardboard]}}}
-      - {id: blueprint, label: {ro: "Plan tehnic", en: "Blueprint"}, note: {ro: "albastru și hârtie", en: "blue and paper"}, style: {graphics: {backgrounds: [blueprint, light_grid_paper]}}}
   - id: text
     label: {ro: "Subtitrările", en: "The captions"}
     show: text
@@ -152,6 +140,42 @@ categories:
       - {id: waves, label: {ro: "Două voci", en: "Two voices"}, note: {ro: "prima e chiar vocea ta", en: "the first is your real voice"}}
       - {id: network, label: {ro: "Puncte care se unesc", en: "Dots that join"}, note: {ro: "un număr mare, din mulți oameni", en: "a big number, made of many"}}
       - {id: flash, label: {ro: "O lumină scurtă", en: "A flash of light"}, note: {ro: "când începe o parte nouă", en: "when a new part begins"}}
+  - id: extras
+    label: {ro: "Doar dacă îți plac", en: "Only if you like them"}
+    help: {ro: "Nimic de aici nu ajunge în videourile tale dacă nu alegi tu. Atinge ce îți place.", en: "None of this comes into your videos unless you choose it. Tap what you like."}
+    # `opt_in`: nothing is chosen until they choose, whatever the AI recommends (its picks only get a small "recommended"); the ids without a `style` go into
+    # graphics.extras, and the editor warns when a video uses one that is not there. `portrait`: only for 9:16
+    multi: true
+    opt_in: true
+    show: extras
+    options:
+      - {id: series, label: {ro: "Un card pe tot ecranul", en: "A card over the whole screen"}, note: {ro: "rar: numele unei serii sau o idee foarte importantă; desenat pentru tine, îl aprobi înainte", en: "rarely: the name of a series or a very important idea; drawn for you, you approve it first"}}
+      - {id: broll, portrait: true, label: {ro: "Filmări pe jumătate de ecran", en: "Footage on half the screen"}, note: {ro: "filmarea ta sus, tu jos", en: "your footage above, you below"}}
+      - {id: illustrations, label: {ro: "Imagini pe un fundal", en: "Pictures on a background"}, note: {ro: "mai ales când nu e loc deasupra capului", en: "above all when there is no room above your head"}}
+      - {id: two_words, label: {ro: "Cel mult 2 cuvinte", en: "At most 2 words"}, note: {ro: "în subtitrare, fără virgulă sau punct între ele", en: "in the captions, with no comma or full stop between them"}, style: {captions: {max_words: 2, break_at_marks: true}}}
+      - {id: worn, label: {ro: "Litere ca tipărite", en: "Letters like printed ink"}, note: {ro: "cuvântul important: colțuri rotunjite, puțin tocit", en: "the word that matters: rounder corners, a little worn"}, style: {captions: {accent_round: 2, accent_wear: 0.6}}}
+  - id: surface
+    label: {ro: "Fundalurile", en: "The backgrounds"}
+    help: {ro: "Una închisă și una deschisă, pe rând.", en: "A dark one and a light one, in turn."}
+    any: {graphics: [cards], extras: [illustrations, series]}
+    show: backgrounds
+    # a dark one and a light one, in turn (graphics.backgrounds, ids of engine/library.yaml)
+    options:
+      - {id: grid, label: {ro: "Caroiaj", en: "Grid"}, note: {ro: "curat, tehnic", en: "clean, technical"}, style: {graphics: {backgrounds: [dark_grid, light_grid]}}}
+      - {id: crumpled, label: {ro: "Hârtie mototolită", en: "Crumpled paper"}, note: {ro: "tactil, de mână", en: "tactile, handmade"}, style: {graphics: {backgrounds: [dark_folds, light_folds]}}}
+      - {id: plain, label: {ro: "Hârtie simplă", en: "Plain paper"}, note: {ro: "liniștit", en: "quiet"}, style: {graphics: {backgrounds: [dark_grain, light_paper]}}}
+      - {id: newspaper, label: {ro: "Ziar", en: "Newspaper"}, note: {ro: "știri, dovezi", en: "news, proof"}, style: {graphics: {backgrounds: [dark_news, light_news]}}}
+      - {id: desk, label: {ro: "Birou", en: "Desk"}, note: {ro: "planșă de tăiat și carton", en: "cutting mat and cardboard"}, style: {graphics: {backgrounds: [cutting_mat, cardboard]}}}
+      - {id: blueprint, label: {ro: "Plan tehnic", en: "Blueprint"}, note: {ro: "albastru și hârtie", en: "blue and paper"}, style: {graphics: {backgrounds: [blueprint, light_grid_paper]}}}
+  - id: tone
+    label: {ro: "Închise sau deschise", en: "Dark or light"}
+    any: {graphics: [cards], extras: [illustrations, series]}
+    show: tone
+    # which of the two backgrounds above are used (graphics.tone); the page shows the pair they chose
+    options:
+      - {id: both, label: {ro: "Pe rând", en: "In turn"}, note: {ro: "una închisă, una deschisă", en: "one dark, one light"}, tones: [0, 1], style: {graphics: {tone: both}}}
+      - {id: dark, label: {ro: "Doar închise", en: "Only dark"}, tones: [0], style: {graphics: {tone: dark}}}
+      - {id: light, label: {ro: "Doar deschise", en: "Only light"}, tones: [1], style: {graphics: {tone: light}}}
   - id: marks
     label: {ro: "Semnele desenate", en: "The hand-drawn marks"}
     only: {graphics: cards}
@@ -176,21 +200,22 @@ categories:
       - {id: cinematic, retired: true, label: {ro: "Cinematic", en: "Cinematic"}, note: {ro: "se mărește, apropiere și revenire", en: "grows in, push in and back"}, picks: {C6: scale_blur, C15: push_return}}
   - id: sound
     label: {ro: "Sunetele", en: "The sounds"}
-    more: true
+    help: {ro: "Apasă pe Ascultă. Sunt mereu mai încete decât vocea ta.", en: "Press Listen. They are always quieter than your voice."}
     show: sound
     # `hear`: sounds of engine/library.yaml the page can play, one at a time and only when they press
     options:
       - {id: moves, label: {ro: "Când se mișcă imaginea", en: "When the picture moves"}, note: {ro: "un zoom cât mișcarea camerei, un foșnet la schimbarea fundalului", en: "a zoom as long as the camera move, a swoosh when the background changes"}, hear: [zoom, whoosh_1], style: {sound: {moves: true}, camera: {sound: true}, preferences: {pop_density: none}}}
+      - {id: often, label: {ro: "Mai des", en: "More often"}, note: {ro: "în plus, un clic moale la fiecare imagine și un sunet grav când începe o parte nouă", en: "and a soft click on every picture and a low hit when a new part begins"}, hear: [click_1, whoosh_1, hit_1], style: {sound: {moves: true, pictures: true, parts: true}, camera: {sound: true}, preferences: {pop_density: none}}}
       - {id: full, label: {ro: "Și pe cuvinte", en: "On words too"}, note: {ro: "în plus, un pop sau un marker când apare ceva", en: "and a pop or a marker when something appears"}, hear: [zoom, pop_1], style: {sound: {moves: true}, camera: {sound: true}, preferences: {pop_density: rare}}}
       - {id: none, label: {ro: "Doar vocea mea", en: "Only my voice"}, note: {ro: "fără niciun sunet", en: "no sounds at all"}, style: {sound: {moves: false}, camera: {sound: false}, preferences: {pop_density: none}}}
 
 # what is recommended when the AI says nothing: by the best-matching recipe of engine/matching_rules.yaml
 by_recipe:
-  quiet_editorial: {graphics: cards, surface: plain, text: serif, colour: brand, amount: few, marks: pen, motion: push, sound: moves}
-  bold_kinetic: {graphics: depth, surface: grid, text: bold, colour: brand, amount: more, marks: marker, motion: punchy, sound: full}
-  handmade_notebook: {graphics: scrapbook, surface: desk, text: hand, colour: warm, amount: more, marks: marker, motion: push, sound: full}
-  clean_interface: {graphics: cards, surface: grid, text: clean, colour: brand, amount: few, marks: marker, motion: still, sound: moves}
-  warm_story: {graphics: cards, surface: crumpled, text: editorial, colour: warm, amount: few, marks: marker, motion: push, sound: moves}
+  quiet_editorial: {graphics: cards, surface: plain, tone: both, text: serif, colour: brand, amount: few, marks: pen, motion: push, sound: moves}
+  bold_kinetic: {graphics: depth, surface: grid, tone: both, text: bold, colour: brand, amount: more, marks: marker, motion: punchy, sound: full}
+  handmade_notebook: {graphics: scrapbook, surface: desk, tone: both, text: hand, colour: warm, amount: more, marks: marker, motion: push, sound: full}
+  clean_interface: {graphics: cards, surface: grid, tone: both, text: clean, colour: brand, amount: few, marks: marker, motion: still, sound: often}
+  warm_story: {graphics: cards, surface: crumpled, tone: both, text: editorial, colour: warm, amount: few, marks: marker, motion: push, sound: often}
 # a creator who has not seen the small moments keeps them all
 all_moments: [tags, corners, call, send, fill, roll, slider, ring, waves, network, flash]
-default: {graphics: cards, surface: grid, text: serif, colour: brand, amount: few, marks: marker, motion: push, sound: moves}
+default: {graphics: cards, surface: grid, tone: both, text: serif, colour: brand, amount: few, marks: marker, motion: push, sound: often}

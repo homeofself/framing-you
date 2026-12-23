@@ -95,7 +95,7 @@ def board_job(state, pv, choice, idle=False, only=None):
     served from the cache: the photos of them depend only on the captions, the four with a graphic on the look too; how much graphics, the camera and the sounds
     only decide which of them are shown. -> {state, stills: [url or None], frames}"""
     d = BD.load(state.dir); ch = BD.full(choice, True); a = state.data["answers"]; fr = BD.frames(ch)
-    still = dict(ch, amount="more", motion="still", sound="none"); still.pop("moments", None); st = BD.style_of(state.dir, still, a); small = [f for f in fr if f.get("moment")]
+    still = dict(ch, amount="more", motion="still", sound="none"); still.pop("moments", None); st = BD.style_of(state.dir, still, a); st["graphics"].pop("extras", None); small = [f for f in fr if f.get("moment")]
     you = pv.board_request({k: v for k, v in st.items() if k in ("captions", "fonts", "marker")}, PLAIN, idle=idle)
     drawn = pv.board_request(st, BD.graphics(d, ch["graphics"]), idle=idle) if only != "you" and (any(f["draw"] for f in fr) or only) else None
     said = {s["role"]: s["at"] for s in d["scenes"]}; near = pv.board_request(st, [{"role": f["role"], "at": said[f["role"]], "title": None, "draw": [BD.moment(f["moment"], d, pv.spoken())]} for f in small], idle=idle) if small and not only else None
@@ -106,14 +106,18 @@ def board_job(state, pv, choice, idle=False, only=None):
 
 def option_photos(state, pv, pick):
     """a photo of every look and of every caption style on the client's own clip, rendered when the machine has nothing else to do
-    -> {"graphics": {id: {state, still}}, "text": {id: ...}, "moments": {id: ...}}"""
-    out = {"graphics": {}, "text": {}, "moments": {}}; one = lambda j, i: {"state": j["state"], "still": (j.get("stills") or [None] * 8)[i], **({"error": j.get("error")} if j["state"] == "error" else {})}
+    -> {"graphics": {id: {state, still}}, "text": {id: ...}, "moments": {id: ...}, "extras": {id: ...}}"""
+    out = {"graphics": {}, "text": {}, "moments": {}, "extras": {}}; one = lambda j, i: {"state": j["state"], "still": (j.get("stills") or [None] * 8)[i], **({"error": j.get("error")} if j["state"] == "error" else {})}
     for g in BD.looks(): out["graphics"][g] = one(board_job(state, pv, dict(pick, graphics=g), True, "drawn")["drawn"], 0)
     for t in BD.ids()["text"]: out["text"][t] = one(board_job(state, pv, dict(pick, text=t, amount="none"), True, "you")["you"], PV.ACCENT_AT)
-    d = BD.load(state.dir); st = BD.style_of(state.dir, {k: v for k, v in dict(BD.full(pick, True), amount="more", motion="still", sound="none").items() if k != "moments"}, state.data["answers"])
+    d = BD.load(state.dir); st = BD.style_of(state.dir, {k: v for k, v in dict(BD.full(pick, True), amount="more", motion="still", sound="none").items() if k != "moments"}, state.data["answers"]); st["graphics"].pop("extras", None)
     for batch in BD.moment_scenes(d, pv.spoken()):
         j = pv.board_request(st, [s for _, s in batch], idle=True)
         for i, (m, _) in enumerate(batch): out["moments"][m] = one(j, i)
+    new = BD.extra_scenes(state.dir, pv.spoken()); j = pv.board_request(dict(st, graphics=dict(st["graphics"], tone="both")), [s for _, s in new], idle=True) if new else None
+    for i, (x, _) in enumerate(new): out["extras"][x] = one(j, i)
+    for o in BD._extras(state.dir):                                              # about the captions: a photo of them talking
+        if o.get("style"): out["extras"][o["id"]] = one(board_job(state, pv, dict(pick, extras=[o["id"]], amount="none"), True, "you")["you"], PV.ACCENT_AT)
     return out
 
 

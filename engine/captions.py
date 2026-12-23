@@ -49,6 +49,7 @@ while i < len(W):
     i += len(ws)
 PHRASE = CS.get("mode", "words") == "phrase"
 MEANING = PHRASE and CS.get("break_by", "length") == "meaning"
+MARKS = MEANING and bool(CS.get("break_at_marks"))      # never a comma or a full stop between two words of one line
 if MEANING:     # lines broken where the meaning does (phrases.py), all at the same size: a line too wide for the frame is never made
     import phrases
     _pf = ImageFont.truetype(FONT["Bold"], CS["size"]); _pa = ImageFont.truetype(FONT["ExtraBold"], CS["size"]); _keep = set()
@@ -58,7 +59,7 @@ if MEANING:     # lines broken where the meaning does (phrases.py), all at the s
             if [_k(x["w"]) for x in W[j:j + len(ph)]] == ph: _keep |= set(range(j, j + len(ph) - 1))
     _wide = lambda t: sum((_pa if re.sub(r"[.,?!:;…]+$", "", x).lower() in ACCENT_ANY else _pf).getlength(x + " ") for x in t.split(" ")) + 80
     chunks = [dict(text=" ".join(x["w"] for x in W[a:b + 1]), s=W[a]["s"], e=W[b]["e"], acc=None, line=W[a]["line"], whole=phrases.sentence(W, a, b, CS["pause_break"]))
-              for a, b in phrases.lines(W, CS["max_chars"], CS.get("max_words", 99), CS["pause_break"], config.LANG.get("glue") or (), lambda t: _wide(t) <= CS["max_width"], _keep)]
+              for a, b in phrases.lines(W, CS["max_chars"], CS.get("max_words", 99), CS["pause_break"], config.LANG.get("glue") or (), lambda t: _wide(t) <= CS["max_width"], _keep, MARKS)]
     for c in chunks: c["text"] = clean(c["text"])      # no full stop or comma left hanging at the end of a line
 elif PHRASE:      # subtitle lines (16:9 default): a phrase per line, up to max_chars, broken at sentence ends, commas and pauses
     chunks, cur = [], []
@@ -93,12 +94,15 @@ k = 0
 while k < len(chunks):                       # fold flashes (< 4 frames) into a neighbour in the same line, never into an accent
     c = chunks[k]; nxt = chunks[k + 1] if k + 1 < len(chunks) else None; prv = chunks[k - 1] if k else None
     dur = (nxt["f0"] if nxt else N) - c["f0"]
-    if dur < 4 and c["acc"] is None and c["line"] not in TRANSL:
+    if dur < 4 and c["acc"] is None and c["line"] not in TRANSL and not MARKS:      # with break_at_marks the lines stay as they were cut
         if nxt and nxt["acc"] is None and nxt["line"] == c["line"] and not re.search(r"[.,?!]$", c["text"]):
             nxt["text"] = c["text"] + " " + nxt["text"]; nxt["s"] = c["s"]; nxt["f0"] = c["f0"]; chunks.pop(k); continue
         if prv and prv["acc"] is None and prv["line"] == c["line"]:
             prv["text"] = prv["text"] + " " + c["text"]; prv["e"] = c["e"]; chunks.pop(k); continue
     k += 1
+if MARKS:                                    # short lines cut at the marks: one that would only flash comes in a few frames early, while the line before stays readable
+    for a, b, d in zip(chunks, chunks[1:], [x["f0"] for x in chunks[2:]] + [N]):
+        if d - b["f0"] < 6: b["f0"] = max(min(b["f0"], a["f0"] + 6), d - 6)
 for k, c in enumerate(chunks):
     c["f1"] = chunks[k + 1]["f0"] if k + 1 < len(chunks) else N
 for k, c in enumerate(chunks):

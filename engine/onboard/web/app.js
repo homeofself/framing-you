@@ -365,7 +365,7 @@ const U4 = {
         scene: { hook: "Începutul", point: "Ideea", example: "Exemplul", ending: "Finalul" },
         kind: { you: "tu", around: "tu, cu ceva mic", room: "text în spatele tău", split: "jumătate de ecran", full: "ecran plin", graphic: "grafică" },
         film: "Videoul tău, cadru cu cadru", tapPhoto: "Atinge o poză ca să o vezi mare.", boardWait: "Desenez pozele pe clipul tău…", drawing: "se desenează…", bigger: "Vezi mai mare",
-        moreOpts: "Mai multe opțiuni (sunt deja alese)", listen: "Ascultă", beforeAfter: ["înainte", "după"], three: ["intră", "stă", "iese"], keptN: (n, m) => n === m ? "toate" : n ? `${n} din ${m}` : "niciunul", rec: "✦ recomandat" },
+        moreOpts: "Mai multe opțiuni (sunt deja alese)", listen: "Ascultă", beforeAfter: ["înainte", "după"], three: ["intră", "stă", "iese"], yesN: n => n ? (n === 1 ? "o alegere" : `${n} alese`) : "nimic ales", keptN: (n, m) => n === m ? "toate" : n ? `${n} din ${m}` : "niciunul", rec: "✦ recomandat" },
   en: { waiting: "Your assistant is preparing this. It appears here by itself.", rendering: "rendering on your clip…", queued: "waiting…", err: "could not render", noClip: "Your clip is missing: tell your assistant.",
         pick: "I pick this", mix: "Or take parts of two:", axis: { type: "Type", density: "Density", motion: "Motion", sound: "Sound", colour: "Colour" }, seeMix: "See the mix", confirm: "Confirm the direction",
         chosen: "Direction chosen ✓", builtFrom: "Built from:", tap: "Tap the word that matters", hit: "I guessed it ✓", miss: "I guessed wrong",
@@ -376,7 +376,7 @@ const U4 = {
         scene: { hook: "The opening", point: "The idea", example: "The example", ending: "The ending" },
         kind: { you: "you", around: "you, something small", room: "text behind you", split: "half a screen", full: "full screen", graphic: "graphic" },
         film: "Your video, shot by shot", tapPhoto: "Tap a photo to see it big.", boardWait: "Drawing the photos on your clip…", drawing: "drawing…", bigger: "See it bigger",
-        moreOpts: "More options (already chosen for you)", listen: "Listen", beforeAfter: ["before", "after"], three: ["coming in", "on screen", "going out"], keptN: (n, m) => n === m ? "all of them" : n ? `${n} of ${m}` : "none", rec: "✦ recommended" },
+        moreOpts: "More options (already chosen for you)", listen: "Listen", beforeAfter: ["before", "after"], three: ["coming in", "on screen", "going out"], yesN: n => n ? `${n} chosen` : "none chosen", keptN: (n, m) => n === m ? "all of them" : n ? `${n} of ${m}` : "none", rec: "✦ recommended" },
 };
 const t4 = k => U4[lang][k];
 const T = { polls: [], done: false, doc: null, file: null, mix: null };
@@ -501,7 +501,9 @@ let playing = null;
 function hear(urls) {                              // one after another, and only one sound at a time
   if (playing) playing.pause(); const a = new Audio(urls[0]); playing = a; if (urls.length > 1) a.onended = () => { if (playing === a) hear(urls.slice(1)); }; a.play();
 }
-const shown = (c, pick) => !c.only || Object.entries(c.only).every(([k, v]) => [].concat(v).includes(pick[k]));      // a category that only makes sense with some answers of another
+const has = (pick, [k, v]) => [].concat(pick[k] ?? []).some(x => [].concat(v).includes(x));
+const shown = (c, pick) => (!c.only || Object.entries(c.only).every(e => has(pick, e))) && (!c.any || Object.entries(c.any).some(e => has(pick, e)));      // a category that only makes sense with some answers of the others
+const chosenN = (c, n) => c.opt_in ? t4("yesN")(n) : t4("keptN")(n, c.options.length);
 // ---- their look: the video as photos of their own clip, and every option as a photo. What I recommend is already chosen
 async function rBoard(s, root) {
   const strip = h("div", { class: "strip" }), cats = h("div"), more = h("details", { class: "moreopts" }); setNext(false);
@@ -526,20 +528,21 @@ async function rBoard(s, root) {
   };
   const face = () => (P && P.stills[0]) || null;
   const pictures = (c, o) => {
-    if (c.show === "look" || c.show === "text" || c.show === "moments") { const j = (photos[c.id] || {})[o.id]; return h("span", { class: "pics" }, j && j.still ? h("img", { src: j.still, alt: "" }) : h("span", { class: "ph" }, j && j.state === "error" ? t4("err") : t4("drawing"))); }
+    if (["look", "text", "moments", "extras"].includes(c.show)) { const j = (photos[c.id] || {})[o.id]; return h("span", { class: "pics" }, j && j.still ? h("img", { src: j.still, alt: "" }) : h("span", { class: "ph" }, j && j.state === "error" ? t4("err") : t4("drawing"))); }
     if (o.photos) return h("span", { class: "pics" }, o.photos.map(u => h("img", { src: u, alt: "", loading: "lazy" })));
+    if (c.show === "tone") { const of = D.categories.find(x => x.id === "surface").options.find(x => x.id === pick.surface); return h("span", { class: "pics" }, ((of || {}).photos || []).filter((u, i) => o.tones.includes(i)).map(u => h("img", { src: u, alt: "", loading: "lazy" }))); }      // the pair they chose just above
     if (c.show === "camera") return h("span", { class: "pics cam" }, o.zoom.map((z, i) => h("span", { class: "crop", "data-n": o.zoom.length > 1 ? t4("beforeAfter")[i] : "" }, face() ? h("img", { src: face(), alt: "", style: `transform:scale(${z === 1 ? 1 : 1 + (z - 1) * 2})` }) : h("span", { class: "ph" }))));
     if (c.show === "amount") return h("span", { class: "holds", "aria-hidden": "true" }, o.holds.map(x => h("i", { class: x ? "on" : "" })));
     return o.swatch ? h("i", { class: "sw", style: `background:${o.swatch}` }) : null;
   };
-  const card = (c, o) => h("div", { class: `opt ${c.show}` + (isOn(c, o) ? " on" : "") },
+  const card = (c, o) => h("div", { class: `opt ${c.show}` + (o.near ? " near" : "") + (isOn(c, o) ? " on" : "") },
     h("button", { class: "pick", "aria-pressed": String(isOn(c, o)), onclick: () => choose(c, o) }, pictures(c, o),
-      h("span", { class: "t" }, h("b", {}, o.label), o.note ? h("small", {}, o.note) : null, !c.multi && D.recommend[c.id] === o.id ? h("em", {}, t4("rec")) : null)),
+      h("span", { class: "t" }, h("b", {}, o.label), o.note ? h("small", {}, o.note) : null, (c.opt_in ? ((D.hint || {})[c.id] || []).includes(o.id) : !c.multi && D.recommend[c.id] === o.id) ? h("em", {}, t4("rec")) : null)),
     (o.hear || []).length ? h("button", { class: "hear", onclick: () => hear(o.hear) }, t4("listen")) : null);
   const paintCats = () => {
     const open = more.open; cats.innerHTML = ""; more.innerHTML = ""; more.append(h("summary", {}, t4("moreOpts"))); more.open = open;
     D.categories.filter(c => shown(c, pick)).forEach(c => (c.more ? more : cats).append(h("section", { class: "cat", "aria-label": c.label },
-      h("div", { class: "cat-h" }, h("b", {}, c.label, c.multi ? h("i", {}, " · " + t4("keptN")((pick[c.id] || []).length, c.options.length)) : null), c.help || c.why ? h("small", {}, c.help || c.why) : null), h("div", { class: "optgrid " + c.show }, c.options.map(o => card(c, o))))));
+      h("div", { class: "cat-h" }, h("b", {}, c.label, c.multi ? h("i", {}, " · " + chosenN(c, (pick[c.id] || []).length)) : null), c.help || c.why ? h("small", {}, c.help || c.why) : null), h("div", { class: "optgrid " + c.show }, c.options.map(o => card(c, o))))));
   };
   const optionPhotos = () => poll(async () => {
     if (!cats.isConnected) return false;
@@ -605,7 +608,7 @@ async function rFinish(s, root) {
   let D = null;
   poll(async () => {
     D = await (await fetch("/api/taste/board")).json(); const P = D.preview; if (P && P.frames) { strip.innerHTML = ""; strip.append(film(P, D)); }
-    if (D.choice && !list.childElementCount) D.categories.filter(c => shown(c, D.choice)).forEach(c => { if (c.multi) { const on = c.options.filter(x => (D.choice[c.id] || []).includes(x.id)); list.append(h("p", {}, h("b", {}, c.label + ": "), on.length && on.length < c.options.length ? on.map(x => x.label.toLowerCase()).join(", ") : t4("keptN")(on.length, c.options.length))); return; }
+    if (D.choice && !list.childElementCount) D.categories.filter(c => shown(c, D.choice)).forEach(c => { if (c.multi) { const on = c.options.filter(x => (D.choice[c.id] || []).includes(x.id)); list.append(h("p", {}, h("b", {}, c.label + ": "), on.length && (c.opt_in || on.length < c.options.length) ? on.map(x => x.label.toLowerCase()).join(", ") : chosenN(c, on.length))); return; }
       const o = c.options.find(x => x.id === D.choice[c.id]); if (o) list.append(h("p", {}, h("b", {}, c.label + ": "), o.label + (o.note ? ` (${o.note})` : ""))); });
     return !!P && !["done", "error"].includes(P.state);
   }, 2000);

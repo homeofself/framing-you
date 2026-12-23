@@ -103,6 +103,7 @@ def font_dir():
 NAME = PROJ.get("name", os.path.basename(PROJECT) + STYLE.get("output", {}).get("suffix", "_editat"))
 ASSETS = _abs(PROJECT, PROJ.get("assets", "assets")) + "/"
 OUT = _abs(PROJECT, PROJ.get("output", "out"))
+MEDIA = _abs(PROJECT, PROJ.get("media", "Media"))           # the clips the XML points to; another folder keeps the clips of a timeline that is already being edited
 FIXES = PROJ.get("fixes", [])
 SPOKEN = _merge(LANG.get("spoken", {}), PROJ.get("spoken", {}))
 ACCENTS = {w: "y" for w in PROJ.get("accents", [])}

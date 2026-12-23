@@ -42,7 +42,7 @@ if sys.platform == "darwin":
         return p
 
     def install(broken=None, folder=ED):
-        env = {"HOME": T, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_TOOLS_LIST": listing(broken), "FYEM_TOOLS_ONLY": "1", "FYEM_OWN_TOOLS": "1"}
+        env = {"HOME": T, "FYEM_FREE_GB": "80", "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_TOOLS_LIST": listing(broken), "FYEM_TOOLS_ONLY": "1", "FYEM_OWN_TOOLS": "1"}
         r = subprocess.run(["/bin/zsh", os.path.join(folder, "setup", "install.sh")], env=env, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
     def space(gb): r = subprocess.run(["/bin/zsh", os.path.join(ED, "setup", "install.sh"), "--space"], env={"HOME": T, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_FREE_GB": str(gb)}, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
     code, out = space(6); assert code and "6 GB free" in out and "Nothing was downloaded" in out and "at least 15 GB" in out, out            # the space is said and checked before any download

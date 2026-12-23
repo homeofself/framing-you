@@ -59,6 +59,17 @@ def _texture(v):
 
 SC, SCENES, SND, FLOWED = [], [], [], set()     # SC: dict(t_in, t_out, strokes)
 def snd(t, kind, note, **kw): SND.append(dict(t=round(t, 3), type=kind, note=note, **kw))
+_clicks = [0]
+def click(t, note="picture"):
+    """a soft click as a picture comes in, only when the creator chose to hear pictures (style sound.pictures). Three takes in turn: their own
+    (sfx/handmade/click_01..03.wav in their profile), else the editor's"""
+    if not config.S("sound.pictures", False): return
+    _clicks[0] += 1; snd(t, "handmade", f"click: {note}", name="click", take=1 + (_clicks[0] - 1) % 3, gain_db=config.S("sound.picture_db", -20) - config.S("sound.handmade_db", -16))
+def part(t, note="a new part"):
+    """a new part of the video begins (on the cut): a whoosh whose loudest moment is on it, with a low hit under it, only when the creator chose to hear
+    the parts (style sound.parts)"""
+    if not config.S("sound.parts", False): return
+    snd(t, "lib", f"whoosh: {note}", name="whoosh_1", gain_db=config.S("sound.part_db", -15), align="peak"); snd(t, "lib", f"low hit: {note}", name="hit_1", gain_db=config.S("sound.part_db", -15) - 1, align="start", hold=1.1)
 def _xf(t_in, t_out):
     """16:9: scenes are drawn in the 9:16 band coordinates (x 0-1080, centre y 280) and mapped into the biggest free area
     around the speaker (layout.place): (scale, dx, dy). 9:16: None (drawn as they are)."""

@@ -69,6 +69,14 @@ def pen_tap(r):
     return body + _hp(r.standard_normal(n), 3000) * np.exp(-t / 0.0015) * 0.7
 
 
+def click(r):
+    """a small dry click, down and up, for a picture that comes in"""
+    n = int(0.09 * SR); t = np.arange(n) / SR; f = r.uniform(1500, 1900); x = np.zeros(n)
+    for at, a in ((0.0, 1.0), (r.uniform(0.032, 0.042), 0.45)):
+        i = int(at * SR); u = t[:n - i]; x[i:] += a * (np.sin(2 * np.pi * f * u) * np.exp(-u / 0.0035) + 0.5 * np.sin(2 * np.pi * 420 * u) * np.exp(-u / 0.008) + 0.5 * _bp(r.standard_normal(n - i), 2000, 7000) * np.exp(-u / 0.002))
+    return x
+
+
 def pen_line(r, sec=None):
     n = int((sec or r.uniform(0.35, 0.6)) * SR); t = np.arange(n) / SR
     grain = 1 + 0.5 * _lp(r.standard_normal(n), 60) * 6                        # the nib catching on paper fibres
@@ -117,7 +125,7 @@ def paper_whoosh(r):
     return (lo * (1 - u) + hi * u) * np.sin(np.pi * u) ** 2 + 0.25 * _clicks(n, r, 80) * np.sin(np.pi * u)
 
 
-SOUNDS = {"paper_crumple": paper_crumple, "paper_slide": paper_slide, "paper_tear": paper_tear, "page_flip": page_flip, "paper_tap": paper_tap,
+SOUNDS = {"paper_crumple": paper_crumple, "paper_slide": paper_slide, "paper_tear": paper_tear, "page_flip": page_flip, "paper_tap": paper_tap, "click": click,
           "pen_tap": pen_tap, "pen_line": pen_line, "pen_scribble": pen_scribble, "marker_line": marker_line, "marker_cap_off": marker_cap_off,
           "marker_cap_on": marker_cap_on, "tape_rip": tape_rip, "tape_stick": tape_stick, "paper_whoosh": paper_whoosh}
 PEAK = 0.6                                                                     # quiet: physical sounds sit under the voice

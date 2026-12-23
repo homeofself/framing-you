@@ -31,6 +31,11 @@ def item(what, id):
 def path(what, id): return os.path.join(folder(), SUB[what], id + EXT[what])
 def has(what, id): item(what, id); return os.path.isfile(path(what, id))
 def light(id): return item("backgrounds", id)["tone"] == "light"
+def theirs():
+    """the backgrounds the creator approved, to be taken in turn: style graphics.backgrounds, only the dark or only the light ones when they said so (graphics.tone)"""
+    import config
+    bs = config.S("graphics.backgrounds", None) or ["dark_grid", "light_grid"]; tone = config.S("graphics.tone", "both")
+    return [b for b in bs if tone not in ("dark", "light") or item("backgrounds", b)["tone"] == tone] or bs
 
 
 # ---- reading ---------------------------------------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-"""Half a screen of B-roll (X.half: backgrounds.half) and the accent words as printed ink (ink.py). Run: .venv/bin/python setup/test_half.py"""
+"""Half a screen of B-roll (X.half: backgrounds.half), its clips for the XML (export_half.py) and the accent words as printed ink (ink.py). Run: .venv/bin/python setup/test_half.py"""
 import os, subprocess, sys, tempfile
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "engine")); bad = []
@@ -21,6 +21,15 @@ with tempfile.TemporaryDirectory() as d:
     ok("it fills the half, corner to corner, and nothing below", a[2, 2, 0] > 0.8 and a[L - 3, W - 3, 0] > 0.8 and a[L + 2:].max() == 0)
     c = B.half(dict(w, paper="light_paper"), 50)
     ok("on paper: the clip in the middle, light paper around it", c[L // 2, W // 2, 0] > 0.8 and c[L // 2, W // 2, 1] < 0.2 and c[20, 20].min() > 0.6 and c[L - 20, W - 20].min() > 0.6)
+    # the XML: speaker, paper, B-roll, head, one over the other, are the frame of the video (the same sum as compose.cam_layers)
+    import types; sys.modules["timeline"] = types.SimpleNamespace(WIN={"bg": []}); import export_half as E      # the real timeline needs a whole project
+    rng = np.random.default_rng(1); F = rng.random((H, W, 3), np.float32); Az = np.zeros((H, W, 1), np.float32); Az[L - 90:, 300:700] = 1; Az[L - 100:L - 90, 300:700] = 0.5
+    for paper in (None, "light_paper"):
+        v = dict(w, paper=paper); keep = 1 - E.edge(L) * (1 - Az); want = F * keep + B.half(v, 50) * (1 - keep)
+        got = F
+        if paper: got = E.over(got, (E.B.card(v)[0], E.edge(L)))
+        got = E.over(E.over(got, E.picture(v, B.clip(src)[0])), E.head(v, F, Az)); d = np.abs(got - want).max(2)
+        ok(f"the clips of the XML give the same frame ({paper or 'the whole half'})", d.mean() < 0.002 and np.delete(d, np.s_[L - 4:L + 4], 0).max() < 0.02)
     font = config.font("caption_accent"); size = (700, 200); make = lambda r, s: np.asarray(ink.word(size, (40, 30), "sunet", font, 96, (255, 214, 0), r, s))[..., 3].astype(float)
     flat, worn = make(2, 0), make(2, 0.6)
     ok("the same word always has the same surface", np.array_equal(worn, make(2, 0.6)))

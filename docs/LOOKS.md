@@ -4,10 +4,12 @@ Seven ways to put an idea on screen around a person who is talking. **The person
 
 1. Their real room stays visible.
 2. Graphics stand **behind** them and **above** their head. In a wide video they stand beside them, in the room.
-3. In a close shot there is no room above the head: the picture moves down and the look's own surface opens above it.
+3. In a close shot there is no room above the head: the picture moves down and the look's own surface opens above it. A picture or an illustration that
+   needs more room goes on one of the backgrounds they approved, dark or light (below), when they said yes to *Pictures on a background*.
 4. Key words and captions stand **in front**, under the chin, and never touch it.
 5. A full screen is an exception: at most one per video, for at most 4 s, when a picture explains better than they do. The look `cards` is made of them:
    there, pages last 2–4 s, never more than two in a row, at most about a quarter of the video, and the person comes back after each.
+   A **card over the whole screen** (`X.card`) is rarer still: the name of a series, or the one very important idea of the video, for a creator who said yes to it.
 6. How much there is was their choice: none (a whole video of only them talking, with captions, is a complete video), about 20% or about
    40% of the time.
 7. No invented figures, no made-up charts, no AI-generated realistic pictures or videos.
@@ -91,6 +93,24 @@ The figures are ones they say. The light goes only on a cut, and at most once in
 `graphics.moments` (a list of the ones they keep; null = all): `LOOK CHECK` names a call that uses another one. The drawings are in `looks/around.py`,
 `looks/moving.py` and `light.py`; `.venv/bin/python setup/test_moments.py` checks them.
 
+## Only if they like it
+
+Some things are never a default, however good they look in somebody else's video. The creator sees each one as a photo of their own clip, under
+*Only if you like them*, where **nothing is ticked before they tick it**; what the AI recommends there only gets a small "recommended".
+
+| Option | What the video may then use | When |
+|---|---|---|
+| `series` | `X.card`: a card over the whole screen | they announce a series, or say the one very important idea; at most once in a video. **Always designed from that creator's own image** ([ELEMENTS.md](ELEMENTS.md), "The card of a series"), shown to them, used only after their yes |
+| `broll` | `X.half`: their footage above, them below | there is footage of what they say |
+| `illustrations` | `L.photo(…, look="cards", place="split")`, or `X.background(t0, t1, bg="theirs")` and any drawing on it | above all when there is no room above the head |
+| `two_words` | captions of at most 2 words, with no mark between them | always, once chosen |
+| `worn` | the accent word as printed ink | always, once chosen |
+
+The first three are kept in `graphics.extras` (a list; `null` = never asked), and a video that uses one which is not there gets a `LOOK CHECK`. For a
+creator who was never asked: show them one frame, and write their answer as a rule (`style: {graphics: {extras: [...]}}` in `taste/rules.yaml`), or
+open the page again with `./fyem onboard --step V8`. The dark and light backgrounds (and whether only the dark or only the light ones) and the sounds are chosen
+on the same page.
+
 ## The checks
 
 Printed after the `graphics` and `captions` steps. Fix every line, then look at the frames.
@@ -101,13 +121,13 @@ Printed after the `graphics` and `captions` steps. Fix every line, then look at 
 | `CHIN CHECK` | a caption touches the chin while the picture is moved down: keep the picture where it is, or a shorter title |
 | `TEXT CHECK` | too small, gone too soon, or under the app's buttons |
 | `HEAD CHECK` | something covers the face |
-| `LOOK CHECK` | a small moment the creator took out, or no room for it above the head |
+| `LOOK CHECK` | a small moment the creator took out, or no room for it above the head; something of *Only if they like it* that they did not choose; a second full-screen card |
 | `LIGHT CHECK` | a flash in the middle of a shot, two flashes close together, or too many |
 | `CAMERA CHECK` | the picture moves more than once between two cuts, or a zoom shorter than 1 s or longer than 2 s |
 
 ## Settings (`graphics:` in the style)
 
-`look` (null: the engine's older graphics only), `moments` (null: all of the small moments; a list: only those), `amount` (0, 0.2, 0.4; null: not checked), `full_screen_max` 1, `full_screen_len` 4,
+`look` (null: the engine's older graphics only), `moments` (null: all of the small moments; a list: only those), `extras` (above; null: never asked), `backgrounds` and `tone` (both, dark, light), `amount` (0, 0.2, 0.4; null: not checked), `full_screen_max` 1, `full_screen_len` 4,
 `lowest_chin` 1470 (how far the picture may move down), `push` 0.10, `display_font` (the heavy font behind the head; null: Anton).
 
 ## Adding a look

@@ -225,11 +225,20 @@ def element(t0, file, variables=None, front=False, name=None, note=None, pop=Fal
     return t1
 
 # ---- background layouts and full-screen B-roll (user 5 Nov) ---------------------------------------------------------------
+def _approved(what, t0, name):
+    """LOOK CHECK: these come into a video only when the creator saw them and said yes (style graphics.extras, chosen on the onboarding page)"""
+    keep = config.S("graphics.extras", "")
+    if isinstance(keep, (list, tuple)) and what in keep: return
+    print(f"LOOK CHECK: {name} at {t0:.1f} s: " + ("the creator did not choose this one" if isinstance(keep, (list, tuple)) else "the creator was never asked about this one") + f" (graphics.extras, {what}): show them one frame and use it only if they say yes", flush=True)
+
+_turn = [0]
 def background(t0, t1, mode="split", bg="dark", drop=None, cut=None, note=None):
     """mode split: the speaker's picture moves down (drop px, style backgrounds.split_drop), the background fills the frame above
     `cut` (just under the top of the head by default) and the top of the head stays in front of it (cutout);
     mode top: no move, the background above `cut` (style backgrounds.top_cut x H, a third by default);
-    mode green: the background behind the whole speaker. bg: 'dark' | 'light' | a video (e.g. the creator's backgrounds folder).
+    mode green: the background behind the whole speaker. bg: 'dark' | 'light' | a video (e.g. the creator's backgrounds folder);
+    split and top also take 'theirs' (the backgrounds the creator approved, in turn) or 'lib:<id>' (one of the library): the place for an
+    illustration when there is no room above the head.
     Pictures and doodles at the same time sit on the background, behind the head: call this before them, so they are
     placed for the moved picture."""
     import numpy as _np
@@ -241,22 +250,56 @@ def background(t0, t1, mode="split", bg="dark", drop=None, cut=None, note=None):
     elif mode == "top": dy = 0; c = cut if cut is not None else int(config.S("backgrounds.top_cut") * config.H)
     else: dy = 0; c = config.H
     w = dict(t0=round(t0, 3), t1=round(t1, 3), mode=mode, bg=bg, dy=dy, cut=int(c), note=note or mode)
+    if bg == "theirs" or str(bg).startswith("lib:"):
+        import library
+        if mode == "green": raise SystemExit("X.background: a background of the library goes with mode split or top")
+        if bg == "theirs": names = library.theirs(); bg = "lib:" + names[_turn[0] % len(names)]; _turn[0] += 1
+        _approved("illustrations", t0, "a background of the library") if config.S("graphics.look", "") != "cards" else None
+        w.update(bg="look:" + bg, mode="split", light=library.light(bg[4:]), edge="sheet", ease=None)
     TL.WIN.setdefault("bg", []).append(w)                      # live: layout / captions in this run already see it
     print(f"  background {mode:6s} {t0:6.2f} -> {t1:6.2f}  bg {os.path.basename(str(bg))}, drop {dy}, cut {c}")
     return w
 
-def half(t0, t1, fn, paper=None, note=None):
+def card(t0, t1, file, variables=None, surface=None, light=None, vignette=0.0, caption_base=None, name=None, note=None, sound=None):
+    """a page over the whole frame (without the speaker) with one of the client's own graphics on it, from t0 to t1, both as a cut. Rare: the name of a series
+    or one very important idea, only for a creator who approved it (graphics.extras: series), and always a card designed for them (docs/ELEMENTS.md, "The
+    card of a series"), never one made for somebody else. file, variables: as in X.element; the graphic must last at least t1 - t0. surface: "lib:<id>" = a
+    background of the library, or a name of look_surfaces; None: the first of the backgrounds they approved. light: dark captions (None: as the background
+    is); vignette 0..1: darker edges that slowly close in; caption_base: the baseline of the captions meanwhile. sound: {"whoosh": dB, "hit": dB} against
+    the voice peak: a whoosh whose loudest moment is on the cut, a low hit on the same frame; None: as they chose (sound.parts), {}: silent."""
+    import hf, library, look_surfaces
+    import gx as _gx
+    _approved("series", t0, "a full-screen card"); surface = surface or "lib:" + library.theirs()[0]; before = [w for w in TL.WIN.get("bg", []) if w.get("card")]
+    if light is None: light = library.light(surface[4:]) if surface.startswith("lib:") else surface in look_surfaces.LIGHT
+    if before: print(f"LOOK CHECK: a second full-screen card at {t0:.1f} s (the first at {before[0]['t0']:.1f} s): the name of a series or one very important idea, once in a video", flush=True)
+    path = file if os.path.isabs(file) else os.path.join(config.PROFILE_DIR, file); m = hf.render(path, variables, "elements"); n = name or os.path.splitext(os.path.basename(path))[0]
+    if m["dur"] < t1 - t0 - 0.02: raise SystemExit(f"{os.path.basename(path)}: {m['dur']} s long, X.card needs {t1 - t0:.2f} s")
+    w = dict(t0=round(t0, 3), t1=round(t1, 3), mode="full", bg="look:" + surface, dy=0, cut=config.H, light=bool(light), ease=None, vignette=float(vignette), card=True, note=note or n)
+    if caption_base: w["caption_base"] = int(caption_base)
+    TL.WIN.setdefault("bg", []).append(w); alpha_clip(t0, t1, m["mov"], n, m["x"], m["y"], note=note, pop=False); legible.note(n, 999, t0, t1, tuple(m["solid"]))
+    if sound is None: _gx.part(t0, n)
+    if (sound or {}).get("whoosh") is not None: _gx.snd(t0, "lib", f"whoosh: {n}", name="whoosh_1", gain_db=sound["whoosh"], align="peak")
+    if (sound or {}).get("hit") is not None: _gx.snd(t0, "lib", f"low hit: {n}", name="hit_1", gain_db=sound["hit"], align="start", hold=1.1)
+    return w
+
+def half(t0, t1, fn, paper=None, note=None, parts=None, clean=None, drawing=None):
     """half a screen of B-roll above, the speaker below: the picture is cut lower (it never slides), the top of the head stands a little in
-    front of the B-roll, and the captions stand on the B-roll, just above the head. fn: a clip at least t1 - t0 long, muted, about 9:8.
-    paper: the id of a light or dark background of the library: the B-roll is then a card on it. Best from one cut to the next. 9:16 only."""
+    front of the B-roll, and the captions stand on the B-roll, just above the head. Only for a creator who approved it (graphics.extras: broll). fn: a clip at least t1 - t0 long, muted, about 9:8.
+    paper: the id of a light or dark background of the library: the B-roll is then a card on it. Best from one cut to the next. 9:16 only.
+    For the XML only: parts = [(second, name)] where each picture of the clip begins (a clip each), clean = the same clip without what is drawn on
+    it (it may be longer: something to trim), drawing = the drawing by itself, a clip with alpha."""
     import numpy as _np
     import backgrounds as _bg
     if not config.PORTRAIT: raise SystemExit("X.half is for 9:16 videos")
     path = os.path.abspath(fn if os.path.isabs(fn) else S.A + fn); a, b = TL.f(t0), TL.f(t1); n = len(_bg.clip(path)); cut = config.H // 2
+    _approved("broll", t0, "half a screen of B-roll")
     if n < b - a: raise SystemExit(f"{os.path.basename(path)}: {n} frames, X.half needs {b - a} ({(b - a) / TL.FPS:.2f} s)")
     fb = _np.array([layout.face_at(k)[:14] for k in range(a, b)], _np.float32); hair = float(_np.percentile(fb[:, 1] - 0.29 * fb[:, 3], 1)); chin = float(_np.percentile(fb[:, 1] + fb[:, 3], 97))
     dy = int(max(0, min(cut - 80 - hair, config.H - 90 - chin)))
     w = dict(t0=round(t0, 3), t1=round(t1, 3), mode="split", bg=path, half=True, paper=paper, dy=dy, cut=cut, caption_base=int(min(cut - 60, hair + dy - 34)), note=note or "half")
+    if parts: w["parts"] = [[round(float(t), 3), str(x)] for t, x in parts]
+    for key, x in (("clean", clean), ("drawing", drawing)):
+        if x: w[key] = os.path.abspath(x if os.path.isabs(x) else S.A + x)
     TL.WIN.setdefault("bg", []).append(w); print(f"  half         {t0:6.2f} -> {t1:6.2f}  {os.path.basename(path)}{' on ' + paper if paper else ''}, picture {dy} px lower"); return w
 
 def broll_full(t0, t1, fn, start=0.0, note=None):

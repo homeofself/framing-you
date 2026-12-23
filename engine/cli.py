@@ -55,7 +55,7 @@ STEPS = [
     ("sfx", "pops and other sound effects", [["sfx.py", "--no-riser"]]),
     ("master", "mix, -14 LUFS master, AAC peak check", [["master.py"], ["aac_peaks.py"]]),
     ("render", "the MP4s (with and without captions)", [["compose.py"]]),
-    ("export", "layer clips + FCP7 XML for Premiere / DaVinci", [["export_layers.py"], ["export_xml.py"]]),
+    ("export", "layer clips + FCP7 XML for Premiere / DaVinci", [["export_layers.py"], ["export_half.py"], ["export_xml.py"]]),
     ("qa", "checks: frames, contact sheets, loudness", [["qa.py"]]),
 ]
 NAMES = [s[0] for s in STEPS]
@@ -77,7 +77,7 @@ def run(project, steps):
     project = os.path.abspath(project); work = os.path.join(project, "work")
     asked = steps; steps, board = storyboard_steps(project, steps)
     os.makedirs(os.path.join(work, "logs"), exist_ok=True)
-    for d in ("stems", "Media"): os.makedirs(os.path.join(project, d), exist_ok=True)
+    for d in ("stems",): os.makedirs(os.path.join(project, d), exist_ok=True)
     env = dict(os.environ, FYEM_PROJECT=project, PYTHONPATH=ENGINE + os.pathsep + os.environ.get("PYTHONPATH", ""))
     for name, desc, cmds in STEPS:
         if name not in steps: continue
@@ -104,7 +104,7 @@ def run(project, steps):
         print(f"  ok in {time.time() - t0:.0f} s", flush=True)
         if name in ("graphics", "captions"):
             for l in open(log, encoding="utf-8", errors="replace"):
-                if l.startswith(("HEAD CHECK", "TEXT CHECK", "BUDGET CHECK", "CHIN CHECK", "CAMERA CHECK")): print("  " + l.strip(), flush=True)
+                if l.strip().startswith(("HEAD CHECK", "TEXT CHECK", "BUDGET CHECK", "CHIN CHECK", "CAMERA CHECK", "LOOK CHECK", "LIGHT CHECK")): print("  " + l.strip(), flush=True)
         if name == "graphics":
             mark = os.path.join(work, ".stills_only")
             if board: open(mark, "w").close()

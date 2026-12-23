@@ -136,7 +136,7 @@ onboarding"*, or double-click **Start Onboarding Process** in the `FramingYou` f
 | Step | What you do |
 |---|---|
 | **1. Details** | Check what was filled in from your files: the format (9:16, 16:9 or both), the language you speak in, your name, your colour. |
-| **2. Your look** | Only photos. At the top, your next video as **eight photos** of your own clip, shot by shot: you, half a screen with your idea on it, you, a full screen, you. Under it, tap a photo to change something: how ideas look (seven looks: backgrounds and words, big words behind you, torn paper, a scrapbook, thin lines, a clean page, a drawn world), the backgrounds, the captions, the colour, how much of it, the small moments (eleven little things that can appear now and then; all are ticked, tap the ones you don't want) and the camera. "More options" has the hand-drawn marks and the sounds, which you can listen to. The eight photos change with every tap. What your assistant recommends is already picked, so you can also just press Continue. |
+| **2. Your look** | Only photos. At the top, your next video as **eight photos** of your own clip, shot by shot: you, half a screen with your idea on it, you, a full screen, you. Under it, tap a photo to change something: how ideas look (seven looks: backgrounds and words, big words behind you, torn paper, a scrapbook, thin lines, a clean page, a drawn world), the captions, the colour, how much of it, the small moments (eleven little things that can appear now and then; all are ticked, tap the ones you don't want), the backgrounds (dark, light or both), the camera and the sounds, which you can listen to. "More options" has the hand-drawn marks. The eight photos change with every tap. What your assistant recommends is already picked, so you can also just press Continue. One part is different: under **"Only if you like them"** nothing is picked. It has a card over the whole screen for your series, your footage on half the screen, pictures on a background, captions of at most 2 words, and letters like printed ink. They come into your videos only if you tap them. |
 | **3. The eye test** | About 6 pairs of photos: which one is more you? Before you choose, the assistant has already written down what it thinks you'll pick. At the end it tells you how many it got right. |
 | **4. Finish** | Click it. Your style is saved and you can make your first video. |
 
@@ -155,6 +155,8 @@ When you click Finish, your assistant goes on by itself:
 2. **Your own graphics** (if you gave screenshots). It designs 3–5 graphics that are only yours: inspired by what you liked, never
    copied, shown on your own clip. When they are ready the page opens once more, with only those: keep them, ask for something else, or
    drop them. Drawing them takes your assistant 10–30 minutes, and you don't have to wait for it: start your first video.
+   If you said yes to a **card over the whole screen**, it is drawn here too, from your own fonts, colours and style, and you approve it first. It appears
+   only when you announce a series or say one very important idea.
 3. **Your video identity document** (`identitatea-mea-video.md` in Romanian, `my-video-identity.md` in English): your style in words,
    with a brief for any AI assistant on top. Download it from the page (.md, or .zip with your screenshots and brand book) if you want to use
    it with another assistant.
@@ -253,7 +255,7 @@ The files go into the same folder as your video (unless you ask for another):
 | `raising-prices_editat_final.mp4` | The finished video, with captions. Ready to post. |
 | `raising-prices_editat_final_no-captions.mp4` | The same without captions, for platforms that add their own, or to re-caption elsewhere. |
 | `raising-prices_editat.srt` | Subtitles, to upload separately (YouTube, LinkedIn). |
-| `raising-prices_editat.xml` | A project for Premiere Pro or DaVinci Resolve: your footage, the graphics, the captions, the voice, the effects and the music on separate tracks, so an editor can adjust anything. |
+| `raising-prices_editat.xml` | A project for Premiere Pro or DaVinci Resolve: your footage, the B-roll and photos, the graphics, the captions, the voice, the effects and the music on separate tracks, so an editor can adjust anything. |
 
 The MP4s are mastered at −14 LUFS, the loudness the platforms expect, and checked so the sound doesn't clip after upload.
 
@@ -331,7 +333,8 @@ Everything below follows your style (fonts, colours, accent, sound) and appears 
   ask.
 
 **Sound**
-- a pop on each new picture (your own sound, or one of the built-in ones);
+- what moves is heard: a zoom, a page that comes in; if you chose "More often", also a soft click on every picture and a low hit when a new part begins;
+- a pop on what appears, if you chose sounds on words too (your own sound, or one of the built-in ones);
 - tick-tock, marker, typing, chime, paper, tape and whoosh sounds where they fit;
 - your own music quietly under your voice, if you put a track in your profile. There is no built-in music, so what plays is music
   you have the rights to.
@@ -350,6 +353,8 @@ Everything below follows your style (fonts, colours, accent, sound) and appears 
 - **Choose from the cards:** *"Open the captions card"*. Your assistant runs `./fyem onboard --step C3`, you choose, click
   Finish, and your style is updated.
 - **Redo part of your style:** *"Continue my onboarding, I want to change my look"*.
+- **Something you didn't tick before** (a card for your series, footage on half the screen, pictures on a background, more sounds): *"Open the look page
+  again"*, or ask to see one frame of it first.
 - **For one video only:** say "only for this video".
 - **New things you like:** *"Here are more screenshots of graphics I like, update my style."*
 

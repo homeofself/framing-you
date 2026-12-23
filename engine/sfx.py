@@ -92,9 +92,13 @@ def handmade_sound(e):
     return peak_to(x, config.S("sound.handmade_db", -16) + float(e.get("gain_db", 0)))
 
 import library
-def library_sound(name):
-    """a sound of the library, or the handmade stand-in of an item whose file is not here (None: it stays silent)"""
-    return library.sound(name)
+def library_sound(name, hold=None):
+    """a sound of the library, or the handmade stand-in of an item whose file is not here (None: it stays silent). hold (s): it begins with its
+    first loud moment and has faded out after `hold` seconds (a long hit as a short one under the voice)"""
+    x = library.sound(name)
+    if x is None or not hold: return x
+    a = int(np.argmax(np.abs(x).max(1) > 0.35 * np.abs(x).max())); a = max(0, a - int(0.004 * SR)); x = x[a:a + int(hold * SR)].copy(); n = len(x); u = np.linspace(0, 1, n)
+    x *= (np.minimum(1, np.arange(n) / (0.004 * SR)) * np.cos(np.pi / 2 * u) ** 2)[:, None]; return x
 
 def zoom_sound(d):
     """the zoom sound for a move of d seconds (library.zoom: its ticks follow the speed of the picture)"""
@@ -164,7 +168,7 @@ if __name__ == "__main__":
             if not 0.2 <= e["d"] <= 2.1: raise SystemExit(f"a zoom sound of {e['d']} s: the move it goes with takes 1-2 s")
             place(buf, zoom_sound(e["d"]), t)
         elif ty == "lib":                                     # the cards' own movements (looks/cards.py): the whoosh peaks on the cut
-            x = library_sound(e["name"])
+            x = library_sound(e["name"], e.get("hold"))
             if x is not None: place(buf, peak_to(x, float(e.get("gain_db", -15))), t, align_peak=e.get("align") == "peak")
         elif ty == "broll":                                   # the B-roll's own sound (the match-cut), as the user made it
             import subprocess

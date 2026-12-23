@@ -16,7 +16,7 @@ project.yaml      source, assets, output, profile, language, accents, fixes, spo
 edit.py           what appears when (written per video, see docs/example_edit_procesul.py)
 work/             intermediate files (transcript, words, cuts, faces, mattes, graphics frames, captions), logs/
 stems/            voice (untouched), sfx, riser, music
-Media/            layer clips for the XML (graphics, captions, audio)
+Media/            layer clips for the XML (graphics, captions, audio, half screens); keep it where it is: the XML points to it
 <output>/         <name>_final.mp4, <name>_final_no-captions.mp4, <name>.xml, <name>.srt
 ```
 
@@ -46,7 +46,7 @@ approves them on `review` ([STORYBOARD.md](STORYBOARD.md)). `review` on a finish
 | sfx | sfx.py | stems/sfx.wav, riser.wav |
 | master | master.py, aac_peaks.py | master.wav (−14 LUFS, true-peak safe after AAC) |
 | render | compose.py | the two MP4s (16-bit float pipeline, BT.709, TPDF dither, x264 CRF 16) |
-| export | export_layers.py, export_xml.py | Media/ + FCP7 XML (V1 footage, V3 graphics, V4 captions; A1 voice, A3 sfx, A5 music) |
+| export | export_layers.py, export_half.py, export_xml.py | Media/ + FCP7 XML (V1 footage, V2 the moved picture, the graphics, the captions on top; A1 voice, A3 sfx, A5 music). With `X.half`, between V2 and the graphics: the paper, the B-roll and photos (a clip each), what is drawn on them, the head |
 | qa | qa.py | qa/ contact and safe-zone sheets, frame count, loudness |
 
 ## The looks
@@ -66,6 +66,9 @@ the one camera move of a shot: it holds to the next cut and is heard with a zoom
 | `X.phone(t0, t1, script)` | a phone mockup: a comment typed and posted, then a DM conversation. |
 | `X.alpha_clip(t0, t1, mov, name, x, y)` | a transparent clip rendered elsewhere (e.g. a HyperFrames message card, ProRes 4444). |
 | `X.element(t0, "elements/<name>.html", {"title": "…"}, front=False)` | one of the creator's own approved graphics (`preferences.custom_elements`): use these first. Rendered once per set of words. See [ELEMENTS.md](ELEMENTS.md). |
+| `X.card(t0, t1, "elements/<name>.html", {"episode": "…"}, vignette=0.6, caption_base=1270)` | a page over the whole frame, without the speaker, with a card designed for this creator on it: only the name of a series or one very important idea, once in a video, and only when they said yes to it (`graphics.extras`). In and out as a cut. See [LIBRARY.md](LIBRARY.md). |
+| `X.background(t0, t1, bg="theirs")` | the upper part becomes one of the backgrounds the creator approved, dark and light in turn: the place for an illustration when there is no room above the head. |
+| `gx.click(t)` · `L.part(t)` | a soft click on a picture · a whoosh with a low hit where a new part begins. Silent unless they chose *More often* (`sound.pictures`, `sound.parts`). |
 | `gx.flow(t_end, [(icon, label, t_spoken), ...])` | hand-drawn icons with curved arrows in the band above the head. |
 | `gx.scene / gx._line / gx._text / gx._draw_icon` | custom doodle scenes; `boil=1` makes a scene boil; `col=1` draws it in the accent ink. |
 | `gx.snd(t, "ticktock", note, d=)` | extra sound events: pop, click, marker, ticks, ticktock, whoosh, zoom, chime. |
@@ -79,6 +82,8 @@ the one camera move of a shot: it holds to the next cut and is heard with a zoom
 - **Caption lines.** `captions.mode: words` = 1–2 words at a time; `phrase` = lines. With `break_by: meaning` a line never ends on a word
   that leans on the next one ("de", "și", "the"), never leaves a lonely word, and stays up long enough (`engine/phrases.py`; the word
   lists are `glue:` in `engine/lang/`). For 9:16 a good start is `{mode: phrase, break_by: meaning, max_chars: 24, max_words: 5, size: 72, max_width: 940}`.
+  `break_at_marks: true` never leaves a comma or a full stop inside a line; with `max_words: 2` the captions come two words at a time, and a word
+  stands alone where a clause has an odd number of them.
 - **The key word alone.** `captions.key_word: alone` takes the accent words out of the line and shows each by itself, `captions.key_scale` times larger, in
   the accent font and the captions' own colour; it rises into place in six frames. The `.srt` keeps the sentence whole. In the onboarding: "One big word".
 - **TEXT CHECK.** After the graphics and captions steps the engine names every text that is too small for a phone, gone before it can be

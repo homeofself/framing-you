@@ -3,7 +3,8 @@ Sequence 1080x1920, 25 fps (despreviralitate; layout as in oameniicucopii, user 
 V1 original camera clips, the zooms as Basic Motion Scale (constant for punch-ins, keyframed for slow pushes; clips are
 split where a zoom starts or ends; each zoom-transition frame is its own clip, the transition's motion blur is only in the
 MP4) | V2 his picture moved down under the top photos, black above (fear) | V3 GRAPHICS: everything visual per run (type,
-lines, background blur, clones) | V4 captions. A1 voice | A2 original camera audio (disabled) | A3 SFX | A4 riser | A5 music."""
+lines, background blur, clones) | V4 captions. With half screens (X.half, export_half.py) four tracks come between V2 and the graphics:
+the paper | the B-roll and photos, a clip each | what is drawn on them | the top of the head, in front. A1 voice | A2 original camera audio (disabled) | A3 SFX | A4 riser | A5 music."""
 import os, json, urllib.parse, subprocess
 from xml.sax.saxutils import escape
 from timeline import RUNS, SEGS, N, FPS, f, ZOOMS, zoom, TRANS, BROLL
@@ -11,7 +12,7 @@ from src import SRC as _SRC
 M = json.load(open("layers_manifest.json"))
 import config
 NAME = config.NAME
-MEDIA = os.path.join(config.PROJECT, "Media"); SRC = os.path.abspath(_SRC)
+MEDIA = config.MEDIA; SRC = os.path.abspath(_SRC)
 RATE = "<rate><timebase>25</timebase><ntsc>FALSE</ntsc></rate>"
 _files = {}; _id = [0]; _dur = {}
 def nid(p): _id[0] += 1; return f"{p}-{_id[0]}"
@@ -50,7 +51,7 @@ def clip(name, path, kind, start, end, src_in, audio=False, scale=None, keys=Non
 def track(items, enabled=True, audio=False):
     return f'<track><enabled>{"TRUE" if enabled else "FALSE"}</enabled><locked>FALSE</locked>{"".join(items)}{"<outputchannelindex>1</outputchannelindex>" if audio else ""}</track>'
 mp = lambda rel: os.path.join(MEDIA, rel)
-V = {i: [] for i in range(1, 5)}; A = {i: [] for i in range(1, 6)}
+V = {i: [] for i in (1, 2, "paper", "picture", "drawing", "head", 3, 4)}; A = {i: [] for i in range(1, 6)}
 cuts = sorted({f(a) for a, b, _, _ in ZOOMS} | {f(b) for a, b, _, _ in ZOOMS}
               | {f(c) + d for c in TRANS for d in range(-3, 5)})   # every zoom-transition frame is its own clip (constant Scale)
 for s in SEGS:
@@ -68,19 +69,31 @@ for rid, info in M["runs"].items():
     V[3].append(clip(f"{rid} GRAPHICS", mp(f"graphics/{rid}_graphics.mov"), "v", f0, f1, 0))
 for c in M["captions"]: V[4].append(clip(c["text"], mp(c["file"]), "v", c["f0"], c["f1"], 0))
 for sc in M.get("shifted", []):   # fear (user 28 Oct): his picture moved down under the top photos, black above (rendered)
-    V[2].append(clip(f"moved down · {os.path.basename(sc['file'])}", mp(sc["file"]), "v", sc["f0"], sc["f1"], 0))
+    V[2].append(clip(("PAGE" if sc.get("page") else "moved down") + f" · {os.path.basename(sc['file'])}", mp(sc["file"]), "v", sc["f0"], sc["f1"], 0))
+for h in M.get("half", []):       # X.half: every part of a half screen is a clip of its own
+    for key, what in (("speaker", "SPEAKER, moved down"), ("head", "HEAD, in front")):
+        for c in h[key]: V[2 if key == "speaker" else "head"].append(clip(f"{what} · {h['note']}", mp(c["file"]), "v", c["f0"], c["f1"], c["start"]))
+    if h.get("paper"): V["paper"].append(clip(f"PAPER · {h['note']}", mp(M["paper"][h["paper"]]["file"]), "v", h["f0"], h["f1"], 0))
+    for p in h["parts"]: V["picture"].append(clip(f"B-ROLL · {p['name']}", mp(h["picture"]["file"]), "v", p["f0"], p["f1"], p["f0"] - h["f0"]))
+    if h.get("drawing"): V["drawing"].append(clip(f"DRAWING · {h['note']}", mp(h["drawing"]["file"]), "v", h["f0"], h["f1"], 0))
+V[2].sort(key=lambda x: int(x.split("<start>")[1].split("<")[0]))
 for n, (a_, b_, path_, off_) in enumerate(BROLL):   # insta: the full-screen B-roll on V2 (hard cut in and out)
     V[2].append(clip(f"B-roll {n + 1}", mp(f"broll/broll_{n + 1:02d}.mov"), "v", f(a_), f(b_), int(round(off_ * FPS))))
 for v in M["voice"]: A[1].append(clip(os.path.basename(v["file"]), mp(v["file"]), "a", v["start"], v["start"] + v["frames"], 0, audio=True))
-for s in M["sfx"]: A[3].append(clip(os.path.basename(s["file"]), mp(s["file"]), "a", s["start"], s["start"] + s["frames"], 0, audio=True))
+lanes = [(3, 0)]                                    # two sounds at the same time: the second one on a track of its own, right under the first
+for s in sorted(M["sfx"], key=lambda s: s["start"]):
+    n = next((n for n, (_, end) in enumerate(lanes) if end <= s["start"]), len(lanes))
+    if n == len(lanes): lanes.append((f"sfx {n + 1}", 0)); A[lanes[n][0]] = []
+    lanes[n] = (lanes[n][0], s["start"] + s["frames"]); A[lanes[n][0]].append(clip(os.path.basename(s["file"]), mp(s["file"]), "a", s["start"], s["start"] + s["frames"], 0, audio=True))
+AT = [1, 2] + [k for k, _ in lanes] + [4, 5]
 for i, st in ((4, "riser"), (5, "music")): A[i].append(clip(f"{st}.wav", mp(f"audio/{st}.wav"), "a", 0, N, 0, audio=True))
 markers = [f"<marker><name>{r['id']} · {r['layout']}</name><comment>scene start</comment><in>{r['f0']}</in><out>-1</out></marker>" for r in RUNS]
 markers += [f"<marker><name>SFX</name><comment>{escape(s['note'])}</comment><in>{int(round(s['t'] * FPS))}</in><out>-1</out></marker>" for s in M["sfx"]]
 xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="5">'
        f'<sequence id="sequence-1"><name>{NAME}</name><duration>{N}</duration>{RATE}<timecode>{RATE}<string>00:00:00:00</string><frame>0</frame><displayformat>NDF</displayformat></timecode>'
        f"<media><video><format><samplecharacteristics>{RATE}<width>{config.W}</width><height>{config.H}</height><anamorphic>FALSE</anamorphic><pixelaspectratio>square</pixelaspectratio><fielddominance>none</fielddominance><colordepth>24</colordepth></samplecharacteristics></format>"
-       + "".join(track(V[i]) for i in range(1, 5)) + "</video><audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>24</depth><samplerate>48000</samplerate></samplecharacteristics></format>"
-       + "".join(track(A[i], enabled=(i != 2), audio=True) for i in range(1, 6)) + "</audio></media>" + "".join(markers) + "</sequence></xmeml>\n")
+       + "".join(track(V[i]) for i in V if V[i] or isinstance(i, int)) + "</video><audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>24</depth><samplerate>48000</samplerate></samplecharacteristics></format>"
+       + "".join(track(A[i], enabled=(i != 2), audio=True) for i in AT) + "</audio></media>" + "".join(markers) + "</sequence></xmeml>\n")
 os.makedirs(config.OUT, exist_ok=True)
 open(os.path.join(config.OUT, f"{NAME}.xml"), "w", encoding="utf-8").write(xml)   # next to the rendered files
 import xml.dom.minidom as md; md.parseString(xml.encode())

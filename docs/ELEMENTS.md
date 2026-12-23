@@ -1,7 +1,7 @@
 # The client's own graphics
 
 The onboarding asks for screenshots of graphics the creator likes and promises original ones, inspired by them and never copied. This is
-how the assistant keeps that promise: 3–5 **elements**, designed once after the creator clicks Finish (hand-off 2), approved on the page (step V14), then used in every video.
+how the assistant keeps that promise: 3–5 **elements**, designed once after the creator clicks Finish (hand-off 2), approved on the page (step V14), then used in their videos.
 
 | Step | Who | What |
 |---|---|---|
@@ -41,6 +41,21 @@ how the assistant keeps that promise: 3–5 **elements**, designed once after th
 Take the *reason* a screenshot works (one idea at a time, a lot of air, a hand-made edge, a label that names what you see) and find
 another form for it: other shapes, the creator's type and colours, another motion, their own words. Never a logo, a character, a
 recognisable layout or a sentence from the screenshot. If somebody who knows the original would say "that's theirs", start again.
+
+## The card of a series
+
+A card over the whole screen for the name of a series, or for one very important idea. Only for a creator who said yes to it on the look page
+(*Only if you like them*); then the hand-off asks for exactly one, `"card": true` in `proposal.json`, and they approve it like any other graphic.
+
+**It is drawn from their image, every time.** Two creators never get the same card, and a card made for one is never offered to another. Before
+drawing, answer from their files: what does their look do (torn paper, thin lines, a clean page, big words)? Which font and which accent colour are theirs?
+Which background did they approve, a dark one or a light one? What do their screenshots share: a hand-made mark, a lot of air, a rounded shape? Is there a
+logo or an object that belongs to them? The card says it with those, not with the example in the onboarding photo.
+
+- The name of the series is the largest thing, in two or three lines; the episode is small under it. Both are variables.
+- One idea of movement: the words come in once, one mark is drawn, then it stands still until the cut. At least as long as the sentence that announces it.
+- `surface` (`lib:<id>`, one of their backgrounds), `light` (dark captions on a light one), `vignette` 0–1 and `caption_base` say how it stands on the screen.
+- In a video: `X.card(t0, t1, "elements/card_serie.html", {…})`, from the cut before they say it to the end of the sentence, **at most once**, only for the series or that one idea.
 
 ## Skeleton
 

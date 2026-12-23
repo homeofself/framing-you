@@ -215,7 +215,7 @@ Every click is saved; running it again continues where they left off.
 | Step | What they do |
 |---|---|
 | Details | check the format, language, name and colour you filled in |
-| Your look | their next video as eight photos of their own clip; every option is a photo too: how ideas look, backgrounds, captions, colour, how much, small moments (they tap what they don't want), the camera, marks, sounds. What you recommend is already picked |
+| Your look | their next video as eight photos of their own clip; every option is a photo too: how ideas look, captions, colour, how much, small moments (they tap what they don't want), backgrounds, the camera, sounds, marks. What you recommend is already picked. Under **Only if you like them** nothing is picked: a full-screen card for a series, footage on half the screen, pictures on a background, at most 2 words, printed letters. Never press them to choose any |
 | Eye test | about 6 pairs of photos: which one is more you? |
 | Finish | click it. Their style is saved: they can already make videos |
 
@@ -273,6 +273,11 @@ line it prints. Write `<project>/decisions.md`: each choice with the rule it com
 `work/storyboard_review.json` (scene times in `work/storyboard.json`), change `edit.py`, run `./fyem run <project> --from graphics`
 and ask them again. Once they approve, the same command renders. **Never approve for them** and never edit `storyboard.status`.
 Then deliver the MP4 with and without captions and the SRT.
+
+**Only what they said yes to** (`docs/LOOKS.md`, "Only if they like it"): the full-screen card (`X.card`), footage on half the screen (`X.half`), pictures on a background, clicks on
+pictures. Fix every `LOOK CHECK` line. The card is only for a series or one very important idea, once in a video, and you **design it for this creator, from their own fonts, colours and
+style**; they approve it before it is used. If they were never asked (`graphics.extras` is not set), show one frame and ask. When there is no room above the head, an illustration
+goes on one of the backgrounds they approved. A wish of one creator is written in their `rules.yaml`; never apply it to anybody else.
 
 **Backgrounds, marks and sounds** (`docs/LIBRARY.md`): `L.title / points / number / headline / hub / versus` put an idea on a background for 2–4 s, full screen
 or half a screen, then the person comes back. **The camera moves at most once until the next cut** (`L.zoom`, 1–2 s, then it holds), with a zoom sound as long

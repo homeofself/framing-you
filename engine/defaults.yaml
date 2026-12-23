@@ -49,6 +49,7 @@ captions:
   max_chars: 44                 # phrase mode: longest line
   pause_break: 0.5              # phrase mode: a pause longer than this starts a new line (s)
   break_by: length              # phrase mode: length = lines filled up to max_chars; meaning = broken where the sentence does (phrases.py)
+  break_at_marks: false         # with break_by meaning: never a comma, a full stop or another mark between two words of one line
   bottom_margin: 96             # phrase mode: baseline this far above the frame bottom
 
 legibility:                     # the TEXT CHECK lines after the graphics and captions steps (legible.py): warnings only, nothing is changed
@@ -93,6 +94,8 @@ graphics:                       # the looks (engine/looks, docs/LOOKS.md): graph
   full_screen_share: 0.25       # cards: full screens fill at most this share of the video, never more than two in a row
   backgrounds: [dark_grid, light_grid]   # cards: the backgrounds taken in turn (ids in engine/library.yaml)
   moments: null                 # the small and moving graphics the creator keeps (looks.MOMENTS: tags, corners, call, send, fill, roll, slider, ring, waves, network, flash); null = all
+  tone: both                    # those backgrounds: dark and light in turn (both), or only the dark | light ones
+  extras: null                  # what a creator gets only after they saw it and said yes (onboarding, "Only if you like them"): series (X.card), broll (X.half), illustrations (on a background); null = never asked
   marks: marker                 # cards: arrows, circles, lines and highlights: marker | pen | chalk
   split_chin: 1360              # cards, half a screen: the chin is cut no lower than this
   full_screen_len: 4            # and at most this many seconds each
@@ -128,6 +131,10 @@ sound:
   whoosh_deep: null
   zoom_tick: null
   moves: true                   # what moves is heard: a whoosh when a card is cut in, the zoom sound (library/sounds); a pen under a mark and a pop under an item too, unless preferences.pop_density is none
+  pictures: false               # a soft click on every picture that comes in, instead of the pop (their own: sfx/handmade/click_01..03.wav)
+  parts: false                  # a whoosh with a low hit where a new part begins (L.part) and on a card (X.card)
+  picture_db: -20               # the click, against the voice's typical peak
+  part_db: -15
   whoosh_db: -15                # peak relative to the voice's typical peak
   item_db: -17                  # the pop of a list item (none when preferences.pop_density is none)
   zoom_db: -14
