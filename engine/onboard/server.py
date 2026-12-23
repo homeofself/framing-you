@@ -30,6 +30,7 @@ class State:
     def __init__(self, profile, first=None):
         self.dir = profile; self.file = os.path.join(profile, "onboarding.json"); self.lock = threading.Lock()
         self.data = {"answers": {}, "current": first or "A1", "current4": "V5", "done": False}
+        self.again = first in ("V5", "V8", "V10")             # `--step V8`: they want to change their look, whatever else waits for them
         if os.path.exists(self.file):
             try: self.data.update(json.load(open(self.file, encoding="utf-8")))
             except Exception: pass
@@ -63,11 +64,11 @@ def missing_examples():
     return out
 
 
-def steps_for_page(version=3, profile=None):
+def steps_for_page(version=3, profile=None, again=False):
     """the steps the page draws: v3 (phases A-D, the example cards) or v4 (the short path). C13 is left out while engine/effects/effects.yaml
     is missing (no textured effects to offer); its cards show the effect's own preview."""
     if version == 4:                                 # after Finish, once their own graphics are drawn, the page shows only those
-        own = bool(profile) and TS.stage(profile)["id"] in ("elements", "redo")
+        own = not again and bool(profile) and TS.stage(profile)["id"] in ("elements", "redo")
         return {"version": 4, "sessions": ST.OWN_GRAPHICS if own else ST.SESSIONS, "steps": ST.steps_v4(own)}
     out = []
     for s in ST.STEPS:
@@ -86,31 +87,41 @@ def lang_of(state):
     a = state.data["answers"]; return a.get("A1") if a.get("A1") in ("ro", "en") else "ro"
 
 
-def board_job(state, pv, choice):
-    """the four stills of one combination of the storyboard (rendered once, then served from the cache)"""
-    d = BD.load(state.dir)
-    return pv.board_request(BD.style_of(state.dir, choice, state.data["answers"]), BD.graphics(d, choice["graphics"], choice.get("amount")))
+PLAIN = [{"role": None, "at": None, "title": None, "draw": []}] * 8          # eight photos of them talking, spread over the clip
 
 
-def look_jobs(state, pv, pick):
-    """every look on the client's own clip: {look: {"stills": job, "demo": job}}. The stills and the demos (with sound) render when the machine has
-    nothing else to do; a demo somebody presses play on goes first (`first`)"""
-    d = BD.load(state.dir); out = {}
-    for g in BD.looks():
-        st = BD.style_of(state.dir, dict(pick, graphics=g, amount="more"), state.data["answers"]); sc = BD.graphics(d, g)
-        st = TS.merge(st, {"rhythm": {"key_zoom": "none"}})                     # a zoom would take the place of one of the scenes
-        out[g] = {"stills": pv.board_request(st, sc, idle=True), "demo": pv.full_request(st, {"kind": "board", "scenes": sc}, idle=True)}
+def board_job(state, pv, choice, idle=False, only=None):
+    """the eight photos of the board for a choice (BD.frames): them, and what the look draws. Two jobs, each rendered once and served from the
+    cache: the photos of them depend only on the captions, the four with a graphic on the look too; how much graphics, the camera and the sounds
+    only decide which of them are shown. -> {state, stills: [url or None], frames}"""
+    d = BD.load(state.dir); ch = BD.full(choice, True); a = state.data["answers"]; fr = BD.frames(ch)
+    still = dict(ch, amount="more", motion="still", sound="none"); st = BD.style_of(state.dir, still, a)
+    you = pv.board_request({k: v for k, v in st.items() if k in ("captions", "fonts", "marker")}, PLAIN, idle=idle)
+    drawn = pv.board_request(st, BD.graphics(d, ch["graphics"]), idle=idle) if only != "you" and (any(f["draw"] for f in fr) or only) else None
+    pic = lambda i, f: (drawn if f["draw"] else you).get("stills", [None] * 8)[i // 2 if f["draw"] else i]
+    states = [x["state"] for x in (you, drawn) if x]; state_ = next((s for s in ("error", "running", "queued", "none") if s in states), "done")
+    return {"state": state_, "stills": [pic(i, f) for i, f in enumerate(fr)], "frames": fr, "drawn": drawn, "you": you, **({"error": next(x.get("error") for x in (you, drawn) if x and x["state"] == "error")} if state_ == "error" else {})}
+
+
+def option_photos(state, pv, pick):
+    """a photo of every look and of every caption style on the client's own clip, rendered when the machine has nothing else to do
+    -> {"graphics": {id: {state, still}}, "text": {id: ...}}"""
+    out = {"graphics": {}, "text": {}}; one = lambda j, i: {"state": j["state"], "still": (j.get("stills") or [None] * 8)[i], **({"error": j.get("error")} if j["state"] == "error" else {})}
+    for g in BD.looks(): out["graphics"][g] = one(board_job(state, pv, dict(pick, graphics=g), True, "drawn")["drawn"], 0)
+    for t in BD.ids()["text"]: out["text"][t] = one(board_job(state, pv, dict(pick, text=t, amount="none"), True, "you")["you"], PV.ACCENT_AT)
     return out
 
 
 def pair_jobs(state, pv, choice=None, idle=False):
-    """the two videos of every pair, inside a look -> {pair id: {a: job, b: job}}"""
+    """a photo of each side of every pair, inside a look -> {pair id: {a: job, b: job}}"""
     pr = TS.pairs(state.dir); out = {}
     if not pr or TS.validate_pairs(pr, state.dir): return out
     spec = TS.chosen_spec(state.dir, choice)
     for x in pr["pairs"]:
         sides = TS.pair_sides(state.dir, x, spec) if x.get("kind", "ab") == "ab" else None
-        if sides: out[x["id"]] = {k: pv.full_request(st, g, short=TS.pair_moment(sides), idle=idle) for k, (st, g) in sides.items()}
+        if sides:
+            m = TS.pair_moment(sides); out[x["id"]] = {}
+            for k, (st, g) in sides.items(): out[x["id"]][k] = pv.board_request(st, None, idle=idle, pair={"graphic": g if g.get("kind") != "none" and m["focus"] == "graphic" else {"kind": "none", "at": m["at"]}, "focus": m["focus"]})
     return out
 
 
@@ -129,6 +140,29 @@ def taste_previews(state, pv, queue_pairs=True):
     return out
 
 
+_LIB = {}; _LIB_LOCK = threading.Lock()
+def library_file(state, what, name):
+    """a background or a set of marks as a jpg, a sound as a wav (engine/library.py; without its files, the editor's own versions) -> (bytes, type)"""
+    import io, library
+    id = os.path.splitext(name)[0]
+    with _LIB_LOCK:                                                # one reader of video files at a time
+        if (what, id) not in _LIB:
+            b = io.BytesIO()
+            if what == "sounds":
+                import soundfile as sf
+                x = library.zoom(1.4) if id == "zoom" else library.sound(id)
+                sf.write(b, x * min(1.0, 0.5 / max(1e-6, abs(x).max())), library.SR, format="WAV", subtype="PCM_16"); _LIB[what, id] = (b.getvalue(), "audio/wav")
+            else:
+                im = library.photo("backgrounds", id, 360, 640) if what == "backgrounds" else library.sheet(BD.option("marks", id)["photos"], "dark_grid", ink=_accent(state)) if what == "marks" else None
+                im.save(b, "JPEG", quality=88); _LIB[what, id] = (b.getvalue(), "image/jpeg")
+        return _LIB[what, id]
+
+
+def _accent(state):
+    c = str((state.data["answers"].get("A5") or {}).get("color_accent") or "#ffd600").lstrip("#")
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) if re.fullmatch(r"[0-9a-fA-F]{6}", c) else (255, 214, 0)
+
+
 def safe_name(n):
     n = os.path.basename(unquote(n)); n = re.sub(r"[^\w.\- ()]+", "_", n).strip(" .")
     return n or "file"
@@ -142,7 +176,7 @@ def make_handler(state, finish_cb, pv, rf, rv):
             if isinstance(body, (dict, list)): body = json.dumps(body, ensure_ascii=False).encode()
             elif isinstance(body, str): body = body.encode()
             self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
+            if "Cache-Control" not in (extra or {}): self.send_header("Cache-Control", "no-store")
             for k, v in (extra or {}).items(): self.send_header(k, v)
             try: self.end_headers(); self.wfile.write(body)
             except (BrokenPipeError, ConnectionResetError): pass            # the page moved on before the answer
@@ -173,7 +207,7 @@ def make_handler(state, finish_cb, pv, rf, rv):
             if p in ("/", "/index.html"): return self._file(os.path.join(WEB, "index.html"))
             if p in ("/v3", "/v3/"): return self._file(os.path.join(WEB, "index.html"))          # app.js reads the path: v3 mode
             if p in ("/app.js", "/style.css", "/v3/app.js", "/v3/style.css"): return self._file(os.path.join(WEB, p.split("/")[-1]))
-            if p == "/api/steps": return self._send(200, steps_for_page(3 if (parse_qs(u.query).get("v") or ["4"])[0] == "3" else 4, state.dir))
+            if p == "/api/steps": return self._send(200, steps_for_page(3 if (parse_qs(u.query).get("v") or ["4"])[0] == "3" else 4, state.dir, state.again))
             if p == "/api/state":
                 d = dict(state.data); d["profile"] = state.dir; d["files"] = {k: sorted(f for f in os.listdir(os.path.join(state.dir, v)) if not f.startswith(".")) if os.path.isdir(os.path.join(state.dir, v)) else [] for k, v in UP.items()}
                 return self._send(200, d)
@@ -191,9 +225,12 @@ def make_handler(state, finish_cb, pv, rf, rv):
                 return self._send(200, out)
             if p == "/api/taste/board/looks":
                 if not BD.ready(state.dir) or not pv.clip_for(): return self._send(200, {})
-                b = BD.public(state.dir, lang_of(state)); jobs = look_jobs(state, pv, b["recommend"])
+                b = BD.public(state.dir, lang_of(state)); jobs = option_photos(state, pv, b["recommend"])
                 if not BD.chosen(state.dir): pair_jobs(state, pv, b["recommend"], idle="ahead")      # most people keep what is recommended: their eye test is then ready
                 return self._send(200, jobs)
+            if p.startswith("/library/"):    # backgrounds, marks and sounds of the editor's library, as a photo or a short sound
+                try: return self._send(200, *library_file(state, *p.split("/")[2:4]), {"Cache-Control": "max-age=600"})
+                except (KeyError, ValueError, TypeError, AttributeError): return self._send(404, {"error": "not found"})
             if p == "/api/taste/directions":
                 d = TS.directions(state.dir) or {}; bad = TS.validate_directions(d, state.dir) if d else ["directions.yaml is not written yet"]
                 lang = lang_of(state); pvs = taste_previews(state, pv, False)["directions"]
@@ -202,6 +239,8 @@ def make_handler(state, finish_cb, pv, rf, rv):
                                                         "preview": pvs.get(x["id"])} for x in d.get("directions") or []] if not bad else []})
             if p == "/api/taste/eye":
                 st_ = TS.eye_state(state.dir, lang_of(state)); pvs = taste_previews(state, pv)["pairs"] if st_.get("ready") else {}
+                while st_.get("current") and pv.looks_same(pvs.get(st_["current"])):      # never two photos nobody can tell apart
+                    TS.skip_pair(state.dir, st_["current"], "both photos look the same on this clip"); st_ = TS.eye_state(state.dir, lang_of(state))
                 for x in st_.get("pairs", []): x["preview"] = pvs.get(x["id"])
                 return self._send(200, st_)
             if p == "/api/taste/rules":
@@ -229,7 +268,11 @@ def make_handler(state, finish_cb, pv, rf, rv):
                 return self._send(200, DOC.build(state.dir, lang), "text/markdown; charset=utf-8", {"Content-Disposition": f'attachment; filename="{nm}.md"'})
             if p == "/api/proposal":
                 pf = os.path.join(state.dir, "proposal", "proposal.json")
-                return self._send(200, json.load(open(pf, encoding="utf-8")) if os.path.exists(pf) else {"items": []})
+                d = json.load(open(pf, encoding="utf-8")) if os.path.exists(pf) else {"items": []}
+                for x in d.get("items") or []:                         # a photo of three moments (./fyem elements): the page shows that, not the video
+                    ph = os.path.splitext(str(x.get("preview") or ""))[0] + ".jpg"
+                    if not x.get("step") and os.path.isfile(os.path.join(state.dir, "proposal", ph)): x["photo"] = ph
+                return self._send(200, d)
             if p.startswith("/proposal/"): return self._file(os.path.join(state.dir, "proposal", safe_name(p[10:])))
             if p.startswith("/refs/"): return self._file(os.path.join(rf.dir, safe_name(p[6:])))
             if p == "/api/preview/job": return self._send(200, pv.job((parse_qs(u.query).get("id") or [""])[0]))
@@ -274,17 +317,11 @@ def make_handler(state, finish_cb, pv, rf, rv):
             if u.path == "/api/taste/start":                              # the v4 page opened: the profile gets its taste/ folder
                 os.makedirs(os.path.join(state.dir, "taste", "evidence"), exist_ok=True); pv.full_wanted = True; pv.ensure_prep()
                 return self._send(200, {"stage": TS.stage(state.dir)})
-            if u.path in ("/api/taste/board/preview", "/api/taste/board/play", "/api/taste/board/choose", "/api/taste/board/demo"):
+            if u.path in ("/api/taste/board/preview", "/api/taste/board/choose"):
                 pick = body.get("pick") or {}; known = BD.ids()
                 if not BD.ready(state.dir) or set(pick) != set(known) or any(pick[k] not in known[k] for k in known): return self._send(400, {"error": "pick one option in each category"})
-                if u.path.endswith("/demo"):                                 # play one look, all of its scenes, before anything else that waits
-                    job = look_jobs(state, pv, BD.public(state.dir, lang_of(state))["recommend"]).get(pick["graphics"])
-                    if not job: return self._send(400, {"error": "no demo for this one"})
-                    pv.first(job["demo"]["key"]); return self._send(200, job["demo"])
-                if u.path.endswith("/preview"): return self._send(200, board_job(state, pv, pick))
-                if u.path.endswith("/play"):
-                    bd = BD.load(state.dir)
-                    return self._send(200, pv.full_request(BD.style_of(state.dir, pick, state.data["answers"]), {"kind": "board", "scenes": BD.graphics(bd, pick["graphics"], pick["amount"])}))
+                if u.path.endswith("/preview"):
+                    j = board_job(state, pv, pick); pv.only({x["key"] for x in (j["you"], j["drawn"]) if x and x.get("key")}); return self._send(200, j)
                 pv.forget_ahead(); BD.choose(state.dir, pick)
                 return self._send(200, {"ok": True, "stage": TS.stage(state.dir)})
             if u.path == "/api/taste/mix":                                # a preview of one direction with parts of another (before choosing)
@@ -331,7 +368,7 @@ def make_handler(state, finish_cb, pv, rf, rv):
                 state.data["current4" if body.get("v") == 4 else "current"] = body.get("id", "A1"); state.save(); return self._send(200, {"ok": True})
             if u.path == "/api/finish":
                 v4 = body.get("v") == 4 and TS.is_v4(state.dir)
-                if v4 and TS.stage(state.dir)["id"] in ("files", "handoff1", "look", "eyetest", "elements", "redo"): return self._send(400, {"error": "not ready", "stage": TS.stage(state.dir)})
+                if v4 and TS.stage(state.dir)["id"] in ("files", "handoff1", "look", "eyetest") + (() if state.again else ("elements", "redo")): return self._send(400, {"error": "not ready", "stage": TS.stage(state.dir)})
                 style, brief, warn = CP.write(state.dir, state.data["answers"]); state.data["done"] = True
                 if v4: state.data["current4"] = "V12"
                 state.save()

@@ -39,7 +39,7 @@ def main():
     if subprocess.run([npx, "--yes", HF_VERSION, "browser", "ensure"], stdout=subprocess.DEVNULL).returncode: print("!  not now; it downloads by itself at the first graphic")
     else: ok("browser for the graphics")
 
-    checks = [("onboarding", "test_onboard.py"), ("materials", "test_materials.py"), ("rhythm", "test_rhythm.py"), ("captions", "test_phrases.py"), ("text", "test_legible.py"), ("storyboard", "test_storyboard.py"), ("looks", "test_looks.py")]
+    checks = [("onboarding", "test_onboard.py"), ("materials", "test_materials.py"), ("rhythm", "test_rhythm.py"), ("captions", "test_phrases.py"), ("text", "test_legible.py"), ("storyboard", "test_storyboard.py"), ("looks", "test_looks.py"), ("library", "test_library.py")]
     running = [(name, subprocess.Popen([sys.executable, os.path.join("setup", test)], cwd=ROOT, stdout=subprocess.DEVNULL)) for name, test in checks]      # side by side: seconds instead of a minute
     bad = [name for name, r in running if r.wait()]
     if bad: raise SystemExit(f"X  self-check failed: {', '.join(bad)}. Read the lines above.")

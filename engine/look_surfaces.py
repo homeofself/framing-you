@@ -1,5 +1,6 @@
 """The surfaces the looks are drawn on: above the speaker (the picture moves down, the surface ends just behind their head) or, rarely,
-over the whole frame. X.background / compose.py ask for them as bg="look:<name>". Every frame k always gives the same picture."""
+over the whole frame. X.background / compose.py ask for them as bg="look:<name>"; "look:lib:<id>" = a background of the library
+(library.py), or the editor's own version of it (own) on a computer without the file. Every frame k always gives the same picture."""
 import numpy as np, cv2
 import config
 
@@ -20,6 +21,40 @@ def _seed():
 def _sheet(kind, base, fold=False):
     from handmade import textures
     return textures.paper(kind, W, H, _seed(), base, False, fold).astype(np.float32) / 255
+
+
+def _lines(im, step, ink, alpha, angle=0.0, bold=0):
+    """a printed grid: thin lines every `step` px, a stronger one every `bold` lines"""
+    h, w = im.shape[:2]; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); a = np.radians(angle); u, v = xx * np.cos(a) + yy * np.sin(a), yy * np.cos(a) - xx * np.sin(a); g = np.zeros((h, w), np.float32)
+    for c in (u, v):
+        d = np.abs((c + step / 2) % step - step / 2); g = np.maximum(g, np.clip(1.5 - d, 0, 1))
+        if bold: d = np.abs((c + step * bold / 2) % (step * bold) - step * bold / 2); g = np.maximum(g, 1.6 * np.clip(2.2 - d, 0, 1))
+    g = cv2.GaussianBlur(g, (0, 0), 0.7)[..., None] * alpha; return im * (1 - np.clip(g, 0, 1)) + np.array(ink, np.float32) / 255 * np.clip(g, 0, 1)
+
+
+def _folds(base, seed, amount):
+    """a crumpled sheet: flat facets that catch the light differently, with soft creases between them"""
+    r = np.random.default_rng(seed); h, w = H // 4, W // 4; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); f = np.zeros((h, w), np.float32)
+    warp = lambda: cv2.resize(r.standard_normal((14, 9)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC) * 0.045 * w
+    xx, yy = xx + warp(), yy + warp()
+    for n in (14, 60, 150):
+        p = r.uniform(-0.1, 1.1, (n, 2)) * (w, h); t = r.uniform(-1, 1, (n, 2)); o = r.uniform(-0.4, 0.4, n); d = np.stack([np.hypot(xx - x, yy - y) for x, y in p]); i = np.argmin(d, 0)
+        f += (t[i, 0] * (xx - p[i, 0]) + t[i, 1] * (yy - p[i, 1])) / (0.6 * w) + o[i]
+    f = cv2.resize(cv2.GaussianBlur(f, (0, 0), 1.6), (W, H), interpolation=cv2.INTER_CUBIC); return base * (1 + amount * np.clip(f, -1.4, 1.4))[..., None]
+
+
+def own(name, w=W, h=H):
+    """the editor's own version of a library background, w x h (float rgb); it needs no file"""
+    if ("own", name) not in _c:
+        def sheet(kind, base):
+            from handmade import textures
+            return textures.paper(kind, W, H, 11, base).astype(np.float32) / 255
+        dark, white = (15, 15, 16), (238, 236, 230)
+        _c["own", name] = np.clip({"grid_dark": lambda: _lines(sheet("card", dark), 60, (214, 210, 200), 0.16), "grid_light": lambda: _lines(sheet("card", white), 60, (120, 130, 140), 0.30),
+                           "folds_dark": lambda: _folds(sheet("card", (30, 30, 31)), 5, 0.45), "folds_light": lambda: _folds(sheet("card", (232, 231, 228)), 5, 0.07),
+                           "blueprint": lambda: _lines(sheet("card", (34, 86, 112)), 54, (190, 220, 228), 0.42, 12, 5), "mat": lambda: _lines(sheet("card", (22, 82, 66)), 54, (150, 205, 160), 0.42, 12, 5),
+                           "cardboard": lambda: sheet("kraft", (214, 156, 100)), "black": lambda: sheet("card", (12, 12, 12)), "paper": lambda: sheet("card", (234, 231, 224))}[name](), 0, 1).astype(np.float32)
+    f = _c["own", name]; return f if (h, w) == (H, W) else cv2.resize(f if (h > w) == (H > W) else cv2.rotate(f, cv2.ROTATE_90_CLOCKWISE), (w, h), interpolation=cv2.INTER_AREA)
 
 
 def dawn_sky(h=H):
@@ -59,6 +94,12 @@ def _make(name, w):
 
 def frame(name, k, w):
     """the surface at frame k (float rgb), with a little life: light flicker and grain on held frames for paper, none on white"""
+    if name.startswith("lib:"):
+        import library
+        f = library.background(name[4:], max(0, k - int(round(w.get("t0", 0) * FPS))), W, H)
+        if f is not None: return f
+        b = own(library.item("backgrounds", name[4:])["own"]); h = k // 3; g = cv2.resize(np.random.default_rng(7000 + h).standard_normal((H // 2, W // 2)).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)[..., None]
+        return np.clip(b * (1 + 0.006 * np.sin(h * 1.7)) + g * 0.010, 0, 1)
     key = (name, w.get("horizon"), w.get("sun_x"), w.get("sun_y"))
     if key not in _c:
         if len(_c) > 3: _c.clear()

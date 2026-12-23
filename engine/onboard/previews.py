@@ -7,7 +7,9 @@
   light     "Vezi pe clipul meu" (v3 cards C1 C2 C3 C4 C15): the option on top of the client's answers so far (compile.compile_all, so it
             is exactly what the finished style.yaml would hold), tried through FYEM_STYLE on that project (footage + captions, no
             pictures, no cutout) -> <profile>/test/.previews/<hash>.mp4, small, no sound.
-  full      onboarding v4 (the storyboard and the eye-test pairs): the 10-15 s window becomes its own project in .prep/<clip>/full/
+  photos    onboarding v4 (the board and the eye test): the page shows photos, never videos. Single frames of the same window, drawn by the same
+            code a video takes (graphics --stills + captions + compose --stills) -> .previews/<key>_<i>.jpg, seconds each.
+  full      the creator's own graphics (./fyem elements): the 10-15 s window becomes its own project in .prep/<clip>/full/
             (cut from the conformed clip, prepared with the same steps) and its cutout (mattes) is computed ONCE; every variant is then
             `cli.py run --from graphics --to master` with the variant's style in FYEM_STYLE and a generated edit.py with its one graphic
             (graphics + captions + cutout + pops + the client's own music), composed and muxed -> .previews/<hash>.mp4 (540x960, sound).
@@ -21,7 +23,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__)); ENGINE = os.path.dirname(HERE); ROOT = os.path.dirname(ENGINE)
 def _rev():
     h = hashlib.sha1(); e = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); d = os.path.join(e, "looks")
-    for p in [os.path.abspath(__file__), os.path.join(e, "look_surfaces.py")] + [os.path.join(d, x) for x in sorted(os.listdir(d)) if x.endswith(".py")]:
+    for p in [os.path.abspath(__file__)] + [os.path.join(e, x) for x in ("look_surfaces.py", "library.py", "library.yaml")] + [os.path.join(d, x) for x in sorted(os.listdir(d)) if x.endswith(".py")]:
         with open(p, "rb") as f: h.update(f.read())
     return h.hexdigest()[:8]
 
@@ -161,7 +163,8 @@ def style_for(step, option, fmt, answers, profile_dir):
 def _py(x): return repr(x)          # a Python literal (None, not JSON's null); non-ASCII stays as it is in a UTF-8 file
 
 
-def edit_py(graphic, words, end, key_zoom="none", pop=True):
+def edit_py(graphic, words, end, key_zoom="none", pop=True, photo=None):
+    """photo = {"focus": graphic | accent}: also write which single frame shows it (stills.json, a pair of the eye test)"""
     g = graphic if isinstance(graphic, dict) else {"kind": "none"}; k = g.get("kind", "none")
     acc = accent_in(words, 0, end) or (max((w["w"] for w in words), key=len) if words else "")
     first = " ".join(w["w"] for w in words[:4]).strip(" ,.") if words else ""
@@ -177,6 +180,9 @@ def edit_py(graphic, words, end, key_zoom="none", pop=True):
         if key_zoom != "none":       # one key idea, away from the graphic (layers.render drops it where a graphic is on screen)
             L += ["_a, _b = (T1 + 0.4, min(END - 0.2, T1 + 3.2)) if END - T1 > 1.8 else (0.3, max(0.4, T0 - 0.4))" if k != "none" else "_a, _b = 0.4, min(END - 0.2, 3.4)",
                   "if _b - _a > 1.0: rhythm.idea(_a, _b, 'preview idea')"]
+        if photo:
+            L += [f"_k = at({_py(acc)}, T0 + 1.9) + 0.25" if photo.get("focus") == "accent" else "_k = min(T1 - 0.4, T0 + 2.2)",
+                  "with open('stills.json', 'w', encoding='utf-8') as fh: json.dump([min(TL.N - 1, max(0, int(_k * TL.FPS)))], fh)"]
     L += ["", 'if __name__ == "__main__":', "    import layers; layers.render()", ""]
     return "\n".join(L)
 
@@ -205,7 +211,7 @@ def _board_lines(scenes, words, acc, first, key_zoom, pop):
         L += [f"# {sc.get('role')}", f"T0 = _S[{i}] + 0.05", f"LIM = _S[{i + 1}] - 0.35" if i + 1 < n else "LIM = END - 0.3",
               "T1 = min(LIM, T0 + 3.6)"]
         for g in draws:
-            own = dict(g, at=None)
+            own = dict(g, at=None, said_at=g.get("said_at") or sc.get("at"))
             L += _graphic_lines(own, words, acc, first)
         if draws and pop: L.append("gx.snd(T0, 'pop', 'preview graphic')")
         slow = any(g.get("kind") in ("flow", "icon_list", "search", "look") for g in draws)
@@ -248,14 +254,26 @@ def _graphic_lines(g, words, acc, first):
     elif k == "element":              # one of the client's own designed graphics (elements.py)
         L.append(f"X.element(min(T0, max(0.0, END - 4.0)), {_py(g['file'])}, {_py(g.get('variables') or {})}, front={bool(g.get('front'))}, note='preview graphic')")
     elif k == "look":                 # one of the looks (engine/looks): in their room, or above the moved-down picture
-        lk = f"look={_py(g.get('look'))}"; txt = str(g.get("text") or acc or "…")
+        lk = f"look={_py(g.get('look'))}" + (f", place={_py(g['place'])}" if g.get("place") else ""); txt = str(g.get("text") or acc or "…")
         if g.get("do") == "points": L.append(f"looks.points(T0, T1, {_py([str(x) for x in g.get('items') or [acc or '…']][:3])}, {lk})")
+        elif g.get("do") == "headline": L.append(f"looks.headline(T0, T1, {_py(_sentence(words, g.get('text'), g.get('said_at') or g.get('at'), acc))}, [T0 + 0.5], place={_py(g.get('place') or 'full')})")
         elif g.get("do") == "number": L.append(f"looks.number(T0, T1, {_py(txt)}, {_py(str(g.get('label') or ''))}, {lk})")
         else: L.append(f"looks.{'ending' if g.get('do') == 'ending' else 'title'}(T0, T1, {_py(txt)}, {_py(g.get('sub'))}, {lk})")
     elif k == "layout":
         L.append(f"X.background(T0, min(END - 0.2, LIM, T0 + 4.5), mode={_py(g.get('mode', 'split'))}, bg={_py(g.get('bg', 'dark'))}, note='preview layout')")
         L.append("T1 = min(END - 0.2, LIM, T0 + 4.5)")
     return L
+
+
+def _sentence(words, text, at, acc, most=9):
+    """what they say around a word, as a clipping: up to `most` words of that sentence, the accent word (or the longest one) *marked*"""
+    said = [w["w"] for w in words]; nm = lambda w: str(w).lower().strip(" .,!?:;…„”\""); ends = lambda w: w[-1:] in ".?!"
+    if not text:
+        i = next((k for k, w in enumerate(said) if at and nm(w) == nm(str(at).split()[0])), 0)
+        while i > 0 and not ends(said[i - 1]) and i > 0 and len(said[:i]) > 0 and said[i][:1].islower(): i -= 1
+        j = next((k + 1 for k in range(i, len(said)) if ends(said[k])), len(said)); text = " ".join(said[i:min(j, i + most)]).strip(" ,;:") or acc or "…"
+    if "*" in text: return text
+    ws = text.split(); k = next((n for n, w in enumerate(ws) if nm(w) == nm(acc)), max(range(len(ws)), key=lambda n: len(nm(ws[n])))); ws[k] = f"*{ws[k]}*"; return " ".join(ws)
 
 
 GFX_INDEPENDENT = ("captions", "sound", "music", "master", "preferences", "transcribe", "name", "handle", "language", "languages", "content_formats", "output")
@@ -284,6 +302,45 @@ def _one_at_a_time(path, stale=45):
         over.set()
         try: os.remove(path)
         except OSError: pass
+
+
+ACCENT_AT = 2           # which of the eight photos of them shows the caption with the accent word (the photo of a caption style)
+
+
+def _on_captions(work, drawn, accent=""):
+    """photos of them talking are taken in the middle of a caption, so that every photo also shows the captions (drawn: the ones with a graphic stay where it stands)"""
+    nm = lambda t: [w.strip(" .,!?:;…„”\"").lower() for w in str(t).split()]
+    f = os.path.join(work, "stills.json"); ks = _jload(f); caps = [c for c in _jload(os.path.join(work, "captions.json")) if c["f1"] - c["f0"] >= 6]; used = set()
+    star = next((c for c in caps if accent and accent.lower() in nm(c["text"]) and len(c["text"].split()) > 1), None) or next((c for c in caps if accent and accent.lower() in nm(c["text"])), None)
+    if star and not any(drawn) and len(ks) > ACCENT_AT: ks[ACCENT_AT] = (star["f0"] + star["f1"]) // 2; used.add(ks[ACCENT_AT])
+    for i, k in enumerate(ks):
+        if drawn[i] or not caps or k in used: continue
+        free = [c for c in caps if (c["f0"] + c["f1"]) // 2 not in used] or caps; c = min(free, key=lambda c: abs((c["f0"] + c["f1"]) // 2 - k)); ks[i] = (c["f0"] + c["f1"]) // 2; used.add(ks[i])
+    _jsave(f, ks)
+
+
+def _on_accent(work, accent):
+    """the photo of a pair about the captions: the middle of the longest caption in which the highlighted word really is highlighted"""
+    f = os.path.join(work, "stills.json"); mark = lambda c: nm_(accent) in [nm_(w) for w in c["text"].split()]
+    caps = [c for c in _jload(os.path.join(work, "captions.json")) if accent and c["f1"] - c["f0"] >= 6 and mark(c)]
+    if caps: c = max(caps, key=lambda c: len(c["text"].split())); _jsave(f, [(c["f0"] + c["f1"]) // 2])
+
+
+def nm_(w): return str(w).strip(" .,!?:;…„”\"").lower()
+
+
+def same_photo(a, b):
+    """True when nobody could tell two photos of a pair apart (less than 1 pixel in 5000 really differs)"""
+    from PIL import Image, ImageChops
+    with Image.open(a) as x, Image.open(b) as y:
+        if x.size != y.size: return False
+        d = ImageChops.difference(x.convert("L"), y.convert("L")).histogram()
+    return sum(d[25:]) < sum(d) / 5000
+
+
+def _accent_of(fd, win):
+    with open(os.path.join(fd, "project.yaml"), encoding="utf-8") as f: marked = (yaml.safe_load(f) or {}).get("accents") or []
+    return str(marked[0] if marked else win.get("accent") or "").strip(" .,!?:;")
 
 
 def _compose(work, env, a, b, out, least=20):
@@ -394,15 +451,16 @@ class Previews:
 
     def full_state(self, key): return self.full.get(key) or {"state": "none"}
 
-    def board_request(self, overrides, scenes, fmt=None, idle=False):
-        """the storyboard of a style: one still per scene -> {"key", "state", "stills"?: [url]}; idempotent, seconds once the window is ready"""
+    def board_request(self, overrides, scenes=None, fmt=None, idle=False, pair=None):
+        """photos of a style: one per scene, or pair = {"graphic", "focus"}: the one moment that shows it -> {"key", "state", "stills"?: [url]};
+        idempotent, seconds once the window is ready"""
         c = self.clip_for(fmt)
         if not c: return {"state": "error", "error": "no clip uploaded"}
         style = _merge(self.base_style(), overrides or {}); style = _merge(style, {"rhythm": {"key_zoom": "none"}})      # movement can't show in a still
-        spec = {"rev": REV, "clip": c["name"], "size": os.path.getsize(os.path.join(self.test, c["name"])), "style": style, "scenes": scenes}
+        spec = {"rev": REV, "clip": c["name"], "size": os.path.getsize(os.path.join(self.test, c["name"])), "style": style, "scenes": scenes, "pair": pair}
         key = "b" + hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:15]
-        urls = [f"/preview/{key}_{i}.jpg" for i in range(len(scenes))]
-        if all(os.path.exists(os.path.join(self.out, f"{key}_{i}.jpg")) for i in range(len(scenes))): self.full[key] = {"state": "done", "stills": urls}
+        n = 1 if pair else len(scenes); urls = [f"/preview/{key}_{i}.jpg" for i in range(n)]
+        if all(os.path.exists(os.path.join(self.out, f"{key}_{i}.jpg")) for i in range(n)): self.full[key] = {"state": "done", "stills": urls}
         with self.lock:
             cur = self.full.get(key)
             if not cur:
@@ -410,22 +468,29 @@ class Previews:
         if not idle: self.first(key)
         return {"key": key, **self.full[key]}
 
+    def looks_same(self, x):
+        """both photos of a pair are drawn and show no visible difference on this clip -> the pair is not asked"""
+        fs = [os.path.join(self.out, os.path.basename(j["stills"][0])) for j in (x or {}).values() if (j or {}).get("state") == "done" and j.get("stills")]
+        return len(fs) == 2 and all(map(os.path.exists, fs)) and same_photo(*fs)
+
     def _do_board(self, key, spec):
         self.full[key] = {"state": "running"}
         d = self._proj(spec["clip"]); fd = os.path.join(d, "full"); work = os.path.join(fd, "work")
         with _one_at_a_time(os.path.join(d, ".rendering")):
             if not os.path.exists(os.path.join(fd, "window.json")): self._do_window(spec["clip"])
             win = _jload(os.path.join(fd, "window.json")); style = spec["style"]
-            with open(os.path.join(fd, "edit.py"), "w", encoding="utf-8") as f: f.write(edit_py({"kind": "board", "scenes": spec["scenes"]}, win["words"], win["end"], "none", False))
+            with open(os.path.join(fd, "edit.py"), "w", encoding="utf-8") as f: f.write(edit_py(spec["pair"].get("graphic"), win["words"], win["end"], "none", False, spec["pair"]) if spec.get("pair") else edit_py({"kind": "board", "scenes": spec["scenes"]}, win["words"], win["end"], "none", False))
             if os.path.exists(os.path.join(work, ".gfx_key")): os.remove(os.path.join(work, ".gfx_key"))   # only single frames get drawn now
             env = dict(os.environ, FYEM_PROJECT=fd, PYTHONPATH=ENGINE + os.pathsep + os.environ.get("PYTHONPATH", ""), FYEM_STYLE=json.dumps(style, ensure_ascii=False))
             self._run(fd, None, style, "graphics", "captions", env={"FYEM_STILLS": "1"})
+            if (spec.get("pair") or {}).get("focus") == "accent": _on_accent(work, _accent_of(fd, win))
+            if not spec.get("pair"): _on_captions(work, [bool(s.get("draw")) for s in spec["scenes"]], _accent_of(fd, win))
             shutil.rmtree(os.path.join(work, "stills"), ignore_errors=True)
             r = subprocess.run([sys.executable, os.path.join(ENGINE, "compose.py"), "--stills"], cwd=work, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
             if r.returncode: raise RuntimeError("compose.py failed:\n" + (r.stdout + r.stderr)[-600:])
             os.makedirs(self.out, exist_ok=True); frames = _jload(os.path.join(work, "stills.json"))
             for i, k in enumerate(frames):
-                sc = "scale='if(gt(ih,iw),360,640)':'if(gt(ih,iw),640,360)':flags=lanczos"
+                sc = "scale='if(gt(ih,iw),540,960)':'if(gt(ih,iw),960,540)':flags=lanczos"
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(work, "stills", f"{k:04d}.jpg"), "-vf", sc, "-q:v", "4", os.path.join(self.out, f"{key}_{i}.jpg")], check=True)
         self.full[key] = {"state": "done", "stills": [f"/preview/{key}_{i}.jpg" for i in range(len(frames))]}
 
@@ -450,9 +515,9 @@ class Previews:
         return out
 
     def _put(self, item, idle):
-        """idle: rendered when nothing else waits: the stills, then the eye test of the recommended look ("ahead"), then the demos, in the order asked"""
+        """idle: rendered when nothing else waits: the looks and the texts, then the eye test of the recommended look ("ahead"), in the order asked"""
         if not idle: self.q.put(item); return
-        rank = lambda x, how: 0 if x[0] == "board" else 1 if how == "ahead" else 2
+        rank = lambda x, how: 1 if how == "ahead" else 0 if x[0] == "board" else 2
         r = rank(item, idle); self.ahead.add(item[1]) if r == 1 else None
         i = next((n for n, x in enumerate(self.idle) if rank(x, "ahead" if x[1] in self.ahead else True) > r), len(self.idle)); self.idle.insert(i, item)
 
@@ -460,6 +525,17 @@ class Previews:
         """they chose: what was waiting only as a guess (asked again if it is still needed)"""
         with self.lock:
             for x in [x for x in self.idle if x[1] in self.ahead]: self.idle.remove(x); self.full.pop(x[1], None)
+
+    def only(self, keys):
+        """they tapped another option: the photos of the choices in between are not waited for (they are drawn later, when nothing else is)"""
+        with self.lock:
+            left = []
+            while True:
+                try: left.append(self.q.get_nowait())
+                except queue.Empty: break
+            for x in left:
+                if x[0] == "board" and x[1] not in keys and not x[2].get("pair"): self.idle.append(x)
+                else: self.q.put(x)
 
     def first(self, key):
         """somebody is waiting for this one now: out of the idle list, into the queue"""

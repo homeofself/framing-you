@@ -1,7 +1,7 @@
 """Rhythm: a subtle zoom on the key ideas of a video (style key `rhythm.key_zoom`, onboarding step C15). No transitions.
 
   none         no zoom at all (the default, and the Framing Reality profile)
-  push_in      a slow push-in over the whole idea (+3 % by default), back to 100 % on the next cut
+  push_in      a slow push-in over the whole idea (+3 % by default), held to the next cut: the camera moves once in a shot
   punch_in     a short punch-in (+8 %) that lands on the cut of the idea and holds to its end
   push_return  a push-in to +6 % over the first half of the idea and back down over the second half
 
@@ -18,6 +18,7 @@ This module needs no project: plan() takes the ideas, the mode, the shot cuts an
 import json, math
 
 IDEAS = []          # filled by the project's edit.py through idea()
+MOVES = []          # camera moves asked for one by one (looks.zoom): 1-2 s, then held to the cut
 FILE = "key_ideas.json"
 MODES = ("none", "push_in", "punch_in", "push_return")
 DEFAULTS = {"push_in": 0.03, "punch_in": 0.08, "push_return": 0.06, "snap": 0.3, "min_len": 0.6, "min_gap": 1.5, "punch_max": 5.0, "ease_back": 0.3}
@@ -28,13 +29,33 @@ def idea(t0, t1, note=""):
     IDEAS.append({"t0": round(float(t0), 3), "t1": round(float(t1), 3), "note": note})
 
 
+def move(t0, d, to, out=False, note=""):
+    """one camera move: from 1.0 to `to` over d seconds from t0 (out: from `to` back to 1.0), whatever rhythm.key_zoom says"""
+    MOVES.append({"t0": round(float(t0), 3), "t1": round(float(t0) + float(d), 3), "to": round(float(to), 4), "out": bool(out), "note": note})
+
+
+def settle(shots, busy=(), room=()):
+    """hold every move to the end of its shot, one in a shot; -> [(move, why)] for the ones left out. busy = [(t0, t1)] with something
+    drawn or a card on screen: nobody sees two things move; room = graphics behind the head: none while the head is held nearer"""
+    keep, dropped = [], []
+    for m in sorted(MOVES, key=lambda m: m["t0"]):
+        a, b = next(((a, b) for a, b in shots if a - 0.02 <= m["t0"] < b - 0.02), (None, None))
+        if a is None or m["t1"] > b + 0.05: dropped.append((m, "it does not end before the next cut")); continue
+        if any(a - 0.02 <= k["t0"] < b - 0.02 for k in keep): dropped.append((m, "this shot already has its camera move")); continue
+        if any(m["t0"] < y - 0.02 and x + 0.02 < m["t1"] for x, y in busy): dropped.append((m, "a graphic is on screen")); continue
+        if any((x < b and m["t1"] < y) if not m["out"] else (x < m["t1"] and a < y) for x, y in room): dropped.append((m, "a graphic stands behind the head in the same shot")); continue
+        keep.append(dict(m, shot=[round(a, 3), round(b, 3)]))
+    MOVES[:] = keep; return dropped
+
+
 def save(busy=(), path=FILE):
     """write the ideas that do not collide with a picture or doodle; returns the dropped ones as (idea, reason)"""
     keep, dropped = [], []
     for i in sorted(IDEAS, key=lambda x: x["t0"]):
         hit = next((b for b in busy if i["t0"] < b[1] and b[0] < i["t1"]), None)
         (dropped.append((i, "a picture or doodle is on screen")) if hit else keep.append(i))
-    json.dump(keep, open(path, "w"), ensure_ascii=False, indent=0)
+    keep = [i for i in keep if not any(m["shot"][0] < i["t1"] and i["t0"] < m["shot"][1] for m in MOVES)]      # the shot has its one move
+    json.dump(keep + [dict(m, move=True) for m in MOVES], open(path, "w"), ensure_ascii=False, indent=0)
     return dropped
 
 
@@ -57,10 +78,17 @@ def _ease(a, b, s0, s1, n=8):
     return out
 
 
-def plan(ideas, mode, cuts=(), cfg=None):
-    """-> (ZOOMS, dropped): ZOOMS as [(t0, t1, scale0, scale1)], dropped as [(idea, reason)]"""
+def plan(ideas, mode, cuts=(), cfg=None, end=None):
+    """-> (ZOOMS, dropped): ZOOMS as [(t0, t1, scale0, scale1)], dropped as [(idea, reason)]; end = the length of the video (a push holds to it)"""
     c = dict(DEFAULTS); c.update({k: v for k, v in (cfg or {}).items() if k in DEFAULTS})
-    if mode in (None, "none", False): return [], []
+    held = []
+    for m in [i for i in ideas if i.get("move")]:
+        a, b = m["shot"]; s0, s1 = (m["to"], 1.0) if m["out"] else (1.0, m["to"])
+        if m["out"] and m["t0"] - a > 0.02: held.append((a, m["t0"], s0, s0))
+        held += _ease(m["t0"], m["t1"], s0, s1, 12)
+        if not m["out"]: held.append((m["t1"], b, s1, s1))
+    ideas = [i for i in ideas if not i.get("move")]
+    if mode in (None, "none", False): return sorted(held), []
     if mode not in MODES: raise ValueError(f"rhythm.key_zoom: {mode!r} is not one of {MODES}")
     zooms, dropped, last_end = [], [], -1e9
     for i in sorted(ideas, key=lambda x: x["t0"]):
@@ -72,12 +100,14 @@ def plan(ideas, mode, cuts=(), cfg=None):
         if t1 - t0 < c["min_len"]: dropped.append((i, f"shorter than {c['min_len']} s")); continue
         if t0 - last_end < c["min_gap"]: dropped.append((i, f"less than {c['min_gap']} s after the previous zoom")); continue
         if mode == "push_in":
-            top = 1 + c["push_in"]; zooms.append((t0, t1, 1.0, top))
-            if not on_cut: zooms += _ease(t1, t1 + c["ease_back"], top, 1.0, 4); t1 += c["ease_back"]       # no cut to hide the reset: ease back
+            top = 1 + c["push_in"]; cut = min([x for x in list(cuts) + [end] if x is not None and x > t1 - 0.01], default=None); zooms.append((t0, t1, 1.0, top))
+            if not on_cut and cut is not None:                                  # held to the cut: no second move back
+                if cut - t1 > 0.01: zooms.append((t1, cut, top, top)); t1 = cut - c["min_gap"]
+            elif not on_cut: zooms += _ease(t1, t1 + c["ease_back"], top, 1.0, 4); t1 += c["ease_back"]       # no cut to hide the reset: ease back
         elif mode == "punch_in":
             zooms.append((t0, t1, 1 + c["punch_in"], 1 + c["punch_in"]))          # a hard step on the cut, nothing in between
         else:
             top = 1 + c["push_return"]; mid = (t0 + t1) / 2
             zooms += _ease(t0, mid, 1.0, top, 6) + _ease(mid, t1, top, 1.0, 6)
         last_end = t1
-    return zooms, dropped
+    return sorted(held + zooms), dropped

@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Framing You Editing Machine: the install (macOS 14 or newer, Apple Silicon). Safe to run again.
-#   ./setup/install.sh
+#   ./setup/install.sh            (./setup/install.sh --space: only says how much space it needs and how much is free)
 # It never asks for a password. A program that is missing comes from Homebrew when this Mac has it (setup/homebrew.sh, the step before);
 # without Homebrew, or when that fails, it is downloaded into .tools/ in this folder (setup/tools.txt: fixed versions, checksums).
 # Then it makes .venv; setup/install.py does the rest.
@@ -16,6 +16,16 @@ export PATH="$OWN/bin:$OWN/node/bin:$OWN/python/bin:$PATH:${BREW:h}"        # Ho
 [[ "$(uname -s)" == "Darwin" && "$(uname -m)" == "arm64" ]] || fail "This editor needs a Mac with Apple Silicon (M1 or newer)."
 [[ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ]] || fail "This editor needs macOS 14 or newer; this Mac has $(sw_vers -productVersion). Update it in System Settings > General > Software Update, then run this again."
 ok "Mac with Apple Silicon, macOS $(sw_vers -productVersion)"
+
+# the space, before anything is downloaded (the numbers: setup/storage.txt)
+gb() { awk -v k="$1" '$1 == k { s += $2 } END { printf "%.0f", s }' setup/storage.txt }
+free="${FYEM_FREE_GB:-$(df -k "$PWD" | awk 'NR == 2 { printf "%.0f", $4 / 1000000 }')}"
+installs=$(gb install); first=$(gb first); least=$(gb least); comfortable=$(gb comfortable)
+print "Space on this disk: $free GB free. The editor takes about $((installs + first)) GB ($installs GB now, $first GB with your first clip), and a video up to $(gb video) GB while it is being made."
+[[ -x .venv/bin/python ]] && least=3                                        # already installed: only what changed is downloaded
+[[ $free -ge $least ]] || fail "Not enough space: this needs at least $least GB free, and $comfortable GB to be comfortable. Nothing was downloaded. Free some in System Settings > General > Storage, then run this again."
+[[ $free -ge $comfortable ]] && ok "enough space" || print -P "%F{yellow}!%f It fits, but $comfortable GB free is comfortable: with less, a long video can run out of space."
+[[ "$1" == "--space" ]] && exit 0                                           # only the check
 
 # is the program here, and good enough? (python3 and git from Apple are never tried: without the developer tools they open an Apple window)
 have() {

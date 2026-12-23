@@ -21,6 +21,16 @@ Ok "Windows 64-bit"
 if ($root -match "OneDrive") { Warn "This folder is inside OneDrive, which breaks large videos. Move it to $HOME\FramingYou and run this again." }
 elseif ($root.Length -gt 80) { Warn "This folder has a long path, and Windows stops at 260 characters. If a step fails on a file, move it to $HOME\FramingYou." }
 
+# the space, before anything is downloaded (the numbers: setup\storage.txt)
+function Gb($key) { $sum = 0.0; Get-Content setup\storage.txt | Where-Object { $_ -match "^$key\s" } | ForEach-Object { $sum += [double]::Parse(($_ -split "\s+")[1], [Globalization.CultureInfo]::InvariantCulture) }; return [int][Math]::Round($sum) }
+$free = if ($env:FYEM_FREE_GB) { [int]$env:FYEM_FREE_GB } else { [int][Math]::Floor((Get-Item $root).PSDrive.Free / 1e9) }
+$least = Gb "least"; $comfortable = Gb "comfortable"; $now = Gb "install"; $first = Gb "first"
+Write-Host "Space on this disk: $free GB free. The editor takes about $($now + $first) GB ($now GB now, $first GB with your first clip), and a video up to $(Gb 'video') GB while it is being made."
+if (Test-Path ".venv\Scripts\python.exe") { $least = 3 }                      # already installed: only what changed is downloaded
+if ($free -lt $least) { Fail "Not enough space: this needs at least $least GB free, and $comfortable GB to be comfortable. Nothing was downloaded. Free some in Settings > System > Storage, then run this again." }
+if ($free -ge $comfortable) { Ok "enough space" } else { Warn "It fits, but $comfortable GB free is comfortable: with less, a long video can run out of space." }
+if ($args -contains "-Space") { exit 0 }                                      # only the check
+
 function Python311 {
   if (Test-Path "$own\python\python.exe") { return "$own\python\python.exe" }
   if (Get-Command py -ErrorAction SilentlyContinue) { $p = & py -3.11 -c "import sys; print(sys.executable)" 2>$null; if ($LASTEXITCODE -eq 0 -and $p) { return "$p" } }

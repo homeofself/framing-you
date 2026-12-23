@@ -1,18 +1,20 @@
 # The looks
 
-Six ways to put an idea on screen around a person who is talking. **The person is the video.** Everything follows from that:
+Seven ways to put an idea on screen around a person who is talking. **The person is the video.** Everything follows from that:
 
 1. Their real room stays visible.
 2. Graphics stand **behind** them and **above** their head. In a wide video they stand beside them, in the room.
 3. In a close shot there is no room above the head: the picture moves down and the look's own surface opens above it.
 4. Key words and captions stand **in front**, under the chin, and never touch it.
-5. A full screen is an exception: at most one per video, for at most 4 s, when a picture explains better than they do.
+5. A full screen is an exception: at most one per video, for at most 4 s, when a picture explains better than they do. The look `cards` is made of them:
+   there, pages last 2–4 s, never more than two in a row, at most about a quarter of the video, and the person comes back after each.
 6. How much there is was their choice: none (a whole video of only them talking, with captions, is a complete video), about 20% or about
    40% of the time.
 7. No invented figures, no made-up charts, no AI-generated realistic pictures or videos.
 
 | Look | What it is | Fits |
 |---|---|---|
+| `cards` | them, then 2–4 s of a background (full or half a screen) with the idea written and marked on it ([LIBRARY.md](LIBRARY.md)) | teaching, ideas, most creators |
 | `depth` | huge words in their room, half behind their head; key words in front, under the chin | direct, energetic speakers |
 | `paper` | torn strips, tape, a highlighter, taped photos | stories, explaining, journalism |
 | `scrapbook` | letters cut from magazines, index cards on a string, engraved photos | history, crafts, warm brands |
@@ -21,7 +23,7 @@ Six ways to put an idea on screen around a person who is talking. **The person i
 | `world` | a warm horizon with the sun behind their head, a ship, a tree that grows an idea on each branch | coaching, growth, long views |
 
 All of them take the creator's own fonts and accent colour. The creator picks one look on the storyboard step of the onboarding, where each
-is drawn on their own clip with a demo to play (`engine/onboard/board.yaml`). It becomes `graphics.look` and `graphics.amount` in their style.
+is a photo on their own clip (`engine/onboard/board.yaml`). It becomes `graphics.look` and `graphics.amount` in their style.
 Keep to that look in their videos: consistency is what makes it theirs. The depth effects go with any look.
 
 ## In edit.py
@@ -73,6 +75,7 @@ Printed after the `graphics` and `captions` steps. Fix every line, then look at 
 | `CHIN CHECK` | a caption touches the chin while the picture is moved down: keep the picture where it is, or a shorter title |
 | `TEXT CHECK` | too small, gone too soon, or under the app's buttons |
 | `HEAD CHECK` | something covers the face |
+| `CAMERA CHECK` | the picture moves more than once between two cuts, or a zoom shorter than 1 s or longer than 2 s |
 
 ## Settings (`graphics:` in the style)
 

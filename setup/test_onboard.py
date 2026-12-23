@@ -172,7 +172,7 @@ assert any("missing: taste/storyboard.yaml" in x for x in STG.check(P)) and any(
 DR = TS.draft_directions(P)                                                       # profiles from before the storyboard keep their three directions
 assert len(DR["directions"]) == 3 and TS.validate_directions(DR, P) == [], TS.validate_directions(DR, P)
 import board as BD
-assert {c_["id"]: len(BD.offered(c_)) for c_ in BD.categories()} == {"text": 6, "graphics": 6, "amount": 3, "motion": 6, "colour": 6}
+assert {c_["id"]: len(BD.offered(c_)) for c_ in BD.categories()} == {"graphics": 7, "surface": 6, "text": 6, "colour": 6, "amount": 3, "marks": 3, "motion": 3, "sound": 3}
 same = {"directions": [dict(DR["directions"][0], id=k) for k in ("D1", "D2", "D3")]}
 assert any("differ on 0 axes" in x for x in TS.validate_directions(same, P))
 bogus = json.loads(json.dumps(DR)); bogus["directions"][0]["style"]["type"] = {"fonts": {"caption_regular": "Nope.ttf"}, "captions": {"wobble": 3}}; bogus["directions"][1]["graphic"] = {"kind": "map"}
@@ -185,14 +185,16 @@ for c_ in BD.categories():
         st__ = BD.option_style(c_["id"], o_["id"], P, TS.answers_of(P))
         assert TS._style_problems({k: v for k, v in st__.items() if k != "preferences"}, P, o_["id"]) == [], (o_["id"], TS._style_problems(st__, P, o_["id"]))
 assert len({json.dumps(BD.option_style("text", o_, P, TS.answers_of(P)), sort_keys=True) for o_ in BD.ids()["text"]}) == 6, "two text looks are the same"
-assert len({json.dumps(BD.option_style("motion", o_, P, TS.answers_of(P)), sort_keys=True) for o_ in BD.ids()["motion"]}) == 6, "two movements are the same"
+assert len({json.dumps(BD.option_style("motion", o_["id"], P, TS.answers_of(P)), sort_keys=True) for c_ in BD.categories() if c_["id"] == "motion" for o_ in BD.offered(c_)}) == 3, "two movements are the same"
 import previews as PV2
 for fam in BD.ids()["graphics"]:
     g_ = BD.graphics(BDD, fam); assert [x["role"] for x in g_] == list(BD.ROLES) and all(x["kind"] in TS.GRAPHICS for s__ in g_ for x in s__["draw"])
     compile(PV2.edit_py({"kind": "board", "scenes": g_}, [{"w": "unu", "s": 0.2, "e": 0.6}], 12.0, "punch_in"), fam, "exec")
-assert [len(x["draw"]) for x in BD.graphics(BDD, "paper", "none")] == [0] * 4 and [len(x["draw"]) for x in BD.graphics(BDD, "paper", "more")] == [1, 1, 0, 0]
-assert BD.style_of(P, dict(BDD["recommend"], graphics="world", amount="few"), TS.answers_of(P))["graphics"] == {"look": "world", "amount": 0.2}
-old_ = {k: v for k, v in dict(BDD["recommend"], graphics="drawn").items() if k != "amount"}; assert BD.validate(dict(BDD, recommend=old_, choice=old_), P) == [], "a choice made before the looks stays valid"
+assert [len(x["draw"]) for x in BD.graphics(BDD, "paper", "none")] == [0] * 4 and [len(x["draw"]) for x in BD.graphics(BDD, "paper", "few")] == [1, 1, 0, 0] and [len(x["draw"]) for x in BD.graphics(BDD, "cards", "more")] == [1, 1, 1, 0]
+assert [x["draw"][0]["place"] for x in BD.graphics(BDD, "cards", "more") if x["draw"]] == ["split", "full", "full"], "half a screen first, then full ones"
+fr_ = BD.frames(dict(BDD["recommend"], graphics="cards", amount="more")); assert len(fr_) == 8 and [bool(f_["draw"]) for f_ in fr_] == [False, True] * 3 + [False] * 2, "their video, them first: eight photos"
+assert BD.style_of(P, dict(BDD["recommend"], graphics="world", amount="few"), TS.answers_of(P))["graphics"].items() >= {"look": "world", "amount": 0.2}.items()
+old_ = {k: v for k, v in dict(BDD["recommend"], graphics="drawn", motion="calm").items() if k not in BD.LATER}; assert BD.validate(dict(BDD, recommend=old_, choice=old_), P) == [], "a choice made before the looks stays valid"
 TS.save(BD.path(P), BDD)
 assert any("missing: taste/pairs.yaml" in x for x in STG.check(P)) and TS.stage(P)["id"] == "handoff1"
 PR = BD.draft_pairs(P); assert TS.validate_pairs(PR, P) == [] and len(PR["pairs"]) == 6, TS.validate_pairs(PR, P)
@@ -205,17 +207,18 @@ assert not call("/api/taste/eye")["ready"]
 # ---- the page: a few details, the look (previews queued), the eye test
 call("/api/answer", {"id": "A2", "value": "9:16", "current": "V5", "v": 4}); assert st_.data["current4"] == "V5" and st_.data["current"] != "V5"
 assert call("/taste/../onboarding.json", ok=False) in (403, 404)
-bv = call("/api/taste/board"); assert bv["ready"] and len(bv["categories"]) == 5 and bv["choice"] is None and bv["preview"]["state"] == "queued" and len(bv["scenes"]) == 4, bv
+bv = call("/api/taste/board"); assert bv["ready"] and len(bv["categories"]) == 8 and bv["choice"] is None and bv["preview"]["state"] == "queued" and len(bv["preview"]["frames"]) == 8, bv
 njob = lambda kind: sum(1 for q_ in list(pv_.q.queue) if q_[0] == kind)      # the clip's own preparation is queued too (not run here)
 nfull = lambda: njob("full")
-assert njob("board") == 1 and call("/api/taste/board") and njob("board") == 1            # asking again queues nothing new
+n0 = njob("board"); assert n0 in (1, 2) and nfull() == 0 and call("/api/taste/board") and njob("board") == n0            # asking again queues nothing new
 PICK = dict(bv["recommend"], text="hand", colour="fresh")
-assert call("/api/taste/board/preview", {"pick": PICK})["key"] != bv["preview"]["key"] and njob("board") == 2
-assert call("/api/taste/board/preview", {"pick": dict(PICK, motion="punchy")})["key"] == call("/api/taste/board/preview", {"pick": PICK})["key"] or PICK["motion"] != "punchy"
-assert call("/api/taste/board/play", {"pick": PICK})["key"] and nfull() == 1
+keys_ = lambda j_: [x_["key"] for x_ in (j_["you"], j_["drawn"]) if x_ and x_.get("key")]
+assert keys_(call("/api/taste/board/preview", {"pick": PICK})) != keys_(bv["preview"]) and njob("board") <= 2 and any(x_[1] in keys_(bv["preview"]) for x_ in pv_.idle), "the photos of a choice in between wait"
+assert keys_(call("/api/taste/board/preview", {"pick": dict(PICK, motion="punchy", sound="none")})) == keys_(call("/api/taste/board/preview", {"pick": PICK})), "a photo does not show the camera or the sound"
+assert call("/api/taste/board/play", {"pick": PICK}, ok=False) == 404 and nfull() == 0, "photos only"
 assert call("/api/taste/board/choose", {"pick": dict(PICK, text="nope")}, ok=False) == 400 and call("/api/taste/board/choose", {"pick": {"text": "hand"}}, ok=False) == 400
 # the eye test of the recommended look is drawn ahead, before the demos; what they keep is found again, what they change is dropped
-call("/api/taste/board/looks"); ah = [x for x in pv_.idle if x[1] in pv_.ahead]; assert len(ah) >= 8 and [x[1] in pv_.ahead for x in pv_.idle if x[0] == "full"][:len(ah)] == [True] * len(ah)
+op_ = call("/api/taste/board/looks"); ah = [x for x in pv_.idle if x[1] in pv_.ahead]; assert len(ah) >= 8 and set(op_["graphics"]) == set(BD.looks()) and len(op_["text"]) == 6 and nfull() == 0
 assert call("/api/taste/board/choose", {"pick": PICK})["stage"]["id"] == "eyetest" and BD.chosen(P) == PICK
 assert "nothing to write now" in STG.bundle(P) and "storyboard choice" in STG.bundle(P)
 e_ = call("/api/taste/eye"); raw = json.dumps(e_)                                 # no prediction reaches the page before the pick
@@ -223,8 +226,12 @@ assert e_["ready"] and e_["current"] == "P01" and "predict" not in raw and "beca
 assert e_["pairs"][0]["preview"]["a"]["state"] == "queued" and e_["pairs"][5]["kind"] == "word" and e_["pairs"][5]["words"][4] == "curaj"
 spec_ = TS.chosen_spec(P); sd = TS.pair_sides(P, PR["pairs"][1], spec_); assert sd["a"][1] == {"kind": "none"} and sd["b"][1]["kind"] == "look"
 assert TS.pair_sides(P, PR["pairs"][6], spec_)["a"][1]["look"] == PICK["graphics"], "a graphic without a look takes the one they chose"
+assert TS.pair_sides(P, {"a": {"graphic": {"kind": "look", "look": "world", "do": "title", "text": "x"}}, "b": {}}, spec_) is None or PICK["graphics"] == "world", "a pair about another look is not asked"
 assert TS.pair_sides(P, PR["pairs"][1], (spec_[0], {"kind": "none"})) is None and TS.pair_sides(P, dict(PR["pairs"][0], b=PR["pairs"][0]["a"]), spec_) is None      # nothing to choose between
-M_ = lambda i: TS.pair_moment(TS.pair_sides(P, PR["pairs"][i], spec_)); assert [M_(i)["focus"] for i in range(5)] == ["accent", "graphic", "zoom", "graphic", "graphic"]
+M_ = lambda i: TS.pair_moment(TS.pair_sides(P, PR["pairs"][i], spec_)); assert [M_(i)["focus"] for i in range(5)] == ["accent", "graphic", "graphic", "accent", "accent"]
+assert TS.pair_sides(P, {"a": {"label": "x", "style": {"rhythm": {"key_zoom": "push_in"}}}, "b": {"label": "y", "style": {"rhythm": {"key_zoom": "none"}}}}, spec_) is None, "two photos can't show a camera move"
+for n_, px_ in (("eq0", 0), ("eq1", 0), ("eq2", 60)): im_ = Image.new("RGB", (540, 960), (90, 80, 70)); ImageDraw.Draw(im_).rectangle([200, 600, 200 + px_, 630], fill=(255, 214, 0) if px_ else (90, 80, 70)); im_.save(os.path.join(d, n_ + ".jpg"))
+assert PV.same_photo(os.path.join(d, "eq0.jpg"), os.path.join(d, "eq1.jpg")) and not PV.same_photo(os.path.join(d, "eq0.jpg"), os.path.join(d, "eq2.jpg")), "a pair nobody can tell apart is not asked"
 W_ = {"end": 14.0, "accent": "trebuie", "words": [{"w": "Mâine,", "s": 6.0}, {"w": "trebuie", "s": 9.7}]}                       # both sides start at the same moment, and it holds the difference
 assert PV.short_start({"at": "mâine", "focus": "graphic"}, None, W_) == 4.8 and round(PV.short_start({"at": "mâine", "focus": "accent"}, None, W_), 1) == 6.7 and PV.short_start({"at": "mâine", "focus": "zoom"}, None, W_) == 7.0
 picks = {"P01": "b", "P06": "azi"}; seen = []

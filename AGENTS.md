@@ -78,7 +78,7 @@ above all on Windows:
 | the cutout (`matte`) fails with CUDA, DirectML or onnxruntime | the graphics card path of the cutout | `style: {matte: {device: cpu}}` in `project.yaml`, then `--from matte` |
 | `UnicodeDecodeError` or `'charmap' codec` | a command ran without UTF-8 | run through `.\fyem.cmd`, or set `$env:PYTHONUTF8 = "1"` first |
 | a reference link doesn't download (403, "Sign in to confirm") | the site changed, or wants a login | `.venv\Scripts\python -m pip install -U yt-dlp`, then retry. Instagram: the creator ticks "use my browser's login" on the page, or drops the video file instead |
-| "No space left on device" | the disk is full | tell them how much is free and how much is needed (about 8 GB to install, plus a few GB per video while it renders). Offer to remove the `work/` folders of finished videos, and ask first |
+| "No space left on device" | the disk is full | tell them how much is free and how much is needed (`setup/storage.txt`: about 12 GB with the first clip, up to 10 GB per video while it is made). Offer to remove the `work/` folders of finished videos, and ask first |
 | Windows Defender or SmartScreen blocks a file | a security check | don't turn it off. Tell them what was blocked and ask; usually downloading again with the command in step 2 avoids it |
 | the onboarding page didn't open | the browser wasn't launched | open the address the command printed (`http://127.0.0.1:<port>`) |
 
@@ -96,6 +96,17 @@ uname -sm
 - Windows 10 or 11 on an Intel or AMD processor (`AMD64`, or `MINGW64_NT… x86_64` in Git Bash): follow the **Windows** steps. Windows is
   in **beta**: tell the creator in one line. When a step fails, repair it yourself ("When something fails", below).
 - Anything else (an Intel Mac, Linux, Windows on ARM): tell them kindly it isn't supported yet, and stop.
+
+**Then the space, before you download anything.** See how much is free:
+
+```bash
+df -h ~ | awk 'NR == 2 { print $4 " free" }'
+```
+
+(In PowerShell: `"{0:N0} GB free" -f ((Get-PSDrive C).Free / 1e9)`.) Tell them both numbers in one sentence: *"The editor takes about 12 GB (5 now, 7 with
+your first clip), and a video up to 10 GB while it is being made; you have X GB free."* **Under 15 GB: stop** and help them free some first
+(System Settings > General > Storage; ask before deleting anything). Between 15 and 25 GB it works, but say that a long video can run out of space. The installer
+checks this too (`./setup/install.sh --space` only says it).
 
 ### 2. Get the editor
 
@@ -204,12 +215,12 @@ Every click is saved; running it again continues where they left off.
 | Step | What they do |
 |---|---|
 | Details | check the format, language, name and colour you filled in |
-| Your look | choose text, graphics, how much of them, movement and colour on four frames of their own clip; what you recommend is already picked |
-| Eye test | about 6 pairs: which one is more you? |
+| Your look | their next video as eight photos of their own clip; every option is a photo too: how ideas look, backgrounds, captions, colour, how much, the camera, marks, sounds. What you recommend is already picked |
+| Eye test | about 6 pairs of photos: which one is more you? |
 | Finish | click it. Their style is saved: they can already make videos |
 
-**The looks.** Six looks, each drawn on their own clip with a demo to play, and how much graphics they want: none, about 20% or about
-40% of a video (`docs/LOOKS.md`). Recommend the one that fits their screenshots, and say why in one line. Never push them towards more: a video
+**The looks.** Seven looks, each a photo on their own clip, and how much graphics they want: none, about 20% or about
+40% of a video (`docs/LOOKS.md`). They see photos, never videos: don't send them clips to compare. Recommend the one that fits their screenshots, and say why in one line. Never push them towards more: a video
 of only them talking, with good captions, is a complete choice.
 
 ### 7. After Finish: their rules and their own graphics
@@ -262,6 +273,10 @@ line it prints. Write `<project>/decisions.md`: each choice with the rule it com
 `work/storyboard_review.json` (scene times in `work/storyboard.json`), change `edit.py`, run `./fyem run <project> --from graphics`
 and ask them again. Once they approve, the same command renders. **Never approve for them** and never edit `storyboard.status`.
 Then deliver the MP4 with and without captions and the SRT.
+
+**Backgrounds, marks and sounds** (`docs/LIBRARY.md`): `L.title / points / number / headline / hub / versus` put an idea on a background for 2–4 s, full screen
+or half a screen, then the person comes back. **The camera moves at most once until the next cut** (`L.zoom`, 1–2 s, then it holds), with a zoom sound as long
+as the move. Fix every `CAMERA CHECK` line.
 
 **Them first.** The person talking is the video. Graphics stand behind and above them, key words in front stay under the chin and never
 touch it, a full screen is a rare exception, and fix every `BUDGET CHECK` and `CHIN CHECK` line (`docs/LOOKS.md`).

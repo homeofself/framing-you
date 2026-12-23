@@ -98,6 +98,15 @@ for _c in chunks:
     if any(_broll_at(k) is not None for k in range(_c["f0"], _c["f1"])):
         if CS.get("broll_ink") == "dark": _c["ink"] = "dark"; _c["f1"] = max(k for k in range(_c["f0"], _c["f1"]) if _broll_at(k) is not None) + 1   # never dark over the footage
 from timeline import bg_at as _bg_at, WIN as _WIN
+def _card(k):                                              # what a caption stands on at frame k: 1 = a light full screen, -1 = a dark one, 0 = the footage
+    w = _bg_at(min(N - 1, k)); return 0 if not w or w["mode"] != "full" else 1 if w.get("light") else -1
+_cut = []
+for _c in chunks:                                          # the picture cuts to (or from) a light card in the middle of a caption: the same words go on in the other ink
+    a = _c["f0"]; parts_ = []
+    for k in range(_c["f0"] + 1, _c["f1"]):
+        if (_card(k) == 1) != (_card(k - 1) == 1): parts_.append((a, k)); a = k
+    for j, (a, b) in enumerate(parts_ + [(a, _c["f1"])]): _cut.append(dict(_c, f0=a, f1=b, **({"cont": True} if j else {})))
+chunks = _cut
 for _c in chunks:                                          # over a light full-screen look: dark letters
     _w = _bg_at(min(N - 1, (_c["f0"] + _c["f1"]) // 2))
     if _w and _w["mode"] == "full" and _w.get("light"): _c["ink"] = "dark"
@@ -340,11 +349,18 @@ if config.PORTRAIT and (_WIN.get("bg") or _WIN.get("push")):   # words never tou
         y = int(max(chin(r["id"], k - r["f0"]) for r in RUNS for k in range(max(r["f0"], c["f0"]), min(r["f1"], c["f1"])))) + 14 - c["g0"]
         if y + c["g1"] <= config.H - 250: c["y"] = y; _bad.remove(c)
     if _bad: print(f"CHIN CHECK: {len(_bad)} caption(s) touch the chin while the picture is moved down ({_bad[0]['f0'] / FPS:.1f} s): a smaller drop, or keep the picture where it is", flush=True)
-legible.captions(burned, FPS)
+def _once(cs):                                              # a caption that goes on in the other ink is one caption (.srt, reading time)
+    out = []
+    for c in cs:
+        if c.get("cont") and out: out[-1]["f1"] = c["f1"]
+        else: out.append(dict(c))
+    return out
+legible.captions(_once(burned), FPS)
 json.dump(burned, open("captions.json", "w"), ensure_ascii=False, indent=1)
 def ts(fr):
     t = fr / FPS; return f"{int(t // 3600):02d}:{int(t % 3600 // 60):02d}:{int(t % 60):02d},{int(round((t % 1) * 1000)):03d}"
 os.makedirs(config.OUT, exist_ok=True)
-open(os.path.join(config.OUT, f"{config.NAME}.srt"), "w").write("\n".join(f"{i}\n{ts(c['f0'])} --> {ts(c['f1'])}\n{c['text']}\n" for i, c in enumerate(chunks, 1)))
+_said = _once(chunks)
+open(os.path.join(config.OUT, f"{config.NAME}.srt"), "w").write("\n".join(f"{i}\n{ts(c['f0'])} --> {ts(c['f1'])}\n{c['text']}\n" for i, c in enumerate(_said, 1)))
 for c in chunks: print(f"{c['f0']:4d}-{c['f1']:4d} {c['run']:3s} {c['acc'] or '':3s} {c['text']:28s} y{c['y'] + c['g0']}-{c['y'] + c['g1']} {'up ' + str(c['up']) if c.get('up') else ''}")
 print(len(chunks), "chunks;", sum(1 for c in chunks if c["acc"]), "accents")

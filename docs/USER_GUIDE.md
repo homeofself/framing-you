@@ -57,7 +57,7 @@ Every edit is tied to a **spoken word**, never to a hand-typed second. So the ph
 |---|---|
 | **Computer** | A Mac with Apple Silicon (M1 or newer) and macOS 14 or newer, or a Windows 10/11 PC with an Intel or AMD processor (**beta**). Not yet: Intel Macs, Linux, Windows on ARM (Snapdragon laptops). |
 | **Memory** | 16 GB recommended. Minimum requirements are still being measured. |
-| **Free disk space** | About 8 GB for the install (the tools about 2 GB, the transcription model about 3 GB, the word-timing model about 1.5 GB, the animation tools under 1 GB), plus a few GB per video while it renders. Keep 20 GB free to be comfortable. |
+| **Free disk space** | **15 GB at least, 25 GB to be comfortable.** About 5 GB when you install (the video programs 1 GB, the editor's packages 2 GB, the program that draws the graphics 1.5 GB), about 7 GB more with your first clip (the speech model 3 GB, the word-timing model 1.3 GB, your onboarding 3 GB), and up to 10 GB for a video while it is being made. The installer says this and checks it before it downloads anything. |
 | **Internet** | For the install and your first video (the models download once). |
 | **An AI assistant that works in a terminal** | Claude Code, Codex, Cursor (agent) or Gemini CLI, on your own plan with that company. |
 | **Accounts** | None. No GitHub account, no Hugging Face account, no login anywhere. |
@@ -136,8 +136,8 @@ onboarding"*, or double-click **Start Onboarding Process** in the `FramingYou` f
 | Step | What you do |
 |---|---|
 | **1. Details** | Check what was filled in from your files: the format (9:16, 16:9 or both), the language you speak in, your name, your colour. |
-| **2. Your look** | Four moments from your own clip. Choose the text, the movement and the colour, and one of **six looks for the graphics**, each drawn on your own clip with a demo to play: big words behind you, torn paper, a scrapbook, thin lines, a clean page, a drawn world. Then choose **how much**: only you and the captions, a few moments (about 20%) or more (about 40%). You always stay in front. What your assistant recommends is already picked. |
-| **3. The eye test** | About 6 pairs: which one is more you? Before you choose, the assistant has already written down what it thinks you'll pick. At the end it tells you how many it got right. |
+| **2. Your look** | Only photos. At the top, your next video as **eight photos** of your own clip, shot by shot: you, half a screen with your idea on it, you, a full screen, you. Under it, tap a photo to change something: how ideas look (seven looks: backgrounds and words, big words behind you, torn paper, a scrapbook, thin lines, a clean page, a drawn world), the backgrounds, the captions, the colour, how much of it, and the camera. "More options" has the hand-drawn marks and the sounds, which you can listen to. The eight photos change with every tap. What your assistant recommends is already picked, so you can also just press Continue. |
+| **3. The eye test** | About 6 pairs of photos: which one is more you? Before you choose, the assistant has already written down what it thinks you'll pick. At the end it tells you how many it got right. |
 | **4. Finish** | Click it. Your style is saved and you can make your first video. |
 
 ### The layout and effect cards

@@ -75,7 +75,7 @@ if __name__ == "__main__":
 # Key-idea zooms (style rhythm.key_zoom, ideas marked in edit.py through rhythm.idea(), see rhythm.py). The Framing Reality profile has
 # key_zoom none (user 28 Oct: "nu mai pune tranziții de zoom in rapide. Lasă cut-urile așa cum le-am făcut eu") -> no zooms at all.
 import rhythm
-ZOOMS, ZOOMS_DROPPED = rhythm.plan(rhythm.load(os.path.join(HERE, rhythm.FILE)), config.S("rhythm.key_zoom"), [s["P"] for s in SEGS], config.S("rhythm"))
+ZOOMS, ZOOMS_DROPPED = rhythm.plan(rhythm.load(os.path.join(HERE, rhythm.FILE)), config.S("rhythm.key_zoom"), [s["P"] for s in SEGS], config.S("rhythm"), SEGS[-1]["P_end"] if SEGS else None)
 # zoom transitions at the turns of the argument: the outgoing shot rushes in over its last 3 frames, the incoming one lands
 # from that zoom over 4 frames (radial motion blur in compose.py, a whoosh in sfx.py)
 TRANS = []   # user 28 Oct: no fast zoom-in transitions

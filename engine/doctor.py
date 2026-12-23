@@ -117,15 +117,25 @@ def check_models():
         else: warn("HyperFrames", f"{want} is not downloaded yet", "it downloads by itself at the first cutout (npx): keep the internet on")
 
 
+def storage():
+    """setup/storage.txt: {install, first, video, least, comfortable} in GB"""
+    out = {}
+    with open(os.path.join(ROOT, "setup", "storage.txt"), encoding="utf-8") as fh:
+        for x in fh:
+            w = x.split()
+            if len(w) > 1 and not x.startswith("#"): out[w[0]] = round(out.get(w[0], 0) + float(w[1]), 1)
+    return out
+
+
 def check_disk():
-    seen = set()
+    seen = set(); gb = storage()
     for where in (ROOT, os.path.expanduser("~")):
         dev = os.stat(where).st_dev
         if dev in seen: continue
         seen.add(dev)
         free = shutil.disk_usage(where).free / 1e9
-        if free < 3: bad("disk space", f"{free:.1f} GB free on the disk of {where}", "free at least 10 GB: empty the Trash / Recycle Bin, delete old exports")
-        elif free < 10: warn("disk space", f"{free:.1f} GB free on the disk of {where}", "a video needs up to 10 GB while it is made: free some space")
+        if free < 3: bad("disk space", f"{free:.1f} GB free on the disk of {where}", f"free at least {gb['least']:.0f} GB: empty the Trash / Recycle Bin, delete old exports")
+        elif free < gb["video"]: warn("disk space", f"{free:.1f} GB free on the disk of {where}", f"a video needs up to {gb['video']:.0f} GB while it is made: free some space")
         else: ok("disk space", f"{free:.0f} GB free ({where})")
 
 

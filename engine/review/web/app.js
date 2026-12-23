@@ -12,9 +12,11 @@ const T = {
     why: { filler: "sunet de umplutură", outtake: "vorbă între dubluri", restart: "început greșit", retake: "dublă repetată", repeat: "cuvinte repetate", offscript: "nu e în text", you: "tăiat de tine" },
     kinds: { caption: "subtitrare", picture: "imagine", sound: "sunet", zoom: "zoom", drawing: "desen", layout: "fundal", "b-roll": "b-roll" },
     restoreLbl: "Pune înapoi", removeLbl: "Taie",
-    sbK: "Storyboard-ul videoului", sbH: "Așa va arăta, scenă cu scenă. Apasă pe un cadru ca să-l vezi în mișcare. Cere o schimbare sau scoate ce nu vrei; când totul e bine, aprobă și abia atunci se face videoul.",
+    sbK: "Storyboard-ul videoului", sbH: "Așa va arăta, scenă cu scenă. Atinge o poză ca să o vezi mare. Cere o schimbare sau scoate ce nu vrei; când totul e bine, aprobă și abia atunci se face videoul.",
     sbOk: "Aprobă storyboard-ul", sbSend: "Trimite schimbările", sbDone: "Aprobat ✓ Spune-i asistentului: „am aprobat storyboard-ul”.", sbSent: "Trimis ✓ Spune-i asistentului: „am cerut schimbări în storyboard”.",
-    keep: "✓ Bine", change: "✎ Schimbă", drop: "✕ Scoate", what: "Ce să schimb la scena asta?", general: "Ceva pentru tot videoul? (opțional)", youOnly: "doar tu și subtitrarea", stays: "rămâne", drawing: "Pregătesc scena…",
+    keep: "✓ Bine", change: "✎ Schimbă", drop: "✕ Scoate", what: "Ce să schimb la scena asta?", general: "Ceva pentru tot videoul? (opțional)", youOnly: "doar tu și subtitrarea", move: "Vezi cum se mișcă", bigger: "Vezi mai mare", heard: "sunet:",
+    shots: { you: "tu", room: "text în spatele tău", split: "jumătate de ecran", full: "ecran plin", broll: "filmare" }, cam: { in: "camera se apropie o dată", out: "camera se depărtează o dată" },
+    sounds: { zoom: "zoom", whoosh: "foșnet", pop: "pop", marker: "marker", paper: "hârtie", typing: "tastat", riser: "crescendo", hit: "lovitură", bell: "clopoțel" }, stays: "rămâne", drawing: "Pregătesc scena…",
     sbKinds: { picture: "imagine", text: "text", drawing: "desen", layout: "pagină", broll: "b-roll" },
   },
   en: {
@@ -29,9 +31,11 @@ const T = {
     why: { filler: "filler sound", outtake: "talk between takes", restart: "false start", retake: "repeated take", repeat: "repeated words", offscript: "not in the script", you: "cut by you" },
     kinds: { caption: "caption", picture: "picture", sound: "sound", zoom: "zoom", drawing: "drawing", layout: "layout", "b-roll": "b-roll" },
     restoreLbl: "Bring back", removeLbl: "Cut",
-    sbK: "The video's storyboard", sbH: "This is how it will look, scene by scene. Press a frame to see it move. Ask for a change or remove what you don't want; when all is well, approve, and only then is the video made.",
+    sbK: "The video's storyboard", sbH: "This is how it will look, scene by scene. Tap a photo to see it big. Ask for a change or remove what you don't want; when all is well, approve, and only then is the video made.",
     sbOk: "Approve the storyboard", sbSend: "Send my changes", sbDone: "Approved ✓ Tell your assistant: “I approved the storyboard”.", sbSent: "Sent ✓ Tell your assistant: “I asked for changes to the storyboard”.",
-    keep: "✓ Good", change: "✎ Change", drop: "✕ Remove", what: "What should change in this scene?", general: "Anything about the whole video? (optional)", youOnly: "just you and the caption", stays: "stays", drawing: "Drawing the scene…",
+    keep: "✓ Good", change: "✎ Change", drop: "✕ Remove", what: "What should change in this scene?", general: "Anything about the whole video? (optional)", youOnly: "just you and the caption", move: "See it move", bigger: "See it bigger", heard: "sound:",
+    shots: { you: "you", room: "text behind you", split: "half a screen", full: "full screen", broll: "footage" }, cam: { in: "the camera moves in once", out: "the camera moves out once" },
+    sounds: { zoom: "zoom", whoosh: "swoosh", pop: "pop", marker: "marker", paper: "paper", typing: "typing", riser: "riser", hit: "hit", bell: "bell" }, stays: "stays", drawing: "Drawing the scene…",
     sbKinds: { picture: "picture", text: "text", drawing: "drawing", layout: "page", broll: "b-roll" },
   },
 };
@@ -146,6 +150,7 @@ async function poll() {
 
 // ---- the storyboard, before the video is rendered ----------------------------------------------------------------------------
 const playing = {};                 // scene id -> video url, once it has been made
+function big(src) { const b = el("div", "bigpic"), i = el("img"); i.src = src; i.alt = ""; const end = () => { b.remove(); document.removeEventListener("keydown", key); }, key = (e) => { if (e.key === "Escape") end(); }; b.onclick = end; document.addEventListener("keydown", key); b.append(i); document.body.append(b); }
 let general = null;
 function drawBoard() {
   $("kicker").textContent = L.sbK; $("help").textContent = L.sbH; $("stat").textContent = ""; $("moment").innerHTML = ""; $("notes").innerHTML = ""; $("bar").innerHTML = "";
@@ -161,15 +166,18 @@ function drawBoard() {
   const grid = el("div", "scenes");
   S.scenes.forEach((s) => {
     const d = s.decision && s.decision.decision;
-    const c = el("div", "scene " + (d || "")), pic = el("div", "pic");
+    const c = el("div", "scene " + (d || "")), pic = el("div", "pic"); let mv = null;
     if (playing[s.id]) { const v = el("video"); v.src = playing[s.id]; v.controls = true; v.autoplay = true; v.playsInline = true; pic.append(v); }
     else {
-      const im = el("img"); im.src = s.image; im.loading = "lazy"; const b = el("button", "playbtn", "▶");
-      b.onclick = async () => { b.disabled = true; b.textContent = L.drawing; try { const r = await api("/api/play", { id: s.id }); playing[s.id] = r.video + "?t=" + Date.now(); draw(); } catch (e) { b.disabled = false; b.textContent = "▶"; } };
-      im.onclick = () => b.click(); pic.append(im, b);
+      const im = el("img"); im.src = s.image; im.loading = "lazy"; const b = el("button", "small playbtn", "▶");
+      b.onclick = async () => { b.disabled = true; b.textContent = L.drawing; try { const r = await api("/api/play", { id: s.id }); playing[s.id] = r.video + "?t=" + Date.now(); draw(); } catch (e) { b.disabled = false; b.textContent = "▶ " + L.move; } };
+      b.textContent = "▶ " + L.move; im.tabIndex = 0; im.alt = L.bigger; im.onclick = () => big(s.image); im.onkeydown = (e) => { if (e.key === "Enter") big(s.image); }; pic.append(im); mv = b;
     }
-    const items = s.items.map((i) => `${L.sbKinds[i.kind] || i.kind}${i.label ? " «" + i.label.slice(0, 40) + "»" : ""}${i.stays ? " (" + L.stays + ")" : ""}`);
-    c.append(pic, el("div", "when", `${mmss(s.t0)}–${mmss(s.t1)}`), el("p", "said", s.words), el("p", "onscreen", `${L.onScreen}: ` + (items.length ? items.join(", ") : L.youOnly)));
+    const items = s.items.filter((i) => !(i.kind === "layout" && s.shot && s.shot.background)).map((i) => `${L.sbKinds[i.kind] || i.kind}${i.label ? " «" + i.label.slice(0, 40) + "»" : ""}${i.stays ? " (" + L.stays + ")" : ""}`);
+    const sh = s.shot || {}, tags = el("div", "tags"), tag = (t, k) => tags.append(el("span", k || "", t));
+    if (sh.kind) tag(L.shots[sh.kind], sh.kind); if (sh.background) tag(sh.background.label[S.lang] || sh.background.label.ro); if (sh.camera) tag(L.cam[sh.camera]);
+    if (sh.sounds) tag(L.heard + " " + sh.sounds.map((x) => L.sounds[x] || x).join(", "));
+    c.append(pic, el("div", "when", `${S.scenes.indexOf(s) + 1} · ${mmss(s.t0)}–${mmss(s.t1)}`), tags, el("p", "said", s.words), el("p", "onscreen", `${L.onScreen}: ` + (items.length ? items.join(", ") : L.youOnly)));
     const chips = el("div", "chips");
     const ta = el("textarea"); ta.placeholder = L.what; ta.value = (s.decision && s.decision.note) || ""; ta.hidden = d !== "change";
     ta.onchange = () => { if (ta.value.trim()) post("/api/scene", { id: s.id, decision: "change", note: ta.value }); };
@@ -178,6 +186,7 @@ function drawBoard() {
       b.onclick = () => { if (k === "change") { ta.hidden = false; ta.focus(); return; } post("/api/scene", { id: s.id, decision: k }); };
       chips.append(b);
     });
+    if (mv) chips.append(mv);
     c.append(chips, ta); grid.append(c);
   });
   box.append(grid, gen);

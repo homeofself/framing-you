@@ -58,19 +58,36 @@ def check_budget():
     full = [w for w in TL.WIN.get("bg", []) if w["mode"] == "full"]
     ws = [dict(t0=a, t1=b, full=False) for a, b, _ in S.POPS + S.FRONT] + [dict(t0=sc["t_in"], t1=sc["t_out"], full=False) for sc in gx.SC] + [dict(t0=w["t0"], t1=w["t1"], full=True) for w in full] + [dict(t0=b[0], t1=b[1], full=True) for b in TL.WIN.get("broll", [])]
     amount = config.S("graphics.amount", "")
-    for p in looks.budget(ws, TL.N / TL.FPS, None if amount in ("", None) else float(amount), int(config.S("graphics.full_screen_max", 1)), float(config.S("graphics.full_screen_len", 4))): print("BUDGET CHECK:", p, flush=True)
+    for p in looks.budget(ws, TL.N / TL.FPS, None if amount in ("", None) else float(amount), int(config.S("graphics.full_screen_max", 1)), float(config.S("graphics.full_screen_len", 4)),
+                          float(config.S("graphics.full_screen_share", 0.25)) if config.S("graphics.look", "") == "cards" else None): print("BUDGET CHECK:", p, flush=True)
+
+def check_camera():
+    """CAMERA CHECK: the picture moves at most once between two cuts (style camera.per_shot)"""
+    moves = [(m["t0"], m["t1"], "zoom") for m in rhythm.MOVES] + [(w["t0"], w["t1"], "push") for w in TL.WIN.get("push", [])] + ([(i["t0"], i["t1"], "key idea") for i in rhythm.IDEAS] if config.S("rhythm.key_zoom") not in (None, "none") else [])
+    for r in TL.RUNS:
+        here = [m for m in moves if r["start"] - 0.02 <= m[0] < r["end"] - 0.02]
+        if len(here) > int(config.S("camera.per_shot", 1)): print(f"CAMERA CHECK: {len(here)} camera moves in the shot {r['start']:.1f}-{r['end']:.1f} s ({', '.join(f'{m[2]} {m[0]:.1f} s' for m in here)}): one until the next cut, keep the strongest", flush=True)
+
+def camera_sounds():
+    """the zoom sound under every camera move of 1-2 s, as long as the move (sfx.py follows its speed)"""
+    if not (config.S("sound.moves", True) and config.S("camera.sound", True)): return []
+    ws = [(m["t0"], m["t1"] - m["t0"], m["out"]) for m in rhythm.MOVES] + [(w["t0"], w["t1"] - w["t0"], False) for w in TL.WIN.get("push", []) if w["t1"] - w["t0"] <= 2.05]
+    return [dict(t=round(t, 3), type="zoom", note="zoom out" if o else "zoom in", d=round(d, 3), out=bool(o)) for t, d, o in ws]
 
 def render():
     with open("windows.json", "w", encoding="utf-8") as fh: json.dump(TL.WIN, fh, indent=0)   # background layouts + full-screen B-roll, for captions / render
     onscreen.save(gx.SC)                                              # the words drawn on screen, for captions.hide_repeated
     busy = [(t0, t1) for t0, t1, _ in S.POPS] + [(sc["t_in"], sc["t_out"] + 0.45) for sc in gx.SC]
+    full = [(w["t0"], w["t1"]) for w in TL.WIN.get("bg", []) if w["mode"] == "full"]
+    moved = rhythm.settle([(r["start"], r["end"]) for r in TL.RUNS], busy + full, [b for b in busy if not any(f[0] - 0.05 <= b[0] < f[1] for f in full)])
+    for i, why in moved: print(f"  note: no zoom at {i['t0']:.1f} s ({why})")
     for i, why in rhythm.save(busy):                                  # key ideas for the zoom (rhythm.py): none where a picture or doodle is on screen
         if config.S("rhythm.key_zoom") != "none": print(f"  note: no zoom on the idea {i['t0']:.1f}-{i['t1']:.1f} s ({why})")
     bgw = [(w["t0"], w["t1"]) for w in TL.WIN.get("bg", [])]
     bgw += [(w["t0"], w["t1"]) for w in TL.WIN.get("push", [])]
     photo_runs = [r["id"] for r in TL.RUNS if r in runs_with_layer() or any(TL.f(a) < r["f1"] and TL.f(b) > r["f0"] for a, b in bgw)]   # every shot with graphics behind the speaker (head rule) or a background layout gets a cutout
     open("matte_runs.txt", "w").write(" ".join(photo_runs))
-    ev = [dict(t=round(e["t"], 3), type=e["type"], note=e["note"], **({"d": e["d"]} if "d" in e else {})) for e in S.SOUNDS if e["type"] in ("pop", "marker")] + gx.SND
+    ev = [dict(t=round(e["t"], 3), type=e["type"], note=e["note"], **({"d": e["d"]} if "d" in e else {})) for e in S.SOUNDS if e["type"] in ("pop", "marker")] + gx.SND + camera_sounds()
     json.dump(sorted(ev, key=lambda e: e["t"]), open("sfx_events.json", "w"), ensure_ascii=False, indent=0)
     json.dump([dict(t0=round(a, 3), t1=round(b, 3), name=n) for a, b, n in gx.SCENES], open("scenes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)   # the review page names what is drawn at a moment
     print(len(S.POPS), "pictures,", len(gx.SCENES), "doodle scenes,", len(ev), "sounds; pictures in shots", photo_runs)
@@ -78,7 +95,7 @@ def render():
         for b0, b1, sn in gx.SCENES:
             if a0 < b1 - 0.05 and b0 < a1 - 0.05: print("  WARNING overlap picture / doodle:", _f.__qualname__, sn)
     legible.graphics(gx.SC, gx._font)                                 # text too small, too fast or under the app's buttons
-    check_budget()
+    check_budget(); check_camera()
     if "--dry" in sys.argv: return
     only = None                                  # a storyboard draws single frames (stills.json), not the whole shot
     if os.environ.get("FYEM_STILLS") == "storyboard":

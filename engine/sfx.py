@@ -1,7 +1,8 @@
 """SFX + riser stems (48 kHz stereo float, full length). Events in work/sfx_events.json (output seconds):
-  {"type":"pop|click|chime|whoosh|zoom","t":<s>,"d":<zoom dur>,"note":".."}
+  {"type":"pop|click|chime|whoosh|zoom|lib","t":<s>,"d":<zoom dur>,"note":".."}
 pop/click/chime peak -10 dB vs voice peak, whoosh -9 dB (loudest moment exactly at t = whip midpoint),
-zoom = 0.4 s 'cameras-film-rewind-adjust' repeated/trimmed to the zoom duration (user rule, ticks level -16 dB), riser peak -14 dB."""
+zoom = the zoom sound (library/sounds/zoom, else sound.zoom_tick) as long as the move, up to 2 s, its ticks following the speed of the
+picture; lib = a sound of the library (library.yaml) by name, else the handmade one that stands in for it; riser peak -14 dB."""
 import sys, json, numpy as np, soundfile as sf, subprocess
 from scipy.signal import butter, sosfilt, resample_poly
 from timeline import END, RUNS
@@ -90,6 +91,15 @@ def handmade_sound(e):
     if x.shape[1] == 1: x = np.repeat(x, 2, 1)
     return peak_to(x, config.S("sound.handmade_db", -16) + float(e.get("gain_db", 0)))
 
+import library
+def library_sound(name):
+    """a sound of the library, or the handmade stand-in of an item whose file is not here (None: it stays silent)"""
+    return library.sound(name)
+
+def zoom_sound(d):
+    """the zoom sound for a move of d seconds (library.zoom: its ticks follow the speed of the picture)"""
+    return peak_to(library.zoom(d, REWIND), float(SND.get("zoom_db", -14)))
+
 def env_peak_index(x):
     m = np.abs(x).mean(1); n = int(0.005 * SR); k = len(m) // n
     e = np.sqrt((m[:k * n].reshape(k, n) ** 2).mean(1))
@@ -151,12 +161,11 @@ if __name__ == "__main__":
                 place(buf, tk * (0.7 + 0.3 * rng.random()), tt); tt += 0.07 + 0.06 * rng.random()
         elif ty == "whoosh": place(buf, peak_to(WHOOSH if e.get("variant", 1) == 1 else WHOOSH2, -9), t, align_peak=True)
         elif ty == "zoom":
-            d = e["d"]; assert d <= 1.0 + 1e-6
-            k = 0
-            while k * 0.4 < d - 1e-6:
-                seg = REWIND[: int(min(0.4, d - k * 0.4) * SR)].copy()
-                fd = int(0.004 * SR); seg[-fd:] *= np.linspace(1, 0, fd)[:, None]
-                place(buf, seg, t + k * 0.4); k += 1
+            if not 0.2 <= e["d"] <= 2.1: raise SystemExit(f"a zoom sound of {e['d']} s: the move it goes with takes 1-2 s")
+            place(buf, zoom_sound(e["d"]), t)
+        elif ty == "lib":                                     # the cards' own movements (looks/cards.py): the whoosh peaks on the cut
+            x = library_sound(e["name"])
+            if x is not None: place(buf, peak_to(x, float(e.get("gain_db", -15))), t, align_peak=e.get("align") == "peak")
         elif ty == "broll":                                   # the B-roll's own sound (the match-cut), as the user made it
             import subprocess
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(e.get("off", 0)), "-t", str(e["d"]), "-i", e["file"], "-vn", "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", "_broll.wav"], check=True)

@@ -463,7 +463,8 @@ def _graphic_problems(g, where):
                     if not isinstance(it, dict) or it.get("icon") not in icons: bad.append(f"{where}: unknown icon {it.get('icon') if isinstance(it, dict) else it!r} (gx.py has {', '.join(sorted(icons))})")
     if k == "look":
         if g.get("look") is not None and g["look"] not in _bd().looks(): bad.append(f"{where}: graphic.look must be one of {', '.join(_bd().looks())}")
-        if g.get("do", "title") not in ("title", "points", "number", "ending"): bad.append(f"{where}: graphic.do must be title | points | number | ending")
+        if g.get("do", "title") not in ("title", "points", "number", "ending", "headline"): bad.append(f"{where}: graphic.do must be title | points | number | ending | headline (cards)")
+        if g.get("place", "auto") not in ("auto", "room", "above", "split", "full"): bad.append(f"{where}: graphic.place must be room | above | split | full")
         if g.get("do") == "points" and (not isinstance(g.get("items"), list) or not 1 <= len(g["items"]) <= 4): bad.append(f"{where}: graphic.items: 1 to 4 short labels")
         if g.get("do") == "number" and not str(g.get("text") or "").strip(): bad.append(f"{where}: number needs text (a figure they say)")
     if k == "layout":
@@ -708,20 +709,26 @@ def score(c, lang="ro"):
 
 def pair_sides(p, x, spec=None):
     """what the two sides of a pair look like inside the chosen look: {a: (style, graphic), b: ...}, or None when the pair says nothing there
-    (the two sides come out the same, or it is about graphics and they chose to have none)"""
+    (the two sides come out the same in a photo, or it is about graphics and they chose to have none)"""
     st, g = spec or chosen_spec(p); g = g or {"kind": "none"}; out = {}
     if g.get("kind") == "none" and any("graphic" in (x.get(s) or {}) for s in ("a", "b")): return None
     for s in ("a", "b"):
         own = (x.get(s) or {}).get("graphic", g); own = {"kind": "none"} if own in (None, "none") else dict(own)
         if own.get("kind") == "look" and not own.get("look"): own["look"] = g.get("look") or (st.get("graphics") or {}).get("look") or "depth"
+        if own.get("kind") == "look" and g.get("look") and own["look"] != g["look"]: return None          # about a look they did not choose
         out[s] = (merge(st, (x.get(s) or {}).get("style") or {}), own)
-    return None if out["a"] == out["b"] else out
+    if out["a"] == out["b"] or (out["a"][1] == out["b"][1] and _seen(out["a"][0]) == _seen(out["b"][0])): return None
+    return out
+
+
+def _seen(st):
+    """a style without what a photo can't show: the camera and the sounds (chosen on the look page)"""
+    st = {k: v for k, v in st.items() if k not in ("sound", "music", "camera", "master", "rhythm")}; st["preferences"] = {k: v for k, v in (st.get("preferences") or {}).items() if k != "pop_density"}; return st
 
 
 def pair_moment(sides):
-    """the moment both videos of a pair show: around the graphic, the accent word or the zoom, whichever is the difference"""
-    (sa, ga), (sb, gb) = sides["a"], sides["b"]; get = lambda st, a, b: (st.get(a) or {}).get(b)
-    focus = "graphic" if ga != gb else "accent" if get(sa, "captions", "accent_style") != get(sb, "captions", "accent_style") else "zoom" if get(sa, "rhythm", "key_zoom") != get(sb, "rhythm", "key_zoom") else "graphic"
+    """the moment both photos of a pair show: the graphic, or the accent word in the captions, whichever is the difference"""
+    (sa, ga), (sb, gb) = sides["a"], sides["b"]; focus = "graphic" if ga != gb else "accent" if (sa.get("captions") or {}) != (sb.get("captions") or {}) else "graphic"
     return {"at": ga.get("at") or gb.get("at"), "focus": focus}
 
 
@@ -745,11 +752,19 @@ def eye_next(p):
     return None
 
 
+def skip_pair(p, pid, reason):
+    """a pair that must not be asked, with the reason (its photos came out the same)"""
+    x = next(q for q in (pairs(p) or {}).get("pairs") or [] if q.get("id") == pid); c = _choices(p)
+    if pid not in [s["pair"] for s in c.get("skipped") or []]: c.setdefault("skipped", []).append({"pair": pid, "axis": x.get("axis"), "reason": reason}); _save_choices(p, c)
+
+
 def _public(x, lang):
     """a pair as the page sees it: no prediction, no reason"""
     out = {"id": x["id"], "axis": x.get("axis"), "kind": x.get("kind", "ab"), "question": _t(x.get("question"), lang)}
     if out["kind"] == "word": out["words"] = _t(x.get("sentence"), lang).split()
-    else: out.update({s: {"label": _t((x.get(s) or {}).get("label"), lang)} for s in ("a", "b")})
+    else:
+        out.update({s: {"label": _t((x.get(s) or {}).get("label"), lang)} for s in ("a", "b")})
+        out["near"] = not any((x.get(s) or {}).get("graphic") for s in ("a", "b"))               # only the captions differ: the page shows them from nearer
     return out
 
 

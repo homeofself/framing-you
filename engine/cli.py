@@ -6,6 +6,7 @@
   ./fyem doctor | ./fyem update                                    (check this computer | get the newest version)
   ./fyem materials [--lang ro|en] [--enough <item>] [--set k=v]    (before the page: the creator's files, one thing at a time)
   ./fyem photos "<topic>" --project <project> [--n 8]               (free photographs with their credits: NASA, Wikimedia Commons, museums)
+  ./fyem library [--add <folder>]                                   (the backgrounds, marks and sounds: what is there; make them from a kit folder)
   ./fyem onboard [--profile <folder>] [--step <id>] [--no-open]     (the visual onboarding: sets the creator's style)
   ./fyem refs [--profile <folder>] [--add <url> ...]               (reference videos: download + measure, then print where to look)
   ./fyem strategy [--profile <folder>] [--check]                   (the onboarding's hand-offs: what the assistant reads and writes, or a check of it)
@@ -103,7 +104,7 @@ def run(project, steps):
         print(f"  ok in {time.time() - t0:.0f} s", flush=True)
         if name in ("graphics", "captions"):
             for l in open(log, encoding="utf-8", errors="replace"):
-                if l.startswith(("HEAD CHECK", "TEXT CHECK")): print("  " + l.strip(), flush=True)
+                if l.startswith(("HEAD CHECK", "TEXT CHECK", "BUDGET CHECK", "CHIN CHECK", "CAMERA CHECK")): print("  " + l.strip(), flush=True)
         if name == "graphics":
             mark = os.path.join(work, ".stills_only")
             if board: open(mark, "w").close()
@@ -267,6 +268,7 @@ def main():
     d = sub.add_parser("refs"); d.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); d.add_argument("--add", nargs="*", default=[])
     n = sub.add_parser("elements"); n.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me"))
     ph = sub.add_parser("photos"); ph.add_argument("query"); ph.add_argument("--project"); ph.add_argument("--n", default="8"); ph.add_argument("--source")
+    lb = sub.add_parser("library"); lb.add_argument("--add", metavar="FOLDER")
     m = sub.add_parser("materials"); m.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); m.add_argument("--lang", choices=["ro", "en"]); m.add_argument("--enough", metavar="ITEM"); m.add_argument("--set", nargs="+", metavar="KEY=VALUE"); m.add_argument("--no-open", action="store_true")
     c = sub.add_parser("onboard"); c.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); c.add_argument("--step"); c.add_argument("--no-open", action="store_true")
     args = ap.parse_args()
@@ -292,6 +294,8 @@ def main():
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import refs; raise SystemExit(refs.cli(os.path.abspath(args.profile), args.add))
     elif args.cmd == "photos":
         import photos; raise SystemExit(photos.main([args.query, "--n", args.n] + (["--project", args.project] if args.project else []) + (["--source", args.source] if args.source else [])))
+    elif args.cmd == "library":                   # the backgrounds, marks and sounds every creator can use (engine/library.yaml)
+        import library; raise SystemExit(library.main(args.add))
     elif args.cmd == "materials":                 # before the page: the creator's files, one thing at a time
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import materials; raise SystemExit(materials.cli(os.path.abspath(args.profile), args.lang, args.enough, not args.no_open, args.set))
     elif args.cmd == "onboard":

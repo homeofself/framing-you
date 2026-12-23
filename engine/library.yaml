@@ -1,0 +1,102 @@
+# The library: backgrounds, hand-drawn marks and sounds the cards (engine/looks/cards.py), the marks (looks.mark) and the moves use.
+# The files themselves are in library/ (next to engine/), made by `./fyem library --add <folder>` from a kit folder: `file` is the
+# name there, without the extension. An item whose file is not on this computer is drawn by the editor instead (`own`), so every id
+# below always works.  from = seconds left out at the start (a grid that is still being drawn).  tone = which captions are read on it (dark: white letters, light: dark letters, mid: white letters)
+backgrounds:
+  - {id: dark_grid, file: "Dark_Grid 2", from: 2.0, tone: dark, own: grid_dark, label: {ro: "caroiaj negru", en: "dark grid"}}
+  - {id: dark_grid_soft, file: "Dark_Grid 3", from: 3.0, tone: dark, own: grid_dark, label: {ro: "caroiaj negru, discret", en: "dark grid, soft"}}
+  - {id: dark_grid_fine, file: "Dark_Grid 1", from: 3.0, tone: dark, own: grid_dark, label: {ro: "caroiaj negru, fin", en: "dark grid, fine"}}
+  - {id: dark_grid_macro, file: "Dark_Macro Grid", tone: dark, own: grid_dark, label: {ro: "caroiaj mare, înclinat", en: "large tilted grid"}}
+  - {id: dark_grid_paper, file: "Dark_Grid + Paper", tone: dark, own: grid_dark, label: {ro: "hârtie gri, caroiaj", en: "grey grid paper"}}
+  - {id: dark_folds, file: "Dark_Paper Folds", tone: dark, own: folds_dark, label: {ro: "hârtie neagră mototolită", en: "crumpled black paper"}}
+  - {id: dark_news, file: "Dark_Grain 1", tone: dark, own: black, label: {ro: "negru, cu litere de ziar", en: "black, newspaper letters"}}
+  - {id: dark_grain, file: "Dark_Grain 3", tone: dark, own: black, label: {ro: "negru, cu grunj", en: "black, gritty"}}
+  - {id: dark_grain_soft, file: "Dark_Grain 2", tone: dark, own: black, label: {ro: "negru, zgârieturi fine", en: "black, fine scratches"}}
+  - {id: dark_grain_clean, file: "Dark_Grain 4", tone: dark, own: black, label: {ro: "negru curat", en: "clean black"}}
+  - {id: dark_grunge, file: "Dark_Grunge", tone: dark, own: black, label: {ro: "negru, uzat", en: "black, worn"}}
+  - {id: dark_lines, file: "Dark_Marching Lines", tone: dark, own: black, label: {ro: "negru, linii care trec", en: "black, passing lines"}}
+  - {id: light_grid, file: "Light_Grid 1", from: 3.0, tone: light, own: grid_light, label: {ro: "foaie de matematică", en: "light grid paper"}}
+  - {id: light_grid_paper, file: "Light_Grid + Paper", tone: light, own: grid_light, label: {ro: "hârtie cu caroiaj, caldă", en: "warm grid paper"}}
+  - {id: light_folds, file: "Light_Paper Folds", tone: light, own: folds_light, label: {ro: "hârtie albă mototolită", en: "crumpled white paper"}}
+  - {id: light_news, file: "Light_Newspaper 1", tone: light, own: paper, label: {ro: "ziar", en: "newspaper"}}
+  - {id: light_news_worn, file: "Light_Newspaper 2", tone: light, own: paper, label: {ro: "ziar, cerneală uzată", en: "newspaper, worn ink"}}
+  - {id: light_paper, file: "Light_Paper 1", tone: light, own: paper, label: {ro: "hârtie albă", en: "white paper"}}
+  - {id: light_paper_warm, file: "Light_Paper 2", tone: light, own: paper, label: {ro: "hârtie reciclată", en: "recycled paper"}}
+  - {id: light_paper_macro, file: "Light_Macro Paper", tone: light, own: paper, label: {ro: "hârtie, de aproape", en: "paper, up close"}}
+  - {id: light_canvas, file: "Light_Canvas", tone: light, own: paper, label: {ro: "pânză gri", en: "grey canvas"}}
+  - {id: blueprint, file: "Surface_Blueprint", tone: mid, own: blueprint, label: {ro: "plan tehnic albastru", en: "blueprint"}}
+  - {id: cardboard, file: "Surface_Cardboard", tone: light, own: cardboard, label: {ro: "carton", en: "cardboard"}}
+  - {id: cutting_mat, file: "Surface_Green Cutting Mat", tone: mid, own: mat, label: {ro: "masă de decupat verde", en: "green cutting mat"}}
+
+# draw = [first frame with ink, frame where it is complete]; ink: true = one colour, printed in any ink (white, black, the accent);
+# false = keeps its own colours. tail / head = where an arrow starts and points, as parts of its box. own = the editor's own drawing
+marks:
+  - {id: arrow, file: "Marker Arrow 1", kind: arrow, draw: [4, 18], tail: [0.02, 0.97], head: [0.98, 0.04], ink: true}
+  - {id: arrow_up, file: "Marker Arrow 2", kind: arrow, draw: [6, 16], tail: [0.1, 0.98], head: [0.85, 0.02], ink: true}
+  - {id: arrow_across, file: "Marker Arrow 3", kind: arrow, draw: [2, 18], tail: [0.02, 0.96], head: [0.98, 0.24], ink: true}
+  - {id: arrow_thin, file: "Arrow 1", kind: arrow, draw: [10, 22], tail: [0.98, 0.02], head: [0.03, 0.93], ink: true}
+  - {id: arrow_fine, file: "Arrow 2", kind: arrow, draw: [3, 12], tail: [0.02, 0.02], head: [0.96, 0.98], ink: true}
+  - {id: arrow_block, file: "Arrow 3", kind: arrow, draw: [3, 8], tail: [0.96, 0.04], head: [0.05, 0.95], ink: true}
+  - {id: circle, file: "Marker Circle 1", kind: circle, draw: [2, 16], ink: true}
+  - {id: circle_fast, file: "Marker Circle 2", kind: circle, draw: [7, 23], ink: true}
+  - {id: circle_double, file: "Marker Circle 3", kind: circle, draw: [1, 17], ink: true}
+  - {id: circle_pen, file: "Circle 1", kind: circle, draw: [8, 22], ink: true}
+  - {id: circle_dash, file: "Circle 2", kind: circle, draw: [10, 27], ink: true}
+  - {id: circle_open, file: "Circle 3", kind: circle, draw: [4, 18], ink: true}
+  - {id: circle_chalk, file: "Circle 4", kind: circle, draw: [2, 12], ink: true}
+  - {id: circle_arrow, file: "Marker Circle + Arrow", kind: circle, draw: [3, 23], ink: true}
+  - {id: circle_arrows, file: "Circle + Arrows", kind: circle, draw: [0, 14], ink: true}
+  - {id: spot_red, file: "Circle Callout_Dark Red", kind: spot, draw: [3, 33], ink: false}
+  - {id: spot_yellow, file: "Circle Callout_Yellow", kind: spot, draw: [3, 33], ink: false}
+  - {id: highlight, file: "Highlighter 4", kind: highlight, draw: [4, 14], ink: true}
+  - {id: highlight_pink, file: "Highlighter 4_Pink", kind: highlight, draw: [4, 14], ink: false}
+  - {id: highlight_round, file: "Highlighter 1", kind: highlight, draw: [2, 6], ink: true}
+  - {id: highlight_round_blue, file: "Highlighter 1_Blue", kind: highlight, draw: [2, 6], ink: false}
+  - {id: highlight_two, file: "Highlighter 2", kind: highlight, draw: [2, 10], ink: true}
+  - {id: highlight_two_blue, file: "Highlighter 2_Blue", kind: highlight, draw: [2, 10], ink: false}
+  - {id: highlight_thick, file: "Highlighter 3", kind: highlight, draw: [2, 18], ink: true}
+  - {id: highlight_thick_blue, file: "Highlighter 3_Blue", kind: highlight, draw: [2, 18], ink: false}
+  - {id: highlight_flat, file: "Highlighter 5", kind: highlight, draw: [4, 14], ink: true}
+  - {id: highlight_long, file: "Highlighter Long", kind: highlight, draw: [4, 14], ink: true}
+  - {id: line_accent, file: "Accent Line", kind: line, draw: [6, 14], ink: true}
+  - {id: line, file: "Divider Line", kind: line, draw: [8, 36], ink: true}
+  - {id: line_simple, file: "Divider Line_Simple", kind: line, draw: [6, 36], ink: true}
+  - {id: cross, file: "X Mark", kind: cross, draw: [2, 12], ink: true}
+  - {id: tape_dark, file: "Tape_Dark", kind: tape, draw: [3, 12], ink: false}
+  - {id: tape, file: "Tape_Light", kind: tape, draw: [3, 12], ink: false}
+
+# take = seconds kept of a long recording (its fullest stretch); own = the handmade sound played when the file is not here
+sounds:
+  - {id: zoom, file: "Zoom"}
+  - {id: whoosh_1, file: "WHOOSH 1", own: paper_whoosh}
+  - {id: whoosh_2, file: "WHOOSH 2", own: paper_whoosh}
+  - {id: whoosh_3, file: "WHOOSH 3", own: paper_whoosh}
+  - {id: whoosh_4, file: "WHOOSH 4", own: paper_whoosh}
+  - {id: pop_1, file: "POP", own: paper_tap}
+  - {id: pop_2, file: "POP 2", own: paper_tap}
+  - {id: pop_3, file: "POP 3", own: paper_tap}
+  - {id: bubble, file: "BUBBLE POP", own: paper_tap}
+  - {id: bubble_water, file: "BUBBLE POP WATER", own: paper_tap}
+  - {id: hit_1, file: "BASS HIT 1", own: paper_tap}
+  - {id: hit_2, file: "BASS HIT 2", own: paper_tap}
+  - {id: riser_1, file: "RISER 1"}
+  - {id: riser_2, file: "RISER 2"}
+  - {id: riser_3, file: "RISER 3"}
+  - {id: riser_4, file: "RISER 4"}
+  - {id: riser_5, file: "RISER 5"}
+  - {id: riser_6, file: "RISER 6"}
+  - {id: paper, file: "FOLEY PAPER TEARING & FOLDING", take: 1.4, own: paper_tear}
+  - {id: typing, file: "KEYBOARD TYPING", take: 4.0, own: pen_tap}
+  - {id: projector, file: "BAUER C2M SUPER 8MM 24FPS RECORD", take: 6.0}
+  - {id: lens, file: "CAMERAS FILM REWIND ADJUST", take: 3.0}
+  - {id: vinyl, file: "RECORD PLAYER VINYL STATIC NOISE", take: 10.0}
+  - {id: bell, file: "BELL DING"}
+  - {id: bell_2, file: "BELL DING 2"}
+  - {id: bell_soft, file: "BELL DING MEDITATION", take: 5.0}
+  - {id: piano, file: "SEVEN WONDERS PIANO SINGULAR NOTE G", take: 5.0}
+  - {id: notify_1, file: "NOTIFICATION", take: 3.0}
+  - {id: notify_2, file: "NOTIFICATION 2", take: 3.0}
+  - {id: wrong, file: "ALARMS, BUZZER, WRONG ANSWER BUZZER", take: 2.0}
+  - {id: beep, file: "BEEP", take: 2.0}
+  - {id: cricket, file: "CRICKET 1", take: 4.0}
+  - {id: cricket_2, file: "CRICKET 2", take: 4.0}

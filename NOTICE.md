@@ -12,6 +12,8 @@ on 21 Dec 2026 on the project's own page (PyPI, Hugging Face, GitHub or npm).
 - **The fonts** in `profiles/_template/fonts/` are under the **SIL Open Font License 1.1**. Each font's licence file sits next to it:
   Caveat, Fraunces, Geist Mono, Instrument Serif, Inter, Manrope, Plus Jakarta Sans. The same licence covers Anton and Courier Prime in
   `engine/looks/fonts/`.
+- **The backgrounds, marks and sounds** in `library/` are included with permission and keep their owners' rights. Use them in the videos you
+  make with this editor. Don't pass them on, sell them or publish them on their own or in another library.
 - **YuNet face detection**, `models/face_detection_yunet_2023mar.onnx`, from OpenCV Zoo: MIT licence,
   Copyright (c) 2020 Shiqi Yu.
 

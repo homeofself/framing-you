@@ -52,7 +52,8 @@ approves them on `review` ([STORYBOARD.md](STORYBOARD.md)). `review` on a finish
 ## The looks
 
 `import looks as L`: titles, lists, numbers, photos and endings in the creator's look, behind and above the person ([LOOKS.md](LOOKS.md)). Use these
-first when the style has `graphics.look`; the blocks below are for what they don't cover. `./fyem photos` finds free photographs with credits.
+first when the style has `graphics.look`; the blocks below are for what they don't cover. `./fyem photos` finds free photographs with credits. `L.zoom(t, 1.4)` is
+the one camera move of a shot: it holds to the next cut and is heard with a zoom sound of the same length. Backgrounds, marks and sounds: [LIBRARY.md](LIBRARY.md).
 
 ## Building blocks for edit.py
 

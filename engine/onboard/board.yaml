@@ -1,40 +1,21 @@
-# The onboarding storyboard (step V8): text, graphics, how much of them, motion, colour. Every client gets the same table; the AI only writes the four
-# scenes and which option it recommends (<profile>/taste/storyboard.yaml). `picks` use the v3 card vocabulary (compiled by
-# compile.py); `style` is plain style.yaml keys.
+# The onboarding storyboard (step V8): the look, its backgrounds and marks, the text, colour, how much graphics, the camera, sound. Every client
+# gets the same table; the AI only writes the four scenes and which option it recommends (<profile>/taste/storyboard.yaml). `picks` use the v3
+# card vocabulary (compiled by compile.py); `style` is plain style.yaml keys. The page shows every option as a photo (`show`: which one).
+#   only: shown when another category has this answer · more: behind "more options" · retired: valid for who chose it, no longer offered
 categories:
-  - id: text
-    label: {ro: "Text", en: "Text"}
-    options:
-      - id: serif
-        label: {ro: "Serif liniștit", en: "Quiet serif"}
-        note: {ro: "fraze, accent italic", en: "phrases, italic accent"}
-        picks: {C1: serif, C2: instrument_serif, "C3@9:16": phrases, "C3@16:9": lines_3_4, C4: italic}
-      - id: editorial
-        label: {ro: "Revistă", en: "Magazine"}
-        note: {ro: "linie lungă, sublinieri de marker", en: "long line, marker underlines"}
-        picks: {C1: serif, C2: fraunces, "C3@9:16": long_line, "C3@16:9": phrase, C4: marker_underline}
-      - id: bold
-        label: {ro: "Sans îndrăzneț", en: "Bold sans"}
-        note: {ro: "1–2 cuvinte, cuvântul evidențiat", en: "1–2 words, highlighted word"}
-        picks: {C1: sans, C2: plus_jakarta, "C3@9:16": sans_words, "C3@16:9": lines_3_4, C4: highlight}
-      - id: clean
-        label: {ro: "Sans curat", en: "Clean sans"}
-        note: {ro: "fraze, accent colorat", en: "phrases, coloured accent"}
-        picks: {C1: sans, C2: manrope, "C3@9:16": phrases, "C3@16:9": phrase, C4: color}
-      - id: hand
-        label: {ro: "Scris de mână", en: "Handwritten"}
-        note: {ro: "fraze, marker peste cuvânt", en: "phrases, marker swipe"}
-        picks: {C1: hand, C2: caveat, "C3@9:16": phrases, "C3@16:9": lines_3_4, C4: marker_swipe}
-      - id: mono
-        label: {ro: "Mașină de scris", en: "Typewriter"}
-        note: {ro: "monospace, cuvânt în chenar", en: "monospace, boxed word"}
-        picks: {C1: mono, C2: geist_mono, "C3@9:16": long_line, "C3@16:9": phrase, C4: marker_box}
   - id: graphics
-    label: {ro: "Grafică", en: "Graphics"}
+    label: {ro: "Cum arată ideile", en: "How ideas look"}
+    show: look
     # `look` = a look of engine/looks (docs/LOOKS.md); it draws the scenes that `amount` below allows.
     # `retired`: the first six, kept so that a profile which chose one still works; the page does not offer them.
     # their `scenes`: per scene role, the graphic(s) drawn there, from the scene's title / points / number
+    # `places`: where a look puts each scene, when it is not the look's own choice (room = behind them, split = half a screen, full = the whole frame)
     options:
+      - id: cards
+        label: {ro: "Fundaluri și cuvinte", en: "Backgrounds and words"}
+        note: {ro: "tu, apoi 2–4 secunde de ecran plin sau jumătate, cu idei scrise și subliniate", en: "you, then 2–4 seconds of full or half screen, with the idea written and marked"}
+        look: cards
+        places: {hook: split, point: full, example: full, ending: full}
       - id: depth
         label: {ro: "Adâncime", en: "Depth"}
         note: {ro: "cuvinte mari în camera ta, în spatele tău", en: "big words in your room, behind you"}
@@ -89,22 +70,46 @@ categories:
         label: {ro: "Pagină", en: "Page"}
         note: {ro: "tu cobori, sus apare un fundal cu text", en: "you move down, a page with text opens above"}
         scenes: {hook: [layout, banner], point: [points], example: [layout, number], ending: [banner]}
-  - id: amount
-    label: {ro: "Cât de multă grafică", en: "How much of it"}
-    # `scenes`: which of the four scenes hold a graphic; `amount`: the share of a real video (graphics.amount, the BUDGET CHECK)
+  - id: surface
+    label: {ro: "Fundalurile", en: "The backgrounds"}
+    only: {graphics: cards}
+    show: backgrounds
+    # a dark one and a light one, in turn (graphics.backgrounds, ids of engine/library.yaml)
     options:
-      - {id: none, label: {ro: "Doar eu și subtitrările", en: "Just me and the captions"}, note: {ro: "fără grafică", en: "no graphics"}, scenes: [], amount: 0}
-      - {id: few, label: {ro: "Câteva momente", en: "A few moments"}, note: {ro: "cam 20% din video", en: "about 20% of the video"}, scenes: [point], amount: 0.2}
-      - {id: more, label: {ro: "Mai multă", en: "More"}, note: {ro: "cam 40% din video, tu rămâi în prim-plan", en: "about 40% of the video, you stay in front"}, scenes: [hook, point], amount: 0.4}
-  - id: motion
-    label: {ro: "Mișcare", en: "Motion"}
+      - {id: grid, label: {ro: "Caroiaj", en: "Grid"}, note: {ro: "curat, tehnic", en: "clean, technical"}, style: {graphics: {backgrounds: [dark_grid, light_grid]}}}
+      - {id: crumpled, label: {ro: "Hârtie mototolită", en: "Crumpled paper"}, note: {ro: "tactil, de mână", en: "tactile, handmade"}, style: {graphics: {backgrounds: [dark_folds, light_folds]}}}
+      - {id: plain, label: {ro: "Hârtie simplă", en: "Plain paper"}, note: {ro: "liniștit", en: "quiet"}, style: {graphics: {backgrounds: [dark_grain, light_paper]}}}
+      - {id: newspaper, label: {ro: "Ziar", en: "Newspaper"}, note: {ro: "știri, dovezi", en: "news, proof"}, style: {graphics: {backgrounds: [dark_news, light_news]}}}
+      - {id: desk, label: {ro: "Birou", en: "Desk"}, note: {ro: "planșă de tăiat și carton", en: "cutting mat and cardboard"}, style: {graphics: {backgrounds: [cutting_mat, cardboard]}}}
+      - {id: blueprint, label: {ro: "Plan tehnic", en: "Blueprint"}, note: {ro: "albastru și hârtie", en: "blue and paper"}, style: {graphics: {backgrounds: [blueprint, light_grid_paper]}}}
+  - id: text
+    label: {ro: "Subtitrările", en: "The captions"}
+    show: text
     options:
-      - {id: still, label: {ro: "Nemișcat", en: "Still"}, note: {ro: "apariție directă, fără zoom", en: "straight in, no zoom"}, picks: {C6: pop, C15: none}}
-      - {id: soft, label: {ro: "Moale", en: "Soft"}, note: {ro: "apare din estompare", en: "fades in"}, picks: {C6: fade_blur, C15: none}}
-      - {id: calm, label: {ro: "Calm", en: "Calm"}, note: {ro: "estompare și apropiere lentă", en: "fade and a slow push-in"}, picks: {C6: fade_blur, C15: push_in}}
-      - {id: slide, label: {ro: "Alunecă", en: "Slide"}, note: {ro: "intră alunecând", en: "slides in"}, picks: {C6: slide_blur, C15: none}}
-      - {id: punchy, label: {ro: "Energic", en: "Punchy"}, note: {ro: "apare brusc, zoom scurt pe idee", en: "pops in, short punch-in"}, picks: {C6: pop, C15: punch_in}}
-      - {id: cinematic, label: {ro: "Cinematic", en: "Cinematic"}, note: {ro: "se mărește, apropiere și revenire", en: "grows in, push in and back"}, picks: {C6: scale_blur, C15: push_return}}
+      - id: serif
+        label: {ro: "Serif liniștit", en: "Quiet serif"}
+        note: {ro: "fraze, accent italic", en: "phrases, italic accent"}
+        picks: {C1: serif, C2: instrument_serif, "C3@9:16": phrases, "C3@16:9": lines_3_4, C4: italic}
+      - id: editorial
+        label: {ro: "Revistă", en: "Magazine"}
+        note: {ro: "linie lungă, sublinieri de marker", en: "long line, marker underlines"}
+        picks: {C1: serif, C2: fraunces, "C3@9:16": long_line, "C3@16:9": phrase, C4: marker_underline}
+      - id: bold
+        label: {ro: "Sans îndrăzneț", en: "Bold sans"}
+        note: {ro: "1–2 cuvinte, cuvântul evidențiat", en: "1–2 words, highlighted word"}
+        picks: {C1: sans, C2: plus_jakarta, "C3@9:16": sans_words, "C3@16:9": lines_3_4, C4: highlight}
+      - id: clean
+        label: {ro: "Sans curat", en: "Clean sans"}
+        note: {ro: "fraze, accent colorat", en: "phrases, coloured accent"}
+        picks: {C1: sans, C2: manrope, "C3@9:16": phrases, "C3@16:9": phrase, C4: color}
+      - id: hand
+        label: {ro: "Scris de mână", en: "Handwritten"}
+        note: {ro: "fraze, marker peste cuvânt", en: "phrases, marker swipe"}
+        picks: {C1: hand, C2: caveat, "C3@9:16": phrases, "C3@16:9": lines_3_4, C4: marker_swipe}
+      - id: mono
+        label: {ro: "Mașină de scris", en: "Typewriter"}
+        note: {ro: "monospace, cuvânt în chenar", en: "monospace, boxed word"}
+        picks: {C1: mono, C2: geist_mono, "C3@9:16": long_line, "C3@16:9": phrase, C4: marker_box}
   - id: colour
     label: {ro: "Culoare", en: "Colour"}
     options:
@@ -114,12 +119,51 @@ categories:
       - {id: white, label: {ro: "Alb", en: "White"}, note: {ro: "fără culoare de accent", en: "no accent colour"}, colour: mono}
       - {id: fresh, label: {ro: "Proaspăt", en: "Fresh"}, note: {ro: "verde-mentă", en: "mint"}, colour: {accent: "#6fd6c2"}}
       - {id: strong, label: {ro: "Puternic", en: "Strong"}, note: {ro: "coral aprins", en: "bright coral"}, colour: {accent: "#ff6a4d"}}
+  - id: amount
+    label: {ro: "Cât de multă grafică", en: "How much of it"}
+    show: amount
+    # `scenes`: which of the four scenes hold a graphic; `amount`: the share of a real video (graphics.amount, the BUDGET CHECK)
+    options:
+      - {id: none, label: {ro: "Doar eu și subtitrările", en: "Just me and the captions"}, note: {ro: "fără grafică", en: "no graphics"}, scenes: [], amount: 0}
+      - {id: few, label: {ro: "Câteva momente", en: "A few moments"}, note: {ro: "cam 20% din video", en: "about 20% of the video"}, scenes: [hook, point], amount: 0.2}
+      - {id: more, label: {ro: "Mai multă", en: "More"}, note: {ro: "cam 40% din video, tu rămâi în prim-plan", en: "about 40% of the video, you stay in front"}, scenes: [hook, point, example], amount: 0.4}
+  - id: marks
+    label: {ro: "Semnele desenate", en: "The hand-drawn marks"}
+    only: {graphics: cards}
+    more: true
+    show: marks
+    # circles, arrows and highlighters under the words that matter (graphics.marks); photos: marks of engine/library.yaml
+    options:
+      - {id: marker, label: {ro: "Marker", en: "Marker"}, note: {ro: "plin, vizibil", en: "bold, easy to see"}, photos: [circle, arrow, highlight], style: {graphics: {marks: marker}}}
+      - {id: pen, label: {ro: "Pix", en: "Pen"}, note: {ro: "subțire, fin", en: "thin, fine"}, photos: [circle_pen, arrow_fine, line_simple], style: {graphics: {marks: pen}}}
+      - {id: chalk, label: {ro: "Cretă", en: "Chalk"}, note: {ro: "aspru, ca pe tablă", en: "rough, like on a board"}, photos: [circle_chalk, arrow_thin, line], style: {graphics: {marks: chalk}}}
+  - id: motion
+    label: {ro: "Camera", en: "The camera"}
+    show: camera
+    # `zoom`: what the page draws on their photo, before and after. One move at most between two cuts (camera.per_shot)
+    options:
+      - {id: push, label: {ro: "Se apropie o dată", en: "Moves in once"}, note: {ro: "1–2 secunde pe ideea importantă, apoi stă până la tăietură", en: "1–2 seconds on the idea that matters, then it holds to the cut"}, zoom: [1.0, 1.12], picks: {C6: fade_blur, C15: none}, style: {camera: {move: push}}}
+      - {id: still, label: {ro: "Stă pe loc", en: "Stays still"}, note: {ro: "se mișcă doar textul, în spatele tău", en: "only the text moves, behind you"}, zoom: [1.0], picks: {C6: pop, C15: none}, style: {camera: {move: none}}}
+      - {id: punchy, label: {ro: "Sare mai aproape", en: "Jumps nearer"}, note: {ro: "direct pe tăietură, energic", en: "right on the cut, energetic"}, zoom: [1.0, 1.08], picks: {C6: pop, C15: punch_in}, style: {camera: {move: none}}}
+      - {id: soft, retired: true, label: {ro: "Moale", en: "Soft"}, note: {ro: "apare din estompare", en: "fades in"}, picks: {C6: fade_blur, C15: none}, style: {camera: {move: none}}}
+      - {id: calm, retired: true, label: {ro: "Calm", en: "Calm"}, note: {ro: "estompare și apropiere lentă", en: "fade and a slow push-in"}, picks: {C6: fade_blur, C15: push_in}}
+      - {id: slide, retired: true, label: {ro: "Alunecă", en: "Slide"}, note: {ro: "intră alunecând", en: "slides in"}, picks: {C6: slide_blur, C15: none}}
+      - {id: cinematic, retired: true, label: {ro: "Cinematic", en: "Cinematic"}, note: {ro: "se mărește, apropiere și revenire", en: "grows in, push in and back"}, picks: {C6: scale_blur, C15: push_return}}
+  - id: sound
+    label: {ro: "Sunetele", en: "The sounds"}
+    more: true
+    show: sound
+    # `hear`: sounds of engine/library.yaml the page can play, one at a time and only when they press
+    options:
+      - {id: moves, label: {ro: "Când se mișcă imaginea", en: "When the picture moves"}, note: {ro: "un zoom cât mișcarea camerei, un foșnet la schimbarea fundalului", en: "a zoom as long as the camera move, a swoosh when the background changes"}, hear: [zoom, whoosh_1], style: {sound: {moves: true}, camera: {sound: true}, preferences: {pop_density: none}}}
+      - {id: full, label: {ro: "Și pe cuvinte", en: "On words too"}, note: {ro: "în plus, un pop sau un marker când apare ceva", en: "and a pop or a marker when something appears"}, hear: [zoom, pop_1], style: {sound: {moves: true}, camera: {sound: true}, preferences: {pop_density: rare}}}
+      - {id: none, label: {ro: "Doar vocea mea", en: "Only my voice"}, note: {ro: "fără niciun sunet", en: "no sounds at all"}, style: {sound: {moves: false}, camera: {sound: false}, preferences: {pop_density: none}}}
 
 # what is recommended when the AI says nothing: by the best-matching recipe of engine/matching_rules.yaml
 by_recipe:
-  quiet_editorial: {text: serif, graphics: lines, amount: few, motion: calm, colour: brand}
-  bold_kinetic: {text: bold, graphics: depth, amount: more, motion: punchy, colour: brand}
-  handmade_notebook: {text: hand, graphics: scrapbook, amount: more, motion: cinematic, colour: warm}
-  clean_interface: {text: clean, graphics: page, amount: few, motion: still, colour: brand}
-  warm_story: {text: editorial, graphics: paper, amount: few, motion: soft, colour: warm}
-default: {text: serif, graphics: depth, amount: few, motion: soft, colour: brand}
+  quiet_editorial: {graphics: cards, surface: plain, text: serif, colour: brand, amount: few, marks: pen, motion: push, sound: moves}
+  bold_kinetic: {graphics: depth, surface: grid, text: bold, colour: brand, amount: more, marks: marker, motion: punchy, sound: full}
+  handmade_notebook: {graphics: scrapbook, surface: desk, text: hand, colour: warm, amount: more, marks: marker, motion: push, sound: full}
+  clean_interface: {graphics: cards, surface: grid, text: clean, colour: brand, amount: few, marks: marker, motion: still, sound: moves}
+  warm_story: {graphics: cards, surface: crumpled, text: editorial, colour: warm, amount: few, marks: marker, motion: push, sound: moves}
+default: {graphics: cards, surface: grid, text: serif, colour: brand, amount: few, marks: marker, motion: push, sound: moves}

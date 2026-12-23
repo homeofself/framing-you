@@ -93,11 +93,10 @@ for n, ev in enumerate(json.load(open("sfx_events.json"))):
         while tt < ev["t"] + ev["d"]:
             S.place(buf, S.TICK if k % 2 == 0 else S.TOCK, tt); k += 1; tt += 0.5
     elif ty == "whoosh": S.place(buf, S.peak_to(S.WHOOSH if ev.get("variant", 1) == 1 else S.WHOOSH2, -9), ev["t"], align_peak=True)
-    elif ty == "zoom":
-        d = ev["d"]; k = 0
-        while k * 0.4 < d - 1e-6:
-            seg = S.REWIND[: int(min(0.4, d - k * 0.4) * SR)].copy(); fd = int(0.004 * SR); seg[-fd:] *= np.linspace(1, 0, fd)[:, None]
-            S.place(buf, seg, ev["t"] + k * 0.4); k += 1
+    elif ty == "zoom": S.place(buf, S.zoom_sound(ev["d"]), ev["t"])
+    elif ty == "lib":
+        x = S.library_sound(ev["name"])
+        if x is not None: S.place(buf, S.peak_to(x, float(ev.get("gain_db", -15))), ev["t"], align_peak=ev.get("align") == "peak")
     nz = np.where(np.abs(buf).max(1) > 1e-7)[0]
     if not len(nz): print("  (no audio for", ty, ev.get("note"), ")"); continue
     fr0 = int(np.floor(nz[0] / SR * FPS)); a = int(round(fr0 / FPS * SR)); b = nz[-1] + 1

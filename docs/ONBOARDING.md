@@ -41,21 +41,23 @@ The bundle holds the evidence with ids, the transcript with its pauses, the word
 the options, and a **draft** of both files.
 
 - `taste/storyboard.yaml`: four scenes (`hook`, `point`, `example`, `ending`), each with `at` (a word said in the preview window),
-  `title`, 2–3 `points` and optionally `number`; `recommend` and `why` for the five categories ([STORYBOARD.md](STORYBOARD.md)).
-- `taste/pairs.yaml`: 4–8 pairs (6 is right) about what the screenshots don't tell: the accent, a graphic here or nothing, zoom or stillness, a pop
-  or silence, size, and one "tap the word that matters". Each has `predict` (and may have `because`).
+  `title`, 2–3 `points` and optionally `number`; `recommend` and `why` for the eight categories ([STORYBOARD.md](STORYBOARD.md)).
+- `taste/pairs.yaml`: 4–8 pairs (6 is right) about what the screenshots don't tell: the accent, a graphic here or nothing, half or full
+  screen, whole phrases or two words, size, and one "tap the word that matters". Only what a photo can show: the camera and the sounds are chosen on the look page. Each has `predict` (and may have `because`).
 
 ## The page
 
 **Details (V5).** What was found is filled in: format, language, name, colour. They correct it.
 
-**The look (V8).** Four frames cut from the creator's own window, and the options of five categories: text, graphics (six
-[looks](LOOKS.md), each a card with a demo on their clip), how much graphics, motion, colour ([`engine/onboard/board.yaml`](../engine/onboard/board.yaml)).
-The recommended option of each is pre-picked; changing one redraws the four frames (about 5 s), and *Play* renders the whole thing with sound.
-*Continue* writes the choice to `storyboard.yaml`. Another look later starts the eye test again, because it was taken inside the old one.
+**The look (V8).** Photos only, nothing plays. At the top, **their next video as eight photos** of their own clip, in order: them, then the idea on
+half a screen, them, a full screen, them. Under it every option is a photo too: how ideas look (seven [looks](LOOKS.md)), the backgrounds, the captions, the
+colour, how much of it, the camera; behind "More options", the hand-drawn marks and the sounds (with *Listen*). [`board.yaml`](../engine/onboard/board.yaml)
+holds them. The recommended option of each is pre-picked; tapping another redraws the eight photos (a few seconds). A photo opens large. *Continue*
+writes the choice to `storyboard.yaml`. Another look later starts the eye test again, because it was taken inside the old one; another camera move or
+sound does not, since a photo can't show them. Later, `./fyem onboard --step V8` opens this page again.
 
-**The eye test (V10).** Each pair is drawn inside the look they chose, and both sides show the same moment, the one where they differ. A pair
-that makes no difference in that look is skipped. The page never receives a prediction before the pick. After 3 correct predictions in a row on
+**The eye test (V10).** Pairs of photos, drawn inside the look they chose; both show the moment where they differ (captions are shown from nearer). A pair
+that makes no difference in that look is skipped, and so is one whose two photos come out the same on their clip (`Previews.looks_same`). The page never receives a prediction before the pick. After 3 correct predictions in a row on
 one axis it stops asking about that axis. It ends with "I predicted N of your M choices". Everything goes to `taste/choices.yaml`.
 
 **Finish (V12)** writes `style.yaml`, `brief.yaml` and their document. They can make videos from here on.
@@ -71,7 +73,7 @@ original elements (`elements/*.html`, listed in `proposal/proposal.json` with wh
 on the creator's clip with `./fyem elements`. See [ELEMENTS.md](ELEMENTS.md). On this computer nothing renders? `"skip": "<why>"` in
 `proposal.json` moves on without them.
 
-**Your graphics (V14).** `./fyem onboard` now shows only this step: the creator keeps, changes (with a note) or drops each one. "Something else"
+**Your graphics (V14).** `./fyem onboard` now shows only this step, each graphic as one photo of three moments (it comes in, it stands, it has said its thing): the creator keeps, changes (with a note) or drops each one. "Something else"
 goes back to the AI, and a new version asks again. What they keep goes into `preferences.custom_elements` and is used in every video with
 `X.element`.
 

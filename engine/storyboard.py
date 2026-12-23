@@ -1,12 +1,12 @@
 """The storyboard of one video, before it is rendered (docs/STORYBOARD.md).
 
 A project whose project.yaml holds `storyboard: {status: pending}` stops `./fyem run` after the sound: instead of every frame, one frame
-per scene is drawn, and the creator looks at it on `./fyem review` (approve all, or ask for a change / removal scene by scene, or play a
+per scene is drawn, and the creator looks at these photos on `./fyem review` (approve all, or ask for a change / removal scene by scene, or play a
 scene). Only after "approve" does `./fyem run <project> --from graphics` draw and render the whole video.
 
 Scenes follow the speech: a new one at a sentence end or a pause once 3 s have passed, or when something new appears, at most 7 s.
 
-    work/storyboard.json          {"scenes": [{id, t0, t1, words, frame, items: [{kind, label}]}]}
+    work/storyboard.json          {"scenes": [{id, t0, t1, words, frame, items: [{kind, label}], shot: {kind, background, camera, sounds}}]}
     work/storyboard/<id>.jpg      one frame per scene (with its captions and graphics)
     work/storyboard/<id>.mp4      a scene played, made when the creator asks for it"""
 import json, os, re, shutil, subprocess, sys
@@ -48,7 +48,7 @@ def items(cards, notes, scenes, strokes, win):
     for t0, t1, name in scenes:
         said = [s["txt"] for sc in strokes if abs(sc["t_in"] - t0) < 1e-3 and abs(sc["t_out"] - t1) < 1e-3 for s in sc["strokes"] if s["kind"] == "text" and not s.get("icon")]
         out.append(dict(kind="drawing", label=" · ".join(said) or str(name), t0=t0, t1=t1))
-    for w in win.get("bg", []): out.append(dict(kind="layout", label=str(w.get("note") if w.get("note") != w.get("mode") else ""), t0=w["t0"], t1=w["t1"]))
+    for w in win.get("bg", []): out.append(dict(kind="layout", label=str(w.get("note") if w.get("note") != w.get("mode") and not str(w.get("bg") or "").startswith("look:") else ""), t0=w["t0"], t1=w["t1"]))
     for b in win.get("broll", []): out.append(dict(kind="broll", label=os.path.basename(str(b[2])), t0=b[0], t1=b[1]))
     return sorted(out, key=lambda o: (o["t0"], o["kind"]))
 
@@ -65,6 +65,14 @@ def plan(words, things, end, fps, n_frames):
             spans.append((cur, nxt["s"])); cur = nxt["s"]
     if spans and end - cur < 1.2: cur = spans.pop()[0]                                              # no scrap at the end
     spans.append((cur, end))
+    pages = [o for o in things if o["kind"] == "layout"]                                            # a background is a picture of its own: the scenes are cut where it comes and goes
+    for t in sorted({x for o in pages for x in (o["t0"], o["t1"])}):
+        k = next((k for k, (a, b) in enumerate(spans) if a < t < b), None)
+        if k is None: continue
+        a, b = spans[k]
+        if t - a >= 1.2 and b - t >= 1.2: spans[k:k + 1] = [(a, t), (t, b)]
+        elif t - a < 1.2 and k: spans[k - 1], spans[k] = (spans[k - 1][0], t), (t, b)              # closer to the cut that is there: that one moves
+        elif b - t < 1.2 and k + 1 < len(spans): spans[k], spans[k + 1] = (a, t), (t, spans[k + 1][1])
     out = []
     for i, (a, b) in enumerate(spans):
         here = [o for o in things if a - 0.2 <= o["t0"] < b - 0.2 or (i == 0 and o["t0"] < b - 0.2)]
@@ -80,10 +88,30 @@ def plan(words, things, end, fps, n_frames):
     return out
 
 
+def shot(s, win, moves=(), sounds=(), fps=25):
+    """what kind of picture a scene is, as the creator reads it: {kind: you | room | split | full | broll, background: {id, label}, camera: in | out,
+    sounds: [names]}"""
+    t = s["frame"] / fps; bg = next((w for w in win.get("bg", []) if w["t0"] - 0.05 <= t < w["t1"]), None); film = any(b[0] <= t < b[1] for b in win.get("broll", []))
+    out = {"kind": "broll" if film else bg["mode"] if bg and bg["mode"] in ("full", "split") else "split" if bg else "room" if any(i["kind"] in ("picture", "text", "drawing") for i in s["items"]) else "you"}
+    name = str((bg or {}).get("bg") or "")
+    if name.startswith("look:lib:"):
+        import library; out["background"] = {"id": name[9:], "label": library.item("backgrounds", name[9:])["label"]}
+    m = next((m for m in moves if s["t0"] - 0.02 <= m["t0"] < s["t1"] - 0.02), None)
+    if m: out["camera"] = "out" if m.get("out") else "in"
+    heard = []
+    for e in sounds:
+        if s["t0"] - 0.02 <= e["t"] < s["t1"] - 0.02: n = re.sub(r"_\d+$", "", str(e.get("name") or e["type"])); heard += [n] if n not in heard else []
+    if heard: out["sounds"] = heard
+    return out
+
+
 def write_plan(S, gx, TL, legible):
     """in work/: storyboard.json + stills.json (the frames layers.render and compose.py --stills then draw)"""
     with open("words_final.json", encoding="utf-8") as fh: words = json.load(fh)
     scenes = plan(words, items(S.CARDS, legible.NOTES, gx.SCENES, gx.SC, TL.WIN), TL.N / TL.FPS, TL.FPS, TL.N)
+    import rhythm
+    with open("sfx_events.json", encoding="utf-8") as fh: heard = json.load(fh)
+    for s in scenes: s["shot"] = shot(s, TL.WIN, rhythm.MOVES, heard, TL.FPS)
     with open("storyboard.json", "w", encoding="utf-8") as fh: json.dump({"scenes": scenes}, fh, ensure_ascii=False, indent=1)
     with open("stills.json", "w", encoding="utf-8") as fh: json.dump([s["frame"] for s in scenes], fh)
     return scenes

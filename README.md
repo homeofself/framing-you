@@ -1,10 +1,21 @@
 # Framing You Editing Machine
 
 Your own AI video editor for talking-head videos. You film yourself, raw is fine; your AI assistant cuts the pauses and retakes (you
-approve the cut), then edits with **your** style: captions, graphics behind you that appear on the word you say, hand-drawn marks, sound, a subtle zoom on your key ideas. You are the video: your face is never covered, and you choose how much graphics there is. You get a
+approve the cut), then edits with **your** style: captions, backgrounds and graphics that appear on the word you say, hand-drawn marks, sounds that follow the movement, one calm zoom on a key idea. You are the video: your face is never covered, and you choose how much graphics there is. You get a
 finished MP4, with and without captions, plus subtitles (SRT).
 
 **9:16 and 16:9.** **Languages:** Romanian and English. **Computer:** a Mac with Apple Silicon (M1 or newer) and macOS 14 or newer, or Windows 10/11 on an Intel or AMD processor (**beta**).
+
+## Before you start: free space
+
+| | |
+|---|---|
+| **Free on your disk** | **15 GB at least, 25 GB to be comfortable** |
+| The editor | about 5 GB when you install it, about 7 GB more with your first clip (the speech model and your onboarding) |
+| Each video | up to 10 GB while it is being made; most of it can be deleted afterwards |
+
+The installer checks this first and downloads nothing when there isn't enough. On a Mac you see it in System Settings > General > Storage, on Windows
+in Settings > System > Storage.
 
 ## Start: one sentence to your AI assistant
 
@@ -18,7 +29,8 @@ You don't need an account and you never have to log in anywhere. What happens, o
    video programs: you click through a normal window and type your Mac's password there, once. Never type it in the chat.
 2. **It asks for three things, one at a time**, and tells you how to get each: a 20–60 s clip of you talking to the camera (a phone is
    perfect), 5 screenshots of videos you like, your logo or colours. You put them in a folder called **Framing You** on your Desktop.
-3. **Then a page opens in your browser.** You see every style on your own face and choose. Four short steps, about 10 minutes, once.
+3. **Then a page opens in your browser.** You see your next video as eight photos of your own clip: you, a background with your idea on it, you again.
+   Tap another photo and they change. Only photos, four short steps, about 10 minutes, once.
 
 **Where it lives:** in one folder, `FramingYou`, in your home folder. You never have to open it; your own files are behind the Desktop
 shortcut.
@@ -36,7 +48,7 @@ The person who gave you this link wants their editor installed and their onboard
 repository and follow "First run" step by step.** In short:
 
 1. Check the computer: a Mac with Apple Silicon, or Windows 10/11 on Intel or AMD (beta; `AGENTS.md` has its steps). Anything else:
-   say kindly that it isn't supported yet and stop.
+   say kindly that it isn't supported yet and stop. Then **say how much space it needs and how much is free, before you download anything**.
 2. Download it, no account and no `git` needed (on a Mac without Apple's developer tools `git` opens an install window: don't run it):
    `mkdir -p ~/FramingYou && curl -fsSL https://github.com/homeofself/framing-you/archive/refs/heads/main.tar.gz | tar xz --strip-components 1 -C ~/FramingYou`
    (Windows: the PowerShell line in `AGENTS.md`, step 2).
@@ -58,7 +70,7 @@ engine/            the engine (the same for everyone)
   onboard/         the onboarding page, its server, the example videos
 profiles/_template the starter profile (open-source fonts, synthesised sounds)
 docs/              USER_GUIDE.md (for the creator), ENGINE.md (how it works), ONBOARDING.md (the process), ROUGH_CUT.md,
-                   LOOKS.md, ELEMENTS.md, WINDOWS.md, HANDMADE_LIBRARY.md, an example edit.py
+                   LOOKS.md, LIBRARY.md (backgrounds, marks, sounds), ELEMENTS.md, WINDOWS.md, HANDMADE_LIBRARY.md, an example edit.py
 setup/             install.sh, the pinned requirements, self-checks
 AGENTS.md          the guide for any AI assistant (first run, rules)
 CLAUDE.md          the engine notes for the assistant

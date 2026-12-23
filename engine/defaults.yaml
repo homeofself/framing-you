@@ -83,9 +83,13 @@ backgrounds:                    # background layouts (X.background)
   folder: backgrounds           # the creator's own background videos (relative to the profile)
 
 graphics:                       # the looks (engine/looks, docs/LOOKS.md): graphics behind and above the person
-  look: null                    # depth | paper | scrapbook | lines | page | world; null = the engine's older graphics only
+  look: null                    # cards | depth | paper | scrapbook | lines | page | world; null = the engine's older graphics only
   amount: null                  # the share of a video that may hold graphics: 0 (only captions) | 0.2 | 0.4; null = not checked
-  full_screen_max: 1            # full-screen moments in one video, at most (an exception: the person is the video)
+  full_screen_max: 1            # full-screen moments in one video, at most (an exception: the person is the video); not for the look cards:
+  full_screen_share: 0.25       # cards: full screens fill at most this share of the video, never more than two in a row
+  backgrounds: [dark_grid, light_grid]   # cards: the backgrounds taken in turn (ids in engine/library.yaml)
+  marks: marker                 # cards: arrows, circles, lines and highlights: marker | pen | chalk
+  split_chin: 1360              # cards, half a screen: the chin is cut no lower than this
   full_screen_len: 4            # and at most this many seconds each
   lowest_chin: 1470             # when the picture moves down (a close shot), the chin never goes below this line
   push: 0.10                    # looks.push: how much nearer the person comes
@@ -118,6 +122,10 @@ sound:
   whoosh: null                  # optional sounds (only used by zoom transitions / whips)
   whoosh_deep: null
   zoom_tick: null
+  moves: true                   # what moves is heard: a whoosh when a card is cut in, the zoom sound (library/sounds); a pen under a mark and a pop under an item too, unless preferences.pop_density is none
+  whoosh_db: -15                # peak relative to the voice's typical peak
+  item_db: -17                  # the pop of a list item (none when preferences.pop_density is none)
+  zoom_db: -14
 
 music:
   dir: music
@@ -140,6 +148,12 @@ rhythm:                         # subtle zoom on the key ideas the assistant mar
   min_gap: 1.5                  # at least this long between two zooms
   punch_max: 5.0                # a punch-in is held at most this long
   ease_back: 0.3                # a push-in that does not end on a cut eases back to 100 % over this long
+
+camera:                         # looks.zoom: one push in or out of 1-2 s, held to the next cut
+  move: push                    # what the creator chose: push (now and then, on a line that matters) | none (the picture stays still)
+  per_shot: 1                   # camera moves between two cuts, at most
+  push: 0.12                    # how much nearer
+  sound: true                   # the zoom sound under it, as long as the move
 
 output:
   suffix: _editat               # <video name><suffix>_final.mp4 / _final_no-captions.mp4 / .xml

@@ -16,7 +16,7 @@ for r in rows:
 T = tempfile.mkdtemp()
 if sys.platform == "darwin":
     ED = os.path.join(T, "My Editor"); os.makedirs(os.path.join(ED, "setup")); SRC = os.path.join(T, "src"); os.makedirs(SRC)     # a space in the path
-    for f in ("setup/install.sh", "setup/homebrew.sh", "fyem"): shutil.copy2(os.path.join(R, f), os.path.join(ED, f))
+    for f in ("setup/install.sh", "setup/homebrew.sh", "setup/storage.txt", "fyem"): shutil.copy2(os.path.join(R, f), os.path.join(ED, f))
 
     def script(p, body):
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -44,6 +44,10 @@ if sys.platform == "darwin":
     def install(broken=None, folder=ED):
         env = {"HOME": T, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_TOOLS_LIST": listing(broken), "FYEM_TOOLS_ONLY": "1", "FYEM_OWN_TOOLS": "1"}
         r = subprocess.run(["/bin/zsh", os.path.join(folder, "setup", "install.sh")], env=env, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
+    def space(gb): r = subprocess.run(["/bin/zsh", os.path.join(ED, "setup", "install.sh"), "--space"], env={"HOME": T, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_FREE_GB": str(gb)}, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
+    code, out = space(6); assert code and "6 GB free" in out and "Nothing was downloaded" in out and "at least 15 GB" in out, out            # the space is said and checked before any download
+    code, out = space(18); assert not code and "It fits" in out and "Downloading" not in out, out
+    code, out = space(80); assert not code and "enough space" in out and "takes about 12 GB" in out, out
     code, out = install("node"); assert code and "not the expected file" in out and not os.path.exists(os.path.join(ED, ".tools", "node")), out
     code, out = install(); assert not code and "Downloading ffmpeg" in out and "Downloading python" not in out, out        # python was already there
     assert os.path.exists(os.path.join(ED, ".venv", "bin", "python")) and not os.path.exists(os.path.join(ED, ".tools", "download")), out
