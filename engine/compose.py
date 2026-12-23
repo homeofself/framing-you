@@ -157,7 +157,7 @@ def cam_layers(k, rid, i, F, alpha):
         Fz, Az = look_surface(bw, k, sh, Fz, Az)
     elif bw is not None:                                   # background layout: the background above `cut`, the speaker's cutout in front
         import backgrounds
-        Bg = backgrounds.frame(bw["bg"], k); L = int(bw["cut"]); M = np.zeros((H, 1, 1), np.float32); M[:max(0, L - 2)] = 1
+        Bg = backgrounds.half(bw, k) if bw.get("half") else backgrounds.frame(bw["bg"], k); L = int(bw["cut"]); M = np.zeros((H, 1, 1), np.float32); M[:max(0, L - 2)] = 1
         if 0 < L < H: M[max(0, L - 2):min(H, L + 2), 0, 0] = np.linspace(1, 0, min(H, L + 2) - max(0, L - 2))
         keep = 1 - M * (1 - Az); Fz = Fz * keep + Bg * (1 - keep)
     gp = np.zeros_like(Fz); ga = np.zeros_like(Az)

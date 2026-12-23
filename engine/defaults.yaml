@@ -36,6 +36,8 @@ captions:
   hide_repeated: false          # true = no caption for words that are written on screen at that moment
   color: [255, 255, 255]
   accent_color: [255, 214, 0]   # accent words (project.yaml `accents`), in the accent font
+  accent_round: 0               # accent words (phrase mode): the corners of the letters this much rounder (px at size 96)
+  accent_wear: 0                # ... and a worn, printed surface: 0 = flat colour, 0.6 = clear, 1 = very worn
   key_word: inline              # accent words: inline = in the line, as accent_style says; alone = by themselves, large, in the accent font and the text's colour
   key_scale: 1.9                # alone: how much larger than the other captions
   shadow_opacity: 0.7

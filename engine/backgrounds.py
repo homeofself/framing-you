@@ -43,6 +43,38 @@ def _video(path, k):
         _cache[key] = np.memmap(cache, np.uint8, "r").reshape(-1, H, W, 3)
     fr = _cache[key]; return fr[k % len(fr)].astype(np.float32) / 255
 
+def clip(path):
+    """a B-roll clip as frames in its own size (kept in assets/, so any frame can be read at once) -> array [frame, h, w, 3]"""
+    key = ("c", path)
+    if key not in _cache:
+        import cv2 as cv
+        cap = cv.VideoCapture(path); w, h = int(cap.get(cv.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv.CAP_PROP_FRAME_HEIGHT)); cap.release()
+        cache = os.path.join("assets", f"half_{zlib.crc32((path + str(os.path.getmtime(path))).encode()) % 10**8}_{w}x{h}.rgb"); os.makedirs("assets", exist_ok=True)
+        if not os.path.exists(cache):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-vf", f"fps={config.FPS},format=rgb24", "-f", "rawvideo", cache + ".part"], check=True); os.replace(cache + ".part", cache)
+        _cache[key] = np.memmap(cache, np.uint8, "r").reshape(-1, h, w, 3)
+    return _cache[key]
+
+def _cover(im, w, h):
+    """im fitted over w x h, the middle kept"""
+    k = max(w / im.shape[1], h / im.shape[0]); cw, ch = min(im.shape[1], int(round(w / k))), min(im.shape[0], int(round(h / k))); x, y = (im.shape[1] - cw) // 2, (im.shape[0] - ch) // 2
+    return cv2.resize(np.ascontiguousarray(im[y:y + ch, x:x + cw]), (w, h), interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255
+
+def half(w, k):
+    """the upper half of X.half at frame k: the clip over the whole half, or as a card on a paper of the library (w["paper"])"""
+    fr = clip(w["bg"]); im = fr[min(len(fr) - 1, max(0, k - int(round(w["t0"] * config.FPS))))]; L = int(w["cut"]); key = ("plate", w.get("paper"), L)
+    if not w.get("paper"): out = np.zeros((H, W, 3), np.float32); out[:L] = _cover(im, W, L); return out
+    x0, y0, x1, y1 = int(0.065 * W), int(0.095 * L), W - int(0.065 * W), L - int(0.065 * L)
+    if key not in _cache:
+        import library, look_surfaces
+        P = library.background(w["paper"], 0, W, H) if library.has("backgrounds", w["paper"]) else look_surfaces.own("paper"); P = np.array(P, np.float32)
+        m = np.zeros((H, W), np.uint8); r = 26; cv2.rectangle(m, (x0 + r, y0), (x1 - r, y1), 255, -1); cv2.rectangle(m, (x0, y0 + r), (x1, y1 - r), 255, -1)
+        for cx in (x0 + r, x1 - r):
+            for cy in (y0 + r, y1 - r): cv2.circle(m, (cx, cy), r, 255, -1, cv2.LINE_AA)
+        m = m.astype(np.float32) / 255; sh = np.roll(cv2.GaussianBlur(m, (0, 0), 16), 10, 0)[..., None]
+        _cache[key] = (P * (1 - 0.38 * sh), m[y0:y1, x0:x1, None])
+    P, m = _cache[key]; out = P.copy(); out[y0:y1, x0:x1] = _cover(im, x1 - x0, y1 - y0) * m + out[y0:y1, x0:x1] * (1 - m); return out
+
 def frame(spec, k):
     """spec: 'dark' | 'light' | a video path"""
     if spec in ("dark", "light"): return _procedural(spec, k)

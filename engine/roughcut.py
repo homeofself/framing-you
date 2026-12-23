@@ -627,7 +627,7 @@ def cmd_render():
         print(f"  picture {n + 1}/{len(chunks)}", flush=True)
         # fps= first: a phone file with a variable frame rate is made even by its timestamps, so frame n is n/25 s like the sound;
         # passthrough after: no frame is added or dropped to the chosen ones
-        _ff("-i", files[ch[0][0]], "-map", "0:v:0", "-an", "-vf", f"fps={FPS},select='{sel}',setpts=N/{FPS}/TB", "-fps_mode", "passthrough",
+        _ff("-i", files[ch[0][0]], "-map", "0:v:0", "-an", "-vf", f"fps={FPS},select='{sel}',setpts=round(N/{FPS}/TB)", "-fps_mode", "passthrough",
             "-c:v", "libx264", "-crf", "12", "-preset", "fast", "-pix_fmt", "yuv420p", out)
         lst.append("file '" + out.replace("\\", "/").replace("'", "'\\''") + "'")
     open(os.path.join(tmp, "list.txt"), "w", encoding="utf-8").write("\n".join(lst) + "\n")

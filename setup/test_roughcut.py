@@ -108,6 +108,9 @@ try:
                          "-of", "json", out], capture_output=True, text=True).stdout
     st = json.loads(pk)["streams"][0]
     check(int(st["nb_read_packets"]) == nf and st["width"] == 1080 and st["height"] == 1920 and st["r_frame_rate"] == "25/1", f"the cut has {nf} frames, 1080x1920, 25 fps")
+    pts = sorted(int(x.strip(",")) for x in subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts", "-of", "csv=p=0", out],
+                                                           capture_output=True, text=True).stdout.split())
+    check(len({b - a for a, b in zip(pts, pts[1:])}) == 1, "every frame of the cut is evenly timed (no frame shown twice at a join)")
     wav = os.path.join(tmp, "cut.wav")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-vn", "-c:a", "pcm_f32le", wav], check=True)
     import soundfile as sf

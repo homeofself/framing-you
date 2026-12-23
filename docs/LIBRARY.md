@@ -71,3 +71,10 @@ follow the surface the creator chose, dark and light by turns. A clipping quotes
 
 A line in `engine/library.yaml` (an ascii id, a label in Romanian and in English, for a background its tone) and its file in `library/backgrounds`,
 `library/graphics` or `library/sounds`. Check: `.venv/bin/python setup/test_library.py`.
+
+## Half a screen of B-roll, and the accent words as printed ink
+
+`X.half(t0, t1, "broll/clip.mp4")` (9:16): the B-roll fills the upper half, the speaker the lower one, the top of the head a little in front; `paper="light_paper"` puts the
+B-roll as a card on a background of the library. Best from one cut to the next; the clip is about 9:8, muted, at least as long as the moment. The captions stand on the B-roll.
+`captions.accent_round` (px at size 96) and `captions.accent_wear` (0–1) give the accent words of phrase captions rounder corners and a worn surface; `engine/ink.py <out.png>`
+writes the same surface as a mask for the creator's own graphics. Check: `.venv/bin/python setup/test_half.py`.

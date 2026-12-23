@@ -249,6 +249,7 @@ def line_marked(text, size):
     for im, px, b in marked:                                  # the box or the stroke first, the plain words on top of its edges
         lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); lay.paste(im, (int(px + left), int(base - b))); out.alpha_composite(lay)
     out.alpha_composite(img); _PT[0] = int(up - 30); return out, asc
+ROUND, WEAR = float(CS.get("accent_round", 0) or 0), float(CS.get("accent_wear", 0) or 0)      # the accent words as printed ink (ink.py)
 def render_line(text, size, dark=False):
     """a phrase line: regular words in the caption font, accent words (project.yaml accents) in the accent font and colour, or with the marker of accent_style"""
     if (HL or MK) and not dark and any(re.sub(r"[.,?!:;…”\"]+$", "", w).lower() in ACCENT_ANY for w in text.split(" ")): return line_marked(text, size)
@@ -261,7 +262,10 @@ def render_line(text, size, dark=False):
     asc, desc = fonts["Bold"].getmetrics(); hgt = asc + desc + 60
     img = Image.new("RGBA", (wid, hgt), (0, 0, 0, 0)); d = ImageDraw.Draw(img); x = 40
     for t, wt, colr in segs:
-        d.text((x, 30), t, font=fonts[wt], fill=colr); x += fonts[wt].getlength(t)
+        if wt == "ExtraBold" and (ROUND or WEAR):
+            import ink; img.alpha_composite(ink.word(img.size, (x, 30), t, FONT[wt], size, colr, ROUND * size / 96, 0 if dark else WEAR))
+        else: d.text((x, 30), t, font=fonts[wt], fill=colr)
+        x += fonts[wt].getlength(t)
     alpha = img.split()[3]
     if dark: return img, asc
     sh = Image.new("RGBA", img.size, (0, 0, 0, 0)); sh.putalpha(alpha.point(lambda v: int(v * CS["shadow_opacity"]))); sh = sh.filter(ImageFilter.GaussianBlur(CS["shadow_blur"]))
@@ -288,7 +292,7 @@ for k, c in enumerate(chunks):
     low = c["layout"] == "cam" and c["run"] not in TOP_RUNS
     if big: cy = 1195 if low else 300; c["layer"] = "front"
     else: cy = 1205 if low else 288; c["layer"] = "front"
-    c["size"] = size; wid, hgt = im.size
+    c["size"] = size; wid, hgt = im.size; c["base"] = int(30 + _PT[0] + asc)      # where its line stands inside the image
     c["x"] = int(config.CX - wid / 2); c["y"] = int(cy - 30 - _PT[0] - asc * 0.62)
     rows = np.where(np.array(im.split()[3]) > 40)[0]
     c["g0"], c["g1"] = int(rows[0]), int(rows[-1])            # glyph rows inside the png (accents and commas included)
@@ -355,6 +359,13 @@ if config.PORTRAIT:
             low = max(c["y"] for c in cs); ch = np.percentile([chin(r["id"], k - r["f0"]) for r in RUNS for k in range(max(r["f0"], f(w["t0"])), min(r["f1"], f(w["t1"])), 3)], 92)
             for c in cs: c["y"] = int(max(low, min(ch + 26 - c["g0"], config.H - 250 - c["g1"])))
 else: print("captions: subtitle lines, baseline", config.H - CS["bottom_margin"])
+for w in _WIN.get("bg", []):                                # half a screen of B-roll (X.half): the line stands on the B-roll, just above the head
+    if not w.get("caption_base"): continue
+    a, b = f(w["t0"]), f(w["t1"])
+    for c in chunks:
+        if a <= (c["f0"] + c["f1"]) // 2 < b: c["f0"], c["f1"], c["y"] = max(c["f0"], a), min(c["f1"], b), int(w["caption_base"] - c["base"])
+        elif c["f0"] < a < c["f1"]: c["f1"] = a              # never a frame of it over the other layout
+        elif c["f0"] < b < c["f1"]: c["f0"] = b
 burned = chunks
 if config.S("captions.hide_repeated", False):               # not said twice: what is drawn above isn't captioned (the .srt keeps it); in lines broken by meaning only whole sentences go, so none loses its middle
     shown = onscreen.load()
@@ -363,7 +374,7 @@ if config.S("captions.hide_repeated", False):               # not said twice: wh
 if _WIN.get("nocap"):                                       # the looks' own big words stand where the captions would (looks.kinetic)
     burned = [c for c in burned if not any(a - 0.05 <= (c["f0"] + min(c["f1"], c["f0"] + 12)) / 2 / FPS < b for a, b in _WIN["nocap"])]
 if config.PORTRAIT and (_WIN.get("bg") or _WIN.get("push")):   # words never touch the chin, also when the picture is moved down
-    _bad = [c for c in burned if not any(w["mode"] == "full" and f(w["t0"]) <= c["f0"] < f(w["t1"]) for w in _WIN.get("bg", []))
+    _bad = [c for c in burned if not any((w["mode"] == "full" or w.get("caption_base")) and f(w["t0"]) <= c["f0"] < f(w["t1"]) for w in _WIN.get("bg", []))
             and any(c["y"] + c["g0"] < chin(r["id"], k - r["f0"]) - 12 for r in RUNS for k in range(max(r["f0"], c["f0"]), min(r["f1"], c["f1"]), 4))]
     _lk = [w for w in _WIN.get("bg", []) if str(w.get("bg", "")).startswith("look:")] + [w if isinstance(w, dict) else dict(t0=w[0], t1=w[1]) for w in _WIN.get("push", [])]
     for c in list(_bad):                                    # a caption that begins or ends while the picture moves for a look: that one goes a little lower

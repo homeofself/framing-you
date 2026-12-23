@@ -181,7 +181,7 @@ def _ff(*a): subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True, std
 
 
 def _add_background(src, dst, it):
-    _ff("-ss", str(it.get("from", 0)), "-t", str(SECONDS + 1.5), "-i", src, "-an", "-map_metadata", "-1", "-vf", f"setpts=N/{FPS}/TB,scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080",
+    _ff("-ss", str(it.get("from", 0)), "-t", str(SECONDS + 1.5), "-i", src, "-an", "-map_metadata", "-1", "-vf", f"setpts=round(N/{FPS}/TB),scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080",
         "-r", str(FPS), "-frames:v", str(int(SECONDS * FPS)), "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-maxrate", "9M", "-bufsize", "18M", "-g", "25", "-pix_fmt", "yuv420p", "-movflags", "+faststart", dst)
 
 

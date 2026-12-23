@@ -102,6 +102,8 @@ def shot(s, win, moves=(), sounds=(), fps=25):
     name = str((bg or {}).get("bg") or "")
     if name.startswith("look:lib:"):
         import library; out["background"] = {"id": name[9:], "label": library.item("backgrounds", name[9:])["label"]}
+    elif (bg or {}).get("paper"):
+        import library; out["background"] = {"id": bg["paper"], "label": library.item("backgrounds", bg["paper"])["label"]}
     m = next((m for m in moves if s["t0"] - 0.02 <= m["t0"] < s["t1"] - 0.02), None)
     if m: out["camera"] = "out" if m.get("out") else "in"
     heard = []

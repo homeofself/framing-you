@@ -245,6 +245,20 @@ def background(t0, t1, mode="split", bg="dark", drop=None, cut=None, note=None):
     print(f"  background {mode:6s} {t0:6.2f} -> {t1:6.2f}  bg {os.path.basename(str(bg))}, drop {dy}, cut {c}")
     return w
 
+def half(t0, t1, fn, paper=None, note=None):
+    """half a screen of B-roll above, the speaker below: the picture is cut lower (it never slides), the top of the head stands a little in
+    front of the B-roll, and the captions stand on the B-roll, just above the head. fn: a clip at least t1 - t0 long, muted, about 9:8.
+    paper: the id of a light or dark background of the library: the B-roll is then a card on it. Best from one cut to the next. 9:16 only."""
+    import numpy as _np
+    import backgrounds as _bg
+    if not config.PORTRAIT: raise SystemExit("X.half is for 9:16 videos")
+    path = os.path.abspath(fn if os.path.isabs(fn) else S.A + fn); a, b = TL.f(t0), TL.f(t1); n = len(_bg.clip(path)); cut = config.H // 2
+    if n < b - a: raise SystemExit(f"{os.path.basename(path)}: {n} frames, X.half needs {b - a} ({(b - a) / TL.FPS:.2f} s)")
+    fb = _np.array([layout.face_at(k)[:14] for k in range(a, b)], _np.float32); hair = float(_np.percentile(fb[:, 1] - 0.29 * fb[:, 3], 1)); chin = float(_np.percentile(fb[:, 1] + fb[:, 3], 97))
+    dy = int(max(0, min(cut - 80 - hair, config.H - 90 - chin)))
+    w = dict(t0=round(t0, 3), t1=round(t1, 3), mode="split", bg=path, half=True, paper=paper, dy=dy, cut=cut, caption_base=int(min(cut - 60, hair + dy - 34)), note=note or "half")
+    TL.WIN.setdefault("bg", []).append(w); print(f"  half         {t0:6.2f} -> {t1:6.2f}  {os.path.basename(path)}{' on ' + paper if paper else ''}, picture {dy} px lower"); return w
+
 def broll_full(t0, t1, fn, start=0.0, note=None):
     """a B-roll clip over the whole frame (hard cut in and out, muted); captions stay on top"""
     path = fn if os.path.isabs(fn) else S.A + fn
