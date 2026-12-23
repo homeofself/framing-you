@@ -30,7 +30,7 @@ OTHER = {"clip": "C", "brand": "B", "own_video": "V", "reference_video": "R"}   
 IMAGE = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".avif")
 TEXT = (".txt", ".md", ".pdf", ".docx")
 VIDEO = (".mp4", ".mov", ".m4v", ".mkv", ".webm")
-GRAPHICS = ("none", "banner", "title", "bigstat", "flow", "icon_list", "search", "layout", "look")      # what a preview can draw (previews.edit_py)
+GRAPHICS = ("none", "banner", "title", "bigstat", "flow", "icon_list", "search", "layout", "look", "moment")      # what a preview can draw (previews.edit_py)
 N_PAIRS, N_SIGNATURE = (4, 8), (2, 3)
 SETTLE_AFTER = 3            # the eye test stops asking about an axis after this many picks in a row on it that matched the prediction
 
@@ -808,7 +808,7 @@ def style_overrides(p):
     st, notes = {}, []
     d = directions(p)
     if _bd().chosen(p):
-        st = _bd().style_of(p, _bd().chosen(p)); notes.append("storyboard " + ", ".join(f"{k} {v}" for k, v in _bd().chosen(p).items()))
+        st = _bd().style_of(p, _bd().chosen(p)); notes.append("storyboard " + ", ".join(f"{k} {' + '.join(v) if isinstance(v, list) else v}" for k, v in _bd().chosen(p).items()))
     elif d and d.get("choice") and not validate_directions(d, p):
         st, _g = direction_spec(d, d["choice"]); notes.append(f"direction {d['choice']['base']}" + (f" + {d['choice']['take']}" if d["choice"].get("take") else ""))
     pr = pairs(p) or {}; byp = {x.get("id"): x for x in pr.get("pairs") or []}
@@ -868,7 +868,7 @@ def constitution(p, lang="ro", style=None):
     d = directions(p) or {}; ch = d.get("choice") or {}; by = {x["id"]: x for x in d.get("directions") or []}
     sb = _bd().chosen(p)
     if sb:
-        L.append(f"- Storyboard: " + " · ".join(f"{_t(c_['label'], lang)}: **{_t((_bd().option(c_['id'], sb[c_['id']]) or {}).get('label'), lang)}**" for c_ in _bd().categories()))
+        L.append(f"- Storyboard: " + " · ".join(f"{_t(c_['label'], lang)}: **{_bd().named(c_['id'], sb[c_['id']], lang)}**" for c_ in _bd().categories() if c_["id"] in sb))
     elif ch:
         axes = {ax: (by.get((ch.get("take") or {}).get(ax, ch["base"])) or {}).get("axes", {}).get(ax) for ax in AXES}
         L.append(f"- {'Direcția' if ro else 'Direction'}: **{_t((by.get(ch['base']) or {}).get('name'), lang)}**" + (f" + {', '.join(f'{a_} {s}' for a_, s in ch.get('take', {}).items())}" if ch.get("take") else "")
@@ -1026,9 +1026,9 @@ def _handoff1(p, a, lang):
          f"   `format=9:16|16:9|both`; now: accent {acc or 'not set'}, name {(a.get('A5') or {}).get('name') or 'not set'}). The page shows them to confirm.", "",
          f"2. `{tfile(p, 'storyboard.yaml')}`: one short video in four scenes (hook, point, example, ending) cut from the preview window of their clip.",
          "   For each scene: `at` (a word they say there, in order), `title` (up to 4 of their words), `points` (2–3 short labels) and `number` only if",
-         "   they say one. Then what you recommend in each category and why, in one line, from their screenshots and the way they speak. The looks",
+         "   they say one. A word the transcript misheard (a name, an abbreviation): `fixes: [[heard, right]]`. Then what you recommend in each category and why, in one line, from their screenshots and the way they speak. The looks",
          "   themselves are fixed; choose among these:", ""]
-    for c_ in B.categories(): L.append(f"- **{c_['id']}**: " + ", ".join(f"`{o['id']}` ({_t(o['label'], 'en')}: {_t(o.get('note'), 'en')})" for o in B.offered(c_) if o.get("colour") != "images" or image_accent(p)))
+    for c_ in B.categories(): L.append(f"- **{c_['id']}**: " + ", ".join(f"`{o['id']}` ({_t(o['label'], 'en')}: {_t(o.get('note'), 'en')})" for o in B.offered(c_) if o.get("colour") != "images" or image_accent(p)) + (" (a list: the ones that fit them; leave out only what goes against their screenshots)" if c_.get("multi") else ""))
     L += ["", "   Draft (make the words and the picks theirs):", "", "```yaml", dump(B.draft(p, a)).rstrip(), "```", "",
           f"3. `{tfile(p, 'pairs.yaml')}`: the eye test, {N_PAIRS[0]}–{N_PAIRS[1]} pairs (6 is right), each about one thing you can't tell from the screenshots: which word gets the",
           "   accent, a graphic here or nothing, a zoom or stillness, a pop or silence, bigger or smaller. `predict` = what you think they will pick,",
@@ -1048,7 +1048,7 @@ def _choice_lines(p, lang):
     ch = d.get("choice")
     if _bd().chosen(p):
         st, g = chosen_spec(p)
-        L += ["", "**Their storyboard choice:** " + ", ".join(f"{k} `{v}`" for k, v in _bd().chosen(p).items()), "", "```yaml", dump({"style": st, "graphic": g}).rstrip(), "```"]
+        L += ["", "**Their storyboard choice:** " + ", ".join(f"{k} `{' '.join(v) if isinstance(v, list) else v}`" for k, v in _bd().chosen(p).items()), "", "```yaml", dump({"style": st, "graphic": g}).rstrip(), "```"]
     elif ch:
         st, g = direction_spec(d, ch)
         L += ["", f"**Chosen direction:** {ch['base']}" + (f", taking {ch['take']}" if ch.get("take") else ""), "", "```yaml", dump({"style": st, "graphic": g}).rstrip(), "```"]

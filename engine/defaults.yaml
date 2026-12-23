@@ -36,6 +36,8 @@ captions:
   hide_repeated: false          # true = no caption for words that are written on screen at that moment
   color: [255, 255, 255]
   accent_color: [255, 214, 0]   # accent words (project.yaml `accents`), in the accent font
+  key_word: inline              # accent words: inline = in the line, as accent_style says; alone = by themselves, large, in the accent font and the text's colour
+  key_scale: 1.9                # alone: how much larger than the other captions
   shadow_opacity: 0.7
   shadow_blur: 10
   group_max_chars: 9            # two short words share one caption if together <= this many letters
@@ -88,6 +90,7 @@ graphics:                       # the looks (engine/looks, docs/LOOKS.md): graph
   full_screen_max: 1            # full-screen moments in one video, at most (an exception: the person is the video); not for the look cards:
   full_screen_share: 0.25       # cards: full screens fill at most this share of the video, never more than two in a row
   backgrounds: [dark_grid, light_grid]   # cards: the backgrounds taken in turn (ids in engine/library.yaml)
+  moments: null                 # the small and moving graphics the creator keeps (looks.MOMENTS: tags, corners, call, send, fill, roll, slider, ring, waves, network, flash); null = all
   marks: marker                 # cards: arrows, circles, lines and highlights: marker | pen | chalk
   split_chin: 1360              # cards, half a screen: the chin is cut no lower than this
   full_screen_len: 4            # and at most this many seconds each

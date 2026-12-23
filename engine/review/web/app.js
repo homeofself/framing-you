@@ -17,7 +17,8 @@ const T = {
     keep: "✓ Bine", change: "✎ Schimbă", drop: "✕ Scoate", what: "Ce să schimb la scena asta?", general: "Ceva pentru tot videoul? (opțional)", youOnly: "doar tu și subtitrarea", move: "Vezi cum se mișcă", bigger: "Vezi mai mare", heard: "sunet:",
     shots: { you: "tu", room: "text în spatele tău", split: "jumătate de ecran", full: "ecran plin", broll: "filmare" }, cam: { in: "camera se apropie o dată", out: "camera se depărtează o dată" },
     sounds: { zoom: "zoom", whoosh: "foșnet", pop: "pop", marker: "marker", paper: "hârtie", typing: "tastat", riser: "crescendo", hit: "lovitură", bell: "clopoțel" }, stays: "rămâne", drawing: "Pregătesc scena…",
-    sbKinds: { picture: "imagine", text: "text", drawing: "desen", layout: "pagină", broll: "b-roll" },
+    sbKinds: { picture: "imagine", text: "text", drawing: "desen", layout: "pagină", broll: "b-roll" }, light: "începe cu o lumină scurtă",
+    moments: { tags: "cuvinte bifate", corners: "colțuri în jurul feței", call: "un apel", send: "ceva care pleacă", fill: "pătrățele care se umplu", roll: "numărul care se rotește", slider: "de la… la…", ring: "cercul", waves: "două voci", network: "puncte care se unesc" },
   },
   en: {
     cutK: "The rough cut", cutH: "Watch the cut. What was cut shows crossed out in the text, with the reason. Press ▶ to hear a cut piece, “Bring back” to restore it. To cut something: click the first word, then Shift + click the last word. When you like it, approve the cut.",
@@ -36,7 +37,8 @@ const T = {
     keep: "✓ Good", change: "✎ Change", drop: "✕ Remove", what: "What should change in this scene?", general: "Anything about the whole video? (optional)", youOnly: "just you and the caption", move: "See it move", bigger: "See it bigger", heard: "sound:",
     shots: { you: "you", room: "text behind you", split: "half a screen", full: "full screen", broll: "footage" }, cam: { in: "the camera moves in once", out: "the camera moves out once" },
     sounds: { zoom: "zoom", whoosh: "swoosh", pop: "pop", marker: "marker", paper: "paper", typing: "typing", riser: "riser", hit: "hit", bell: "bell" }, stays: "stays", drawing: "Drawing the scene…",
-    sbKinds: { picture: "picture", text: "text", drawing: "drawing", layout: "page", broll: "b-roll" },
+    sbKinds: { picture: "picture", text: "text", drawing: "drawing", layout: "page", broll: "b-roll" }, light: "opens with a flash of light",
+    moments: { tags: "ticked words", corners: "corners around the face", call: "a call", send: "something on its way", fill: "squares that fill up", roll: "the number that turns", slider: "from… to…", ring: "the ring", waves: "two voices", network: "dots that join" },
   },
 };
 let S = null, L = T.ro, sel = null, anchor = null, reaction = null, polling = false;
@@ -173,9 +175,9 @@ function drawBoard() {
       b.onclick = async () => { b.disabled = true; b.textContent = L.drawing; try { const r = await api("/api/play", { id: s.id }); playing[s.id] = r.video + "?t=" + Date.now(); draw(); } catch (e) { b.disabled = false; b.textContent = "▶ " + L.move; } };
       b.textContent = "▶ " + L.move; im.tabIndex = 0; im.alt = L.bigger; im.onclick = () => big(s.image); im.onkeydown = (e) => { if (e.key === "Enter") big(s.image); }; pic.append(im); mv = b;
     }
-    const items = s.items.filter((i) => !(i.kind === "layout" && s.shot && s.shot.background)).map((i) => `${L.sbKinds[i.kind] || i.kind}${i.label ? " «" + i.label.slice(0, 40) + "»" : ""}${i.stays ? " (" + L.stays + ")" : ""}`);
+    const items = s.items.filter((i) => i.kind !== "moment" && !(i.kind === "layout" && s.shot && s.shot.background)).map((i) => `${L.sbKinds[i.kind] || i.kind}${i.label ? " «" + i.label.slice(0, 40) + "»" : ""}${i.stays ? " (" + L.stays + ")" : ""}`);
     const sh = s.shot || {}, tags = el("div", "tags"), tag = (t, k) => tags.append(el("span", k || "", t));
-    if (sh.kind) tag(L.shots[sh.kind], sh.kind); if (sh.background) tag(sh.background.label[S.lang] || sh.background.label.ro); if (sh.camera) tag(L.cam[sh.camera]);
+    if (sh.kind) tag(L.shots[sh.kind], sh.kind); if (sh.background) tag(sh.background.label[S.lang] || sh.background.label.ro); (sh.moments || []).forEach((m) => tag(L.moments[m] || m)); if (sh.light) tag(L.light); if (sh.camera) tag(L.cam[sh.camera]);
     if (sh.sounds) tag(L.heard + " " + sh.sounds.map((x) => L.sounds[x] || x).join(", "));
     c.append(pic, el("div", "when", `${S.scenes.indexOf(s) + 1} · ${mmss(s.t0)}–${mmss(s.t1)}`), tags, el("p", "said", s.words), el("p", "onscreen", `${L.onScreen}: ` + (items.length ? items.join(", ") : L.youOnly)));
     const chips = el("div", "chips");

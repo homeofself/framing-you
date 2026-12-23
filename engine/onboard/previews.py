@@ -23,7 +23,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__)); ENGINE = os.path.dirname(HERE); ROOT = os.path.dirname(ENGINE)
 def _rev():
     h = hashlib.sha1(); e = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); d = os.path.join(e, "looks")
-    for p in [os.path.abspath(__file__)] + [os.path.join(e, x) for x in ("look_surfaces.py", "library.py", "library.yaml")] + [os.path.join(d, x) for x in sorted(os.listdir(d)) if x.endswith(".py")]:
+    for p in [os.path.abspath(__file__)] + [os.path.join(e, x) for x in ("look_surfaces.py", "library.py", "library.yaml", "light.py", "captions.py")] + [os.path.join(d, x) for x in sorted(os.listdir(d)) if x.endswith(".py")]:
         with open(p, "rb") as f: h.update(f.read())
     return h.hexdigest()[:8]
 
@@ -214,8 +214,10 @@ def _board_lines(scenes, words, acc, first, key_zoom, pop):
             own = dict(g, at=None, said_at=g.get("said_at") or sc.get("at"))
             L += _graphic_lines(own, words, acc, first)
         if draws and pop: L.append("gx.snd(T0, 'pop', 'preview graphic')")
-        slow = any(g.get("kind") in ("flow", "icon_list", "search", "look") for g in draws)
-        L.append(f"_stills.append(int(min(T1 - 0.4, T0 + max((T1 - T0) * 0.6, {1.9 if slow else 1.2})) * TL.FPS))")       # drawn, not yet leaving
+        slow = any(g.get("kind") in ("flow", "icon_list", "search", "look", "moment") for g in draws); lit = any(g.get("do") == "flash" for g in draws)
+        if any(g.get("kind") == "moment" and g.get("do") != "flash" for g in draws): L.append("_stills.append(int((T1 - 0.45) * TL.FPS))")      # a moment builds up: its photo is the finished picture
+        elif lit: L.append("_stills.append(int(round(T0 * TL.FPS)) + 1)")                                     # light lasts a few frames: the photo is one of them
+        else: L.append(f"_stills.append(int(min(T1 - 0.4, T0 + max((T1 - T0) * 0.6, {1.9 if slow else 1.2})) * TL.FPS))")       # drawn, not yet leaving
         if i == zoom_at: L += ["_a, _b = T0 + 0.3, min(T0 + 3.0, LIM)", "if _b - _a > 1.0: rhythm.idea(_a, _b, 'preview idea')"]
     L += ["_stills = [min(TL.N - 1, max(0, k)) for k in _stills]",
           "with open('stills.json', 'w', encoding='utf-8') as fh: json.dump(_stills, fh)"]
@@ -259,6 +261,19 @@ def _graphic_lines(g, words, acc, first):
         elif g.get("do") == "headline": L.append(f"looks.headline(T0, T1, {_py(_sentence(words, g.get('text'), g.get('said_at') or g.get('at'), acc))}, [T0 + 0.5], place={_py(g.get('place') or 'full')})")
         elif g.get("do") == "number": L.append(f"looks.number(T0, T1, {_py(txt)}, {_py(str(g.get('label') or ''))}, {lk})")
         else: L.append(f"looks.{'ending' if g.get('do') == 'ending' else 'title'}(T0, T1, {_py(txt)}, {_py(g.get('sub'))}, {lk})")
+    elif k == "moment":               # a small moment (looks.MOMENTS) with their words; the figures are counted here: words said, frames in the clip
+        do, it = g.get("do"), [str(x) for x in g.get("items") or []]; mid = "T0 + (T1 - T0) * 0.4"
+        if do == "tags": L.append(f"looks.tags(T0, T1, {_py(it)})")
+        elif do == "call": L.append(f"looks.call(T0, T1, {_py(g.get('text'))}, {_py(g.get('sub') or '')})")
+        elif do == "send": L.append(f"looks.send(T0, T1, {_py(it[0])}, {_py(it[1])}, at={mid})")
+        elif do == "fill": L.append(f"looks.fill(T0, T1, {float(g.get('share', 0.7))})")
+        elif do == "roll": L.append(f"looks.roll(T0, T1, {_py(it[0])}, {_py(it[1])}, at={mid})")
+        elif do == "slider": L.append(f"looks.slider(T0, T1, '0', {_py(str(len(words)))}, {_py(g.get('label') or '')}, at={mid})")
+        elif do == "ring": L.append(f"looks.ring(T0, T1, {_py(g.get('text'))}, {_py(it)})")
+        elif do == "waves": L.append(f"looks.waves(T0, T1, {_py(it[0])}, {_py(it[1])}, at={mid})")
+        elif do == "network": L.append(f"looks.network(T0, T1, str(TL.N), {_py(g.get('label') or '')})")
+        elif do == "flash": L.append("looks.flash(T0, 'edge')")
+        else: L.append(f"looks.{do}(T0, T1)")
     elif k == "layout":
         L.append(f"X.background(T0, min(END - 0.2, LIM, T0 + 4.5), mode={_py(g.get('mode', 'split'))}, bg={_py(g.get('bg', 'dark'))}, note='preview layout')")
         L.append("T1 = min(END - 0.2, LIM, T0 + 4.5)")
@@ -457,7 +472,7 @@ class Previews:
         c = self.clip_for(fmt)
         if not c: return {"state": "error", "error": "no clip uploaded"}
         style = _merge(self.base_style(), overrides or {}); style = _merge(style, {"rhythm": {"key_zoom": "none"}})      # movement can't show in a still
-        spec = {"rev": REV, "clip": c["name"], "size": os.path.getsize(os.path.join(self.test, c["name"])), "style": style, "scenes": scenes, "pair": pair}
+        spec = {"rev": REV, "clip": c["name"], "size": os.path.getsize(os.path.join(self.test, c["name"])), "style": style, "scenes": scenes, "pair": pair, **({"fixes": self.fixes()} if self.fixes() else {})}
         key = "b" + hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:15]
         n = 1 if pair else len(scenes); urls = [f"/preview/{key}_{i}.jpg" for i in range(n)]
         if all(os.path.exists(os.path.join(self.out, f"{key}_{i}.jpg")) for i in range(n)): self.full[key] = {"state": "done", "stills": urls}
@@ -473,12 +488,32 @@ class Previews:
         fs = [os.path.join(self.out, os.path.basename(j["stills"][0])) for j in (x or {}).values() if (j or {}).get("state") == "done" and j.get("stills")]
         return len(fs) == 2 and all(map(os.path.exists, fs)) and same_photo(*fs)
 
+    def spoken(self):
+        """the language they speak in the clip: the words drawn in a photo are in it, whatever the language of the page"""
+        c = self.clip_for(); f = os.path.join(self._proj(c["name"]), "prep.json") if c else ""
+        return "en" if f and os.path.exists(f) and _jload(f).get("language") == "en" else "ro" if f and os.path.exists(f) else "en" if self.answers().get("A1") == "en" else "ro"
+
+    def fixes(self):
+        """{misheard: right} from taste/storyboard.yaml (`fixes: [[heard, right]]`): the assistant reads the transcript, so the photos spell it right"""
+        try:
+            with open(os.path.join(self.profile, "taste", "storyboard.yaml"), encoding="utf-8") as f: return {str(a): str(b) for a, b in (yaml.safe_load(f) or {}).get("fixes") or []}
+        except (OSError, ValueError, TypeError, yaml.YAMLError): return {}
+
+    def _respell(self, fd):
+        fx = self.fixes()
+        for p in (os.path.join(fd, "window.json"), os.path.join(fd, "work", "words_final.json")) if fx else ():
+            d = _jload(p); ws = d["words"] if isinstance(d, dict) else d; n = 0
+            for w in ws:
+                m = re.fullmatch(r"(\W*)(.*?)(\W*)", w["w"], flags=re.S)
+                if m and m[2] in fx: w["w"] = m[1] + fx[m[2]] + m[3]; n += 1
+            if n: _jsave(p, d)
+
     def _do_board(self, key, spec):
         self.full[key] = {"state": "running"}
         d = self._proj(spec["clip"]); fd = os.path.join(d, "full"); work = os.path.join(fd, "work")
         with _one_at_a_time(os.path.join(d, ".rendering")):
             if not os.path.exists(os.path.join(fd, "window.json")): self._do_window(spec["clip"])
-            win = _jload(os.path.join(fd, "window.json")); style = spec["style"]
+            self._respell(fd); win = _jload(os.path.join(fd, "window.json")); style = spec["style"]
             with open(os.path.join(fd, "edit.py"), "w", encoding="utf-8") as f: f.write(edit_py(spec["pair"].get("graphic"), win["words"], win["end"], "none", False, spec["pair"]) if spec.get("pair") else edit_py({"kind": "board", "scenes": spec["scenes"]}, win["words"], win["end"], "none", False))
             if os.path.exists(os.path.join(work, ".gfx_key")): os.remove(os.path.join(work, ".gfx_key"))   # only single frames get drawn now
             env = dict(os.environ, FYEM_PROJECT=fd, PYTHONPATH=ENGINE + os.pathsep + os.environ.get("PYTHONPATH", ""), FYEM_STYLE=json.dumps(style, ensure_ascii=False))

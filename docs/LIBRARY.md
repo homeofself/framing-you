@@ -48,6 +48,8 @@ L.strike(t0, t1, "PERFECT", at=T("perfect"))                                    
 L.mark("arrow", t0, t1, tail=(300, 500), head=(560, 700))                                  # one mark, anywhere; box=(x0, y0, x1, y1) for a circle
 ```
 
+More pages that move once (a number on a slider, a ring of names, two voices, dots that join, digits that turn) are in [LOOKS.md](LOOKS.md), "Small moments".
+
 Every one takes `place="full"`, `"split"` (half a screen, with them under it) or `"auto"`, and `bg="dark_grid"` (an id). Without `bg` the pages
 follow the surface the creator chose, dark and light by turns. A clipping quotes only what is really written somewhere: name the source, never invent one.
 

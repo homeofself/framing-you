@@ -15,13 +15,27 @@ seconds at a time and never more than the share the creator chose.
     L.zoom(T("key"), 1.4)                                                # one push in (or out=True) of 1-2 s, held to the cut, with its sound
     every one takes look="paper" (another look for once) and place="auto|room|above|full"
 
+    # around them while they talk, and graphics that move once (docs/LOOKS.md, "Moments"); with any look
+    L.tags(T("key"), T("end"), [("parola", T("parola")), ("SMS", T("sms"), "x")])    # ticked as they are said; "x" = crossed out
+    L.corners(T("never"), T("again", end=True))                          # thin corners close in around the face, for one strong line
+    L.call(T("calls"), T("end"), "Banca", "te sună")                     # a call comes in, beside the face
+    L.send(T("photos"), T("end"), "photo", "disk", at=T("drive"))        # icon, dots on their way, icon
+    L.fill(T("full"), T("end"), 0.8, "din spațiu")                       # little squares fill up to a share they say
+    L.roll(T("year"), T("end"), 2026, 2027, at=T("2027"))                # the number turns into the next one, behind the head (or place="full")
+    L.slider(t0, t1, "10.000", "500", "mașini", at=T("500"))             # from one value to the other, with a slider
+    L.ring(t0, t1, "același sistem", [("Ana", T("Ana")), ...])           # names on a circle, joined as they are said
+    L.waves(t0, t1, "vocea ta", "copia ei", at=T("copia"))               # two voices; the first is their own recording
+    L.network(t0, t1, "1.200", "de oameni")                              # dots spread and join while the number counts up
+    L.flash(T("so"))                                                     # a flash of light, on the cut where a new part begins
+
 place: room = in their room, above and behind the head · above = the picture moves down and the look's own surface opens above it (a close
 shot: there is no room above the head) · full = the whole frame for a few seconds (rare: graphics.full_screen_max) · auto = room when there
 is room, else above; in "cards" auto = full. split (cards) = half a screen: the surface above, the person below, cut in and out."""
 import config
+import light
 import rhythm
 import timeline as TL
-from . import kit, depth, paper, lines, page, world, cards
+from . import kit, depth, paper, lines, page, world, cards, around, moving
 
 LOOKS = {"cards": cards, "depth": depth, "paper": paper.Paper(), "scrapbook": paper.Scrapbook(), "lines": lines, "page": page, "world": world}
 KINDS = ("title", "points", "number", "photo", "ending")
@@ -58,10 +72,43 @@ def _stars(text, look): return text if look_of(look) is cards else str(text).rep
 # ---- the cards' own scenes, with any look; bg = a background of engine/library.yaml, else the creator's own two in turn -----------------------
 def _timed(items, t0, t1, n): return [(i, t0 + 0.4 + j * min(0.8, (t1 - t0) * 0.6 / max(1, len(items)))) if isinstance(i, str) else (i[0], max(t0, i[1])) for j, i in enumerate(items)][:n]
 def headline(t0, t1, text, marks=(), source="", place="full", bg=None): return _run("headline", t0, t1, "cards", place, text, marks, source, bg=bg)
-def hub(t0, t1, centre, items, place="full", bg=None): return _run("hub", t0, t1, "cards", place, centre, _timed(items, t0, t1, 5), bg=bg)
+def hub(t0, t1, centre, items, place="full", bg=None): return _run("hub", t0, t1, "cards", place, centre, _timed(items, t0, t1, 6), bg=bg)
 def versus(t0, t1, left, right, at=None, place="full", bg=None): return _run("compare", t0, t1, "cards", place, left, right, at, bg=bg)
 def strike(t0, t1, text, at=None): WINDOWS.append(dict(t0=t0, t1=t1, kind="strike", full=False)); return cards.strike(t0, t1, text, at)
 def mark(id, t0, t1, box=None, tail=None, head=None, **kw): return cards.mark(t0, t1, id, box, tail, head, **kw)
+
+
+# ---- moments: around them (around.py), and what moves once (moving.py), with any look ----------------------------------------------------------
+MOMENTS = ("tags", "corners", "call", "send", "fill", "roll", "slider", "ring", "waves", "network", "flash")      # style graphics.moments: the ones the creator keeps
+FLASHES = []                    # settled on the cuts by layers.render
+
+
+def _moment(kind, t0, t1, full=False):
+    keep = config.S("graphics.moments", "")
+    if isinstance(keep, (list, tuple)) and kind not in keep: print(f"  LOOK CHECK: {kind} at {t0:.1f} s: the creator left this one out (graphics.moments): take it out")
+    t0 = max(0.0, t0); t1 = min(t1, TL.N / TL.FPS); WINDOWS.append(dict(t0=t0, t1=t1, kind=kind, full=full)); return t0, t1
+
+
+def tags(t0, t1, items):
+    """items = ["a", ("b", T("b")), ("c", T("c"), "x")]: up to 4 short words above the head, "x" = crossed out"""
+    step = min(0.7, (t1 - t0) * 0.5 / max(1, len(items))); out = [(i, t0 + 0.05 + j * step, False) if isinstance(i, str) else (i[0], max(t0, i[1]), len(i) > 2 and bool(i[2])) for j, i in enumerate(items)][:4]
+    return around.tags(*_moment("tags", t0, t1), out)
+def corners(t0, t1): return around.corners(*_moment("corners", t0, t1))
+def call(t0, t1, who, sub="", side="auto"): return around.call(*_moment("call", t0, t1), str(who), sub, side)
+def send(t0, t1, a, b, at=None, labels=("", "")): return around.send(*_moment("send", t0, t1), a, b, at, labels)
+def fill(t0, t1, share, label=""): return around.fill(*_moment("fill", t0, t1), float(share), label)
+def roll(t0, t1, a, b, label="", at=None, place="room", bg=None): return moving.roll(*_moment("roll", t0, t1, place == "full"), a, b, label, at, place, bg)
+def slider(t0, t1, a, b, label="", at=None, place="full", bg=None): return moving.slider(*_moment("slider", t0, t1, place == "full"), a, b, label, at, place, bg)
+def ring(t0, t1, centre, items, place="full", bg=None): return moving.ring(*_moment("ring", t0, t1, place == "full"), centre, _timed(items, t0, t1, 6), place, bg)
+def waves(t0, t1, a, b, at=None, place="full", bg=None): return moving.waves(*_moment("waves", t0, t1, place == "full"), a, b, at, place, bg)
+def network(t0, t1, num, label="", place="full", bg=None): return moving.network(*_moment("network", t0, t1, place == "full"), num, label, place, bg)
+
+
+def flash(t0, kind="auto"):
+    """a flash of light on the cut nearest to t0 (light.py): kind = edge | soft | white; auto = edge and soft in turn. Only where a new part begins"""
+    if kind == "auto": kind = ("edge", "soft")[len(FLASHES) % 2]
+    if kind not in light.KINDS: raise ValueError(f"flash: {kind!r} is not one of {', '.join(light.KINDS)}")
+    _moment("flash", t0, t0); WINDOWS.pop(); FLASHES.append(dict(t=round(float(t0), 3), kind=kind, seed=len(FLASHES) + 1))
 
 
 def zoom(t0, d=1.4, to=None, out=False, note="zoom"):

@@ -5,15 +5,16 @@ Two storyboards, both on the creator's own computer: one chooses their look, onc
 ## 1. In the onboarding: choosing the look (step V8)
 
 Their next video as eight photos of their own clip, in order, made from four scenes: `hook`, `point`, `example`, `ending`, with them alone in
-between. Eight categories, defined in [`engine/onboard/board.yaml`](../engine/onboard/board.yaml):
+between. Nine categories, defined in [`engine/onboard/board.yaml`](../engine/onboard/board.yaml):
 
 | Category | Options |
 |---|---|
 | graphics (how ideas look) | the looks: cards, depth, paper, scrapbook, lines, page, world ([LOOKS.md](LOOKS.md)) |
 | surface (the backgrounds of `cards`) | grid, crumpled, plain, newspaper, desk, blueprint ([LIBRARY.md](LIBRARY.md)) |
-| text | serif, editorial, bold, clean, hand, mono |
+| text | serif, editorial, bold, clean, hand, mono, keyword (1–2 words; the key one alone and large) |
 | colour | brand, images, warm, white, fresh, strong |
 | amount | none (only them and the captions), few (about 20% of a video), more (about 40%) |
+| moments (small ones; several can be chosen) | tags, corners, call, send, fill, roll, slider, ring, waves, network, flash ([LOOKS.md](LOOKS.md)) |
 | marks | marker, pen, chalk |
 | motion | push (moves in once, then holds to the cut), still, punchy (nearer on the cut) |
 | sound | moves (zoom and page changes), full (words too), none |
@@ -30,10 +31,13 @@ scenes:
   - {role: example, at: "trebuie", title: "Primul pas", points: ["mic", "azi"], number: "5 min"}
   - {role: ending, at: "treaba", title: "Începe azi", points: ["scrie", "fă"]}
 recommend: {graphics: cards, surface: grid, text: serif, colour: brand, amount: few, marks: marker, motion: push, sound: moves}
+fixes: [["iutub", "YouTube"]]     # optional: a word the transcript misheard, so that the photos spell it right
 why: {text: "one line, in their language", graphics: "…", motion: "…", colour: "…"}
 ```
 
-`at` is a word said inside the preview window, in order. Titles are short enough to read on a phone. The chosen looks become style
+`at` is a word said inside the preview window, in order. Titles are short enough to read on a phone. `moments` may be left out: all of them are
+then offered as chosen, and the creator taps what they don't want. The numbers in those photos are true ones (this year, how many words they say
+in the clip). The chosen looks become style
 values (`board.style_of`), the look and the amount as `graphics.look` and `graphics.amount`. The page shows photos, never
 videos: a beginner decides faster on a photo, and nothing plays at the same time as something else.
 
@@ -51,7 +55,7 @@ storyboard in the onboarding; add it by hand to turn it on for anyone else, dele
 A **scene** is a stretch of speech: it ends at the end of a sentence or a pause once it is 3 s long, earlier when something new appears
 on screen, and never lasts more than 7 s. A background is always a
 scene of its own. On the page each scene has its photo, its number and time, what kind of shot it is (**you**, **text behind you**, **half a screen**, **full
-screen**, **footage**), its background, its camera move and its sounds, then the words said and what appears. The creator can:
+screen**, **footage**), its background, its small moments, the flash of light that opens it, its camera move and its sounds, then the words said and what appears. The creator can:
 
 - tap the photo to see it large, or press *See it move* to play that one scene with its sound (drawn then: about 50 s for a 7 s scene);
 - mark it **good**, ask for a **change** (with a note) or **remove** what is on it;

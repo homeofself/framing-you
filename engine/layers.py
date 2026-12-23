@@ -11,6 +11,7 @@ import onscreen
 import rhythm
 import config
 import legible
+import light
 import handmade.motion as HM          # the handmade motion layer (style handmade:), off unless strength > 0
 
 # ---- head guard: the face must never be covered (graphics below the chin may be in front) ---------------------------------
@@ -68,6 +69,26 @@ def check_camera():
         here = [m for m in moves if r["start"] - 0.02 <= m[0] < r["end"] - 0.02]
         if len(here) > int(config.S("camera.per_shot", 1)): print(f"CAMERA CHECK: {len(here)} camera moves in the shot {r['start']:.1f}-{r['end']:.1f} s ({', '.join(f'{m[2]} {m[0]:.1f} s' for m in here)}): one until the next cut, keep the strongest", flush=True)
 
+def settle_light():
+    """the flashes of light (looks.flash) land on the cut they were meant for: a shot, a page or B-roll that begins or ends there -> TL.WIN["flash"]"""
+    if "looks" not in sys.modules or not sys.modules["looks"].FLASHES: return []
+    fl = sys.modules["looks"].FLASHES; cuts = [r["start"] for r in TL.RUNS] + [x for w in TL.WIN.get("bg", []) if not w.get("ease") for x in (w["t0"], w["t1"])] + [x for b in TL.WIN.get("broll", []) for x in b[:2]]; out = []
+    for w in sorted(fl, key=lambda w: w["t"]):
+        c = min(cuts, key=lambda c: abs(c - w["t"]))
+        if abs(c - w["t"]) > 0.35: print(f"  LIGHT CHECK: the flash at {w['t']:.1f} s is in the middle of a shot: put it on a cut where a new part begins", flush=True); c = w["t"]
+        out.append(dict(w, t=round(c, 3)))
+    for a, b in zip(out, out[1:]):
+        if b["t"] - a["t"] < 4: print(f"  LIGHT CHECK: flashes at {a['t']:.1f} and {b['t']:.1f} s: too close, at least 4 s apart", flush=True)
+    most = max(1, round(TL.N / TL.FPS / 10))
+    if len(out) > most: print(f"  LIGHT CHECK: {len(out)} flashes in {TL.N / TL.FPS:.0f} s, at most {most}: only where a new part begins", flush=True)
+    TL.WIN["flash"] = out; return out
+
+def light_sounds(flashes, heard):
+    """a soft whoosh under a flash, unless something already whooshes on that cut"""
+    if not config.S("sound.moves", True): return []
+    near = lambda t: any(str(e.get("name", "")).startswith("whoosh") and abs(e["t"] - t) < 0.2 for e in heard)
+    return [dict(t=w["t"], type="lib", name="whoosh_4", note="flash of light", gain_db=config.S("sound.whoosh_db", -15) - 2, align="peak") for w in flashes if not near(w["t"])]
+
 def camera_sounds():
     """the zoom sound under every camera move of 1-2 s, as long as the move (sfx.py follows its speed)"""
     if not (config.S("sound.moves", True) and config.S("camera.sound", True)): return []
@@ -75,6 +96,7 @@ def camera_sounds():
     return [dict(t=round(t, 3), type="zoom", note="zoom out" if o else "zoom in", d=round(d, 3), out=bool(o)) for t, d, o in ws]
 
 def render():
+    flashes = settle_light()
     with open("windows.json", "w", encoding="utf-8") as fh: json.dump(TL.WIN, fh, indent=0)   # background layouts + full-screen B-roll, for captions / render
     onscreen.save(gx.SC)                                              # the words drawn on screen, for captions.hide_repeated
     busy = [(t0, t1) for t0, t1, _ in S.POPS] + [(sc["t_in"], sc["t_out"] + 0.45) for sc in gx.SC]
@@ -88,6 +110,7 @@ def render():
     photo_runs = [r["id"] for r in TL.RUNS if r in runs_with_layer() or any(TL.f(a) < r["f1"] and TL.f(b) > r["f0"] for a, b in bgw)]   # every shot with graphics behind the speaker (head rule) or a background layout gets a cutout
     open("matte_runs.txt", "w").write(" ".join(photo_runs))
     ev = [dict(t=round(e["t"], 3), type=e["type"], note=e["note"], **({"d": e["d"]} if "d" in e else {})) for e in S.SOUNDS if e["type"] in ("pop", "marker")] + gx.SND + camera_sounds()
+    ev += light_sounds(flashes, ev)
     json.dump(sorted(ev, key=lambda e: e["t"]), open("sfx_events.json", "w"), ensure_ascii=False, indent=0)
     json.dump([dict(t0=round(a, 3), t1=round(b, 3), name=n) for a, b, n in gx.SCENES], open("scenes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)   # the review page names what is drawn at a moment
     print(len(S.POPS), "pictures,", len(gx.SCENES), "doodle scenes,", len(ev), "sounds; pictures in shots", photo_runs)

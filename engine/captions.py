@@ -72,6 +72,18 @@ elif PHRASE:      # subtitle lines (16:9 default): a phrase per line, up to max_
                 _flush(); cur = []
         cur.append(w)
     _flush()
+ALONE = CS.get("key_word", "inline") == "alone"      # the key word by itself, large (captions.key_word)
+if ALONE and PHRASE:                                 # a phrase is cut around its key word: what comes before, the word, what comes after
+    _cutp = []
+    for c in chunks:
+        ws = [w for w in W if c["s"] - 1e-6 <= w["s"] and w["e"] <= c["e"] + 1e-6]; hit = [i for i, w in enumerate(ws) if _k(w["w"]) in ACCENT_ANY]
+        if not hit or len(ws) != len(c["text"].split()): _cutp.append(c); continue
+        a = 0; n0 = len(_cutp)
+        for i in hit + [len(ws)]:
+            for g, acc in ((ws[a:i], None), (ws[i:i + 1], "key")):
+                if g: _cutp.append(dict(c, text=clean(" ".join(x["w"] for x in g)), s=g[0]["s"], e=g[-1]["e"], acc=acc, **({"part": True} if len(_cutp) > n0 else {})))
+            a = i + 1
+    chunks = _cutp
 def seg_start_frame(t):
     seg = [g for g in SEGS if g["T"] - 0.06 <= t]
     return f(seg[-1]["P"]) if seg else 0
@@ -110,6 +122,12 @@ chunks = _cut
 for _c in chunks:                                          # over a light full-screen look: dark letters
     _w = _bg_at(min(N - 1, (_c["f0"] + _c["f1"]) // 2))
     if _w and _w["mode"] == "full" and _w.get("light"): _c["ink"] = "dark"
+if ALONE:
+    for _c in chunks:
+        if _c["acc"] in ("y", "big", "it", "key"): _c["acc"] = "key"
+def key_word(text, size, ink):
+    """the key word alone: the accent font, large, in the captions' own colour (never the accent colour: that one belongs to the graphics)"""
+    im, asc = render(text, int(size * float(CS.get("key_scale", 1.9))), "ExtraBold", ink, shadow=ink == TXT); return im, asc
 def render(text, size, weight, color, track=0.0, shadow=True):
     font = ImageFont.truetype(FONT[weight], size)
     adv = [font.getlength(ch) for ch in text]; sp = track * size
@@ -256,7 +274,8 @@ MAXW = CS["max_width"]
 for k, c in enumerate(chunks):
     big = c["acc"] == "big"; yel = c["acc"] == "y"; size = CS["big_size"] if big else CS["size"]; _PT[0] = 0
     while True:
-        if PHRASE: im, asc = render_line(c["text"], size, c.get("ink") == "dark")
+        if c["acc"] == "key": im, asc = key_word(c["text"], size, (24, 22, 20, 255) if c.get("ink") == "dark" else TXT)
+        elif PHRASE: im, asc = render_line(c["text"], size, c.get("ink") == "dark")
         elif big: im, asc = render(c["text"].upper(), size, "ExtraBold", ACC, 0.0)
         elif c.get("ink") == "dark": im, asc = render(c["text"], size, "Bold", (24, 22, 20, 255), shadow=False)   # on the white B-roll
         elif yel and HL:
@@ -273,6 +292,7 @@ for k, c in enumerate(chunks):
     c["x"] = int(config.CX - wid / 2); c["y"] = int(cy - 30 - _PT[0] - asc * 0.62)
     rows = np.where(np.array(im.split()[3]) > 40)[0]
     c["g0"], c["g1"] = int(rows[0]), int(rows[-1])            # glyph rows inside the png (accents and commas included)
+    if c["acc"] == "key": _al = np.array(ImageFont.truetype(FONT["ExtraBold"], int(size * float(CS.get("key_scale", 1.9)))).getbbox("H")); c["cap"] = [int(30 + _al[1]), int(30 + _al[3])]      # its capital height: the line it stands on
     if PHRASE and not config.PORTRAIT: c["y"] = int(config.H - CS["bottom_margin"] - asc - 30 - _PT[0])   # 16:9 subtitle: baseline bottom_margin above the frame bottom
     c["png"] = f"cap/{k:03d}.png"; im.save(c["png"])
 # Hair rule (fear): the top captions stay clear of the top of the head. Hair top per frame ~ face box top - 0.29 x box
@@ -323,6 +343,8 @@ if config.PORTRAIT:
     _ref = float(np.median([c["y"] + c["g0"] for c in chunks if c["acc"] != "big"]))
     for c in chunks:
         c["dy"] = int(round(Y_FIX - _ref)); c["y"] += c["dy"]
+    for c in chunks:                                       # the large word stands on the same line: its middle a little lower, its top never above it
+        if c["acc"] == "key": c["y"] = int(min(Y_FIX - 0.10 * CS["size"], 1350 - c["cap"][1]) - c["cap"][0]); c["y"] = max(c["y"], Y_FIX - c["g0"] - int(0.12 * CS["size"]))
     print("captions: one fixed line, glyph top", Y_FIX, "(median chin", int(np.median(_ch)), ")")
     for c in chunks:                                       # the picture moved down (background layout): the line moves with the chin
         sh = max(_shift(k) for k in range(c["f0"], max(c["f0"] + 1, c["f1"])))
@@ -349,10 +371,11 @@ if config.PORTRAIT and (_WIN.get("bg") or _WIN.get("push")):   # words never tou
         y = int(max(chin(r["id"], k - r["f0"]) for r in RUNS for k in range(max(r["f0"], c["f0"]), min(r["f1"], c["f1"])))) + 14 - c["g0"]
         if y + c["g1"] <= config.H - 250: c["y"] = y; _bad.remove(c)
     if _bad: print(f"CHIN CHECK: {len(_bad)} caption(s) touch the chin while the picture is moved down ({_bad[0]['f0'] / FPS:.1f} s): a smaller drop, or keep the picture where it is", flush=True)
-def _once(cs):                                              # a caption that goes on in the other ink is one caption (.srt, reading time)
+def _once(cs, parts=False):                                              # a caption that goes on in the other ink is one caption (.srt, reading time)
     out = []
     for c in cs:
         if c.get("cont") and out: out[-1]["f1"] = c["f1"]
+        elif parts and c.get("part") and out: out[-1]["f1"] = c["f1"]; out[-1]["text"] += " " + c["text"]      # the .srt keeps the phrase whole
         else: out.append(dict(c))
     return out
 legible.captions(_once(burned), FPS)
@@ -360,7 +383,7 @@ json.dump(burned, open("captions.json", "w"), ensure_ascii=False, indent=1)
 def ts(fr):
     t = fr / FPS; return f"{int(t // 3600):02d}:{int(t % 3600 // 60):02d}:{int(t % 60):02d},{int(round((t % 1) * 1000)):03d}"
 os.makedirs(config.OUT, exist_ok=True)
-_said = _once(chunks)
+_said = _once(chunks, True)
 open(os.path.join(config.OUT, f"{config.NAME}.srt"), "w").write("\n".join(f"{i}\n{ts(c['f0'])} --> {ts(c['f1'])}\n{c['text']}\n" for i, c in enumerate(_said, 1)))
 for c in chunks: print(f"{c['f0']:4d}-{c['f1']:4d} {c['run']:3s} {c['acc'] or '':3s} {c['text']:28s} y{c['y'] + c['g0']}-{c['y'] + c['g1']} {'up ' + str(c['up']) if c.get('up') else ''}")
 print(len(chunks), "chunks;", sum(1 for c in chunks if c["acc"]), "accents")

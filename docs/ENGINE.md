@@ -79,6 +79,8 @@ the one camera move of a shot: it holds to the next cut and is heard with a zoom
 - **Caption lines.** `captions.mode: words` = 1–2 words at a time; `phrase` = lines. With `break_by: meaning` a line never ends on a word
   that leans on the next one ("de", "și", "the"), never leaves a lonely word, and stays up long enough (`engine/phrases.py`; the word
   lists are `glue:` in `engine/lang/`). For 9:16 a good start is `{mode: phrase, break_by: meaning, max_chars: 24, max_words: 5, size: 72, max_width: 940}`.
+- **The key word alone.** `captions.key_word: alone` takes the accent words out of the line and shows each by itself, `captions.key_scale` times larger, in
+  the accent font and the captions' own colour; it rises into place in six frames. The `.srt` keeps the sentence whole. In the onboarding: "One big word".
 - **TEXT CHECK.** After the graphics and captions steps the engine names every text that is too small for a phone, gone before it can be
   read, or under the app's header and buttons (`engine/legible.py`, limits in `legibility:`). It changes nothing: fix `edit.py` or the
   style before showing the video. HEAD CHECK does the same for the face.

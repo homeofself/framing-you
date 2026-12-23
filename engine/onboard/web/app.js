@@ -363,9 +363,9 @@ const U4 = {
         finish: "Finalizează", finishing: "Se salvează…", notYet: "Mai e un pas înainte: întoarce-te și alege stilul, apoi fă testul ochiului.", dl: "Descarcă stilul tău (.md)",
         savedAll: "Gata, stilul tău e salvat. Poți închide pagina.", nextVideo: "Întoarce-te la asistent și dă-i primul tău video filmat. Dacă mai desenează grafică din capturile tale, ți-o arată separat.",
         scene: { hook: "Începutul", point: "Ideea", example: "Exemplul", ending: "Finalul" },
-        kind: { you: "tu", room: "text în spatele tău", split: "jumătate de ecran", full: "ecran plin", graphic: "grafică" },
+        kind: { you: "tu", around: "tu, cu ceva mic", room: "text în spatele tău", split: "jumătate de ecran", full: "ecran plin", graphic: "grafică" },
         film: "Videoul tău, cadru cu cadru", tapPhoto: "Atinge o poză ca să o vezi mare.", boardWait: "Desenez pozele pe clipul tău…", drawing: "se desenează…", bigger: "Vezi mai mare",
-        moreOpts: "Mai multe opțiuni (sunt deja alese)", listen: "Ascultă", beforeAfter: ["înainte", "după"], three: ["intră", "stă", "iese"], rec: "✦ recomandat" },
+        moreOpts: "Mai multe opțiuni (sunt deja alese)", listen: "Ascultă", beforeAfter: ["înainte", "după"], three: ["intră", "stă", "iese"], keptN: (n, m) => n === m ? "toate" : n ? `${n} din ${m}` : "niciunul", rec: "✦ recomandat" },
   en: { waiting: "Your assistant is preparing this. It appears here by itself.", rendering: "rendering on your clip…", queued: "waiting…", err: "could not render", noClip: "Your clip is missing: tell your assistant.",
         pick: "I pick this", mix: "Or take parts of two:", axis: { type: "Type", density: "Density", motion: "Motion", sound: "Sound", colour: "Colour" }, seeMix: "See the mix", confirm: "Confirm the direction",
         chosen: "Direction chosen ✓", builtFrom: "Built from:", tap: "Tap the word that matters", hit: "I guessed it ✓", miss: "I guessed wrong",
@@ -374,9 +374,9 @@ const U4 = {
         finish: "Finish", finishing: "Saving…", notYet: "One step is missing: go back, choose your look, then take the eye test.", dl: "Download your style (.md)",
         savedAll: "Done, your look is saved. You can close this page.", nextVideo: "Go back to your assistant and give it your first filmed video. If it is still drawing graphics from your screenshots, it will show them to you separately.",
         scene: { hook: "The opening", point: "The idea", example: "The example", ending: "The ending" },
-        kind: { you: "you", room: "text behind you", split: "half a screen", full: "full screen", graphic: "graphic" },
+        kind: { you: "you", around: "you, something small", room: "text behind you", split: "half a screen", full: "full screen", graphic: "graphic" },
         film: "Your video, shot by shot", tapPhoto: "Tap a photo to see it big.", boardWait: "Drawing the photos on your clip…", drawing: "drawing…", bigger: "See it bigger",
-        moreOpts: "More options (already chosen for you)", listen: "Listen", beforeAfter: ["before", "after"], three: ["coming in", "on screen", "going out"], rec: "✦ recommended" },
+        moreOpts: "More options (already chosen for you)", listen: "Listen", beforeAfter: ["before", "after"], three: ["coming in", "on screen", "going out"], keptN: (n, m) => n === m ? "all of them" : n ? `${n} of ${m}` : "none", rec: "✦ recommended" },
 };
 const t4 = k => U4[lang][k];
 const T = { polls: [], done: false, doc: null, file: null, mix: null };
@@ -501,6 +501,7 @@ let playing = null;
 function hear(urls) {                              // one after another, and only one sound at a time
   if (playing) playing.pause(); const a = new Audio(urls[0]); playing = a; if (urls.length > 1) a.onended = () => { if (playing === a) hear(urls.slice(1)); }; a.play();
 }
+const shown = (c, pick) => !c.only || Object.entries(c.only).every(([k, v]) => [].concat(v).includes(pick[k]));      // a category that only makes sense with some answers of another
 // ---- their look: the video as photos of their own clip, and every option as a photo. What I recommend is already chosen
 async function rBoard(s, root) {
   const strip = h("div", { class: "strip" }), cats = h("div"), more = h("details", { class: "moreopts" }); setNext(false);
@@ -508,7 +509,12 @@ async function rBoard(s, root) {
   if (!D.ready) { const old = await (await fetch("/api/taste/directions")).json(); if (old.ready) return rDirections(s, root); }   // a profile from before the storyboard
   const wait = h("p", { class: "sum" }, t4("waiting")); root.append(wait, strip, cats, more);
   let pick = null, P = null, photos = {}, asked = 0;
-  const choose = (c, o) => { if (pick[c] === o) return; pick = { ...pick, [c]: o }; paintCats(); load(); };
+  const isOn = (c, o) => c.multi ? (pick[c.id] || []).includes(o.id) : pick[c.id] === o.id;
+  const choose = (c, o) => {
+    if (c.multi) pick = { ...pick, [c.id]: c.options.map(x => x.id).filter(x => (x === o.id) !== (pick[c.id] || []).includes(x)) };      // a tap takes it out, another brings it back
+    else if (pick[c.id] === o.id) return; else pick = { ...pick, [c.id]: o.id };
+    paintCats(); load();
+  };
   const paintStrip = () => {
     strip.innerHTML = ""; if (!P) { strip.append(h("p", { class: "sum" }, D.preview === undefined ? t4("noClip") : t4("drawing"))); return; }
     strip.classList.toggle("busy", P.state !== "done"); strip.append(h("div", { class: "strip-h" }, h("b", {}, t4("film")), h("small", { role: "status" }, P.state === "error" ? (P.error || t4("err")) : P.state === "done" ? t4("tapPhoto") : t4("boardWait"))), film(P, D));
@@ -520,20 +526,20 @@ async function rBoard(s, root) {
   };
   const face = () => (P && P.stills[0]) || null;
   const pictures = (c, o) => {
-    if (c.show === "look" || c.show === "text") { const j = (photos[c.id] || {})[o.id]; return h("span", { class: "pics" }, j && j.still ? h("img", { src: j.still, alt: "" }) : h("span", { class: "ph" }, j && j.state === "error" ? t4("err") : t4("drawing"))); }
+    if (c.show === "look" || c.show === "text" || c.show === "moments") { const j = (photos[c.id] || {})[o.id]; return h("span", { class: "pics" }, j && j.still ? h("img", { src: j.still, alt: "" }) : h("span", { class: "ph" }, j && j.state === "error" ? t4("err") : t4("drawing"))); }
     if (o.photos) return h("span", { class: "pics" }, o.photos.map(u => h("img", { src: u, alt: "", loading: "lazy" })));
     if (c.show === "camera") return h("span", { class: "pics cam" }, o.zoom.map((z, i) => h("span", { class: "crop", "data-n": o.zoom.length > 1 ? t4("beforeAfter")[i] : "" }, face() ? h("img", { src: face(), alt: "", style: `transform:scale(${z === 1 ? 1 : 1 + (z - 1) * 2})` }) : h("span", { class: "ph" }))));
     if (c.show === "amount") return h("span", { class: "holds", "aria-hidden": "true" }, o.holds.map(x => h("i", { class: x ? "on" : "" })));
     return o.swatch ? h("i", { class: "sw", style: `background:${o.swatch}` }) : null;
   };
-  const card = (c, o) => h("div", { class: `opt ${c.show}` + (pick[c.id] === o.id ? " on" : "") },
-    h("button", { class: "pick", "aria-pressed": String(pick[c.id] === o.id), onclick: () => choose(c.id, o.id) }, pictures(c, o),
-      h("span", { class: "t" }, h("b", {}, o.label), o.note ? h("small", {}, o.note) : null, D.recommend[c.id] === o.id ? h("em", {}, t4("rec")) : null)),
+  const card = (c, o) => h("div", { class: `opt ${c.show}` + (isOn(c, o) ? " on" : "") },
+    h("button", { class: "pick", "aria-pressed": String(isOn(c, o)), onclick: () => choose(c, o) }, pictures(c, o),
+      h("span", { class: "t" }, h("b", {}, o.label), o.note ? h("small", {}, o.note) : null, !c.multi && D.recommend[c.id] === o.id ? h("em", {}, t4("rec")) : null)),
     (o.hear || []).length ? h("button", { class: "hear", onclick: () => hear(o.hear) }, t4("listen")) : null);
   const paintCats = () => {
     const open = more.open; cats.innerHTML = ""; more.innerHTML = ""; more.append(h("summary", {}, t4("moreOpts"))); more.open = open;
-    D.categories.filter(c => !c.only || Object.entries(c.only).every(([k, v]) => pick[k] === v)).forEach(c => (c.more ? more : cats).append(h("section", { class: "cat", "aria-label": c.label },
-      h("div", { class: "cat-h" }, h("b", {}, c.label), c.why ? h("small", {}, c.why) : null), h("div", { class: "optgrid " + c.show }, c.options.map(o => card(c, o))))));
+    D.categories.filter(c => shown(c, pick)).forEach(c => (c.more ? more : cats).append(h("section", { class: "cat", "aria-label": c.label },
+      h("div", { class: "cat-h" }, h("b", {}, c.label, c.multi ? h("i", {}, " · " + t4("keptN")((pick[c.id] || []).length, c.options.length)) : null), c.help || c.why ? h("small", {}, c.help || c.why) : null), h("div", { class: "optgrid " + c.show }, c.options.map(o => card(c, o))))));
   };
   const optionPhotos = () => poll(async () => {
     if (!cats.isConnected) return false;
@@ -599,7 +605,8 @@ async function rFinish(s, root) {
   let D = null;
   poll(async () => {
     D = await (await fetch("/api/taste/board")).json(); const P = D.preview; if (P && P.frames) { strip.innerHTML = ""; strip.append(film(P, D)); }
-    if (D.choice && !list.childElementCount) D.categories.filter(c => !c.only || Object.entries(c.only).every(([k, v]) => D.choice[k] === v)).forEach(c => { const o = c.options.find(x => x.id === D.choice[c.id]); if (o) list.append(h("p", {}, h("b", {}, c.label + ": "), o.label + (o.note ? ` (${o.note})` : ""))); });
+    if (D.choice && !list.childElementCount) D.categories.filter(c => shown(c, D.choice)).forEach(c => { if (c.multi) { const on = c.options.filter(x => (D.choice[c.id] || []).includes(x.id)); list.append(h("p", {}, h("b", {}, c.label + ": "), on.length && on.length < c.options.length ? on.map(x => x.label.toLowerCase()).join(", ") : t4("keptN")(on.length, c.options.length))); return; }
+      const o = c.options.find(x => x.id === D.choice[c.id]); if (o) list.append(h("p", {}, h("b", {}, c.label + ": "), o.label + (o.note ? ` (${o.note})` : ""))); });
     return !!P && !["done", "error"].includes(P.state);
   }, 2000);
 }

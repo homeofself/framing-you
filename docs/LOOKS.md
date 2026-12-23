@@ -47,6 +47,10 @@ L.push(t0, t1)                                 # a slow move towards them, the r
 L.compare(t0, t1, ("Da", ["pește", "ouă"]), ("Mai rar", ["zahăr"]))          # ticks / crosses; 16:9: one list on each side
 L.bubble(t0, t1, "Scrie-mi START")
 L.note(t0, t1, "Ce îmi doresc", ["o casă", "un nou job"])
+
+# the small moments, with any look (below)
+L.tags(T("parola"), T("SMS", end=True) + 1, [("parola", T("parola")), ("SMS", T("SMS"), "x")])      # ticked as they are said; "x" = crossed out
+L.flash(T("acum"))                             # a flash of light on the nearest cut
 ```
 
 Every one takes `look="paper"` (another look, for once) and `place="auto"`: `room` (in their room), `above` (the picture moves down),
@@ -65,6 +69,28 @@ searches NASA, Wikimedia Commons (public domain, CC0 and CC BY only) and museum 
 the project's `photos/`. Look at the sheet: is it really that thing, that year, that person? Search in English. Put the credit lines under
 the post. Google Images is not a source: most of what it finds belongs to somebody.
 
+## Small moments
+
+One idea shown while they talk, or one page that moves once. Rare: one at a time, two or three in a video, only where the sentence asks for it.
+
+| Call | What it is | Say it with |
+|---|---|---|
+| `L.tags(t0, t1, [(text, when), (text, when, "x")])` | up to 4 dark labels above the head, ticked or crossed out as they are said | a short list |
+| `L.corners(t0, t1)` | four corners around the face; they follow it | one strong line |
+| `L.call(t0, t1, "Ana", "te sună")` | an incoming call beside or above them, with its sound | somebody contacts you |
+| `L.send(t0, t1, "photo", "disk", at=T("trimit"))` | dots travel from one icon to another (any icon of `gx.py`: photo, disk, cloud, phone, lock, mail …) | something is sent, saved, copied |
+| `L.fill(t0, t1, 0.75, "din spațiu")` | 36 squares fill up to that share | a share they say |
+| `L.roll(t0, t1, 2026, 2027, at=…)` | the digits turn, behind the head (`place="full"`: a page) | a year or a figure that changes |
+| `L.slider(t0, t1, "10.000", "500", "mașini", at=…)` | a page: the number moves with a slider | from … to … |
+| `L.ring(t0, t1, "același sistem", ["Ana", "Mihai", "Ioana"])` | a page: 3–6 names joined in a circle, one thing in the middle | they all belong together |
+| `L.waves(t0, t1, "vocea ta", "copia ei", at=…)` | a page: two voices; the first is drawn from their own recording | sound, a voice, a copy |
+| `L.network(t0, t1, "1.200", "de oameni")` | a page: dots that join around a number | a number made of many people |
+| `L.flash(t, "edge")` | `edge`, `soft` or `white` light for a few frames on the cut nearest to `t`, with a whoosh | a new part begins |
+
+The figures are ones they say. The light goes only on a cut, and at most once in ten seconds. What the creator took out in the onboarding is in
+`graphics.moments` (a list of the ones they keep; null = all): `LOOK CHECK` names a call that uses another one. The drawings are in `looks/around.py`,
+`looks/moving.py` and `light.py`; `.venv/bin/python setup/test_moments.py` checks them.
+
 ## The checks
 
 Printed after the `graphics` and `captions` steps. Fix every line, then look at the frames.
@@ -75,11 +101,13 @@ Printed after the `graphics` and `captions` steps. Fix every line, then look at 
 | `CHIN CHECK` | a caption touches the chin while the picture is moved down: keep the picture where it is, or a shorter title |
 | `TEXT CHECK` | too small, gone too soon, or under the app's buttons |
 | `HEAD CHECK` | something covers the face |
+| `LOOK CHECK` | a small moment the creator took out, or no room for it above the head |
+| `LIGHT CHECK` | a flash in the middle of a shot, two flashes close together, or too many |
 | `CAMERA CHECK` | the picture moves more than once between two cuts, or a zoom shorter than 1 s or longer than 2 s |
 
 ## Settings (`graphics:` in the style)
 
-`look` (null: the engine's older graphics only), `amount` (0, 0.2, 0.4; null: not checked), `full_screen_max` 1, `full_screen_len` 4,
+`look` (null: the engine's older graphics only), `moments` (null: all of the small moments; a list: only those), `amount` (0, 0.2, 0.4; null: not checked), `full_screen_max` 1, `full_screen_len` 4,
 `lowest_chin` 1470 (how far the picture may move down), `push` 0.10, `display_font` (the heavy font behind the head; null: Anton).
 
 ## Adding a look

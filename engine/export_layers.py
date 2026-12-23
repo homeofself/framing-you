@@ -29,7 +29,8 @@ def u16(x): return (np.clip(x, 0, 1) * 65535 + 0.5).astype(np.uint16).tobytes()
 manifest = {"runs": {}, "captions": [], "voice": [], "sfx": [], "shifted": []}
 for r in RUNS:
     rid = r["id"]
-    if not (os.path.isdir(f"gfx/{rid}") or os.path.isdir(f"gfx/{rid}_back") or os.path.isdir(f"gfx/{rid}_front")): continue          # no graphics in this shot: no clip (the XML only lists runs in the manifest)
+    lit = any(r["f0"] <= _f(w["t"]) < r["f1"] for w in C.TL.WIN.get("flash", []))
+    if not (lit or os.path.isdir(f"gfx/{rid}") or os.path.isdir(f"gfx/{rid}_back") or os.path.isdir(f"gfx/{rid}_front")): continue          # no graphics in this shot: no clip (the XML only lists runs in the manifest)
     A = np.load(f"matte/{rid}_alpha.npy", mmap_mode="r") if os.path.exists(f"matte/{rid}_alpha.npy") else None
     frames = [src_frame(k) for k in range(r["f0"], r["f1"])]
     gen = (fr for st, cnt in ranges_from_frames(frames) for fr in read_frames(st, cnt, r["layout"]))

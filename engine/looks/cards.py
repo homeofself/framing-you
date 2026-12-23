@@ -228,10 +228,11 @@ def headline(t0, t1, text, marks=(), source="", place="auto", bg=None):
     return kit.act(t0, t1, draw, name="clipping", words=[(plain, s, t0 + 0.35, box)])
 
 
-SPOTS = {1: [(0.5, 0.9)], 2: [(0.22, 0.08), (0.78, 0.92)], 3: [(0.22, 0.08), (0.80, 0.24), (0.5, 0.94)], 4: [(0.22, 0.08), (0.78, 0.16), (0.22, 0.86), (0.78, 0.94)], 5: [(0.24, 0.05), (0.78, 0.16), (0.20, 0.80), (0.80, 0.76), (0.5, 0.98)]}
+SPOTS = {1: [(0.5, 0.9)], 2: [(0.22, 0.08), (0.78, 0.92)], 3: [(0.22, 0.08), (0.80, 0.24), (0.5, 0.94)], 4: [(0.22, 0.08), (0.78, 0.16), (0.22, 0.86), (0.78, 0.94)], 5: [(0.24, 0.05), (0.78, 0.16), (0.20, 0.80), (0.80, 0.76), (0.5, 0.98)],
+         6: [(0.24, 0.05), (0.78, 0.14), (0.14, 0.32), (0.86, 0.70), (0.22, 0.86), (0.74, 0.97)]}
 def hub(t0, t1, centre, items, place="auto", bg=None):
-    """one word in the middle and what belongs to it around it: a line goes out to each one as it is said (up to 5)"""
-    z = Card(t0, t1, "full" if place != "split" else place, bg); items = items[:5]; f, s = kit.fit("accent", centre, z.w * 0.62, 250 * K, 80); si = min([96 * K] + [kit.fit("main", x, z.w * 0.46, 96 * K, 46)[1] for x, _ in items])
+    """one word in the middle and what belongs to it around it: a line goes out to each one as it is said (up to 6)"""
+    z = Card(t0, t1, "full" if place != "split" else place, bg); items = items[:6]; f, s = kit.fit("accent", centre, z.w * 0.62, 250 * K, 80); si = min([96 * K] + [kit.fit("main", x, z.w * 0.46, 96 * K, 46)[1] for x, _ in items])
     fi = kit.font("main", si); P0 = []; ci = _line(centre, "accent", s, z.ink); im = [_line(x, "main", si, z.ink) for x, _ in items]; hw, hh = f.getlength(centre) / 2 + 36 * K, 0.50 * s
     for (x, _), (px, py) in zip(items, SPOTS[len(items)]): w2 = fi.getlength(x) / 2; P0.append((min(max(z.x0 + px * z.w, z.x0 + w2), z.x1 - w2), z.y0 + py * z.h))
     def ends(x, y):

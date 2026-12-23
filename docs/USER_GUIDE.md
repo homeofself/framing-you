@@ -136,7 +136,7 @@ onboarding"*, or double-click **Start Onboarding Process** in the `FramingYou` f
 | Step | What you do |
 |---|---|
 | **1. Details** | Check what was filled in from your files: the format (9:16, 16:9 or both), the language you speak in, your name, your colour. |
-| **2. Your look** | Only photos. At the top, your next video as **eight photos** of your own clip, shot by shot: you, half a screen with your idea on it, you, a full screen, you. Under it, tap a photo to change something: how ideas look (seven looks: backgrounds and words, big words behind you, torn paper, a scrapbook, thin lines, a clean page, a drawn world), the backgrounds, the captions, the colour, how much of it, and the camera. "More options" has the hand-drawn marks and the sounds, which you can listen to. The eight photos change with every tap. What your assistant recommends is already picked, so you can also just press Continue. |
+| **2. Your look** | Only photos. At the top, your next video as **eight photos** of your own clip, shot by shot: you, half a screen with your idea on it, you, a full screen, you. Under it, tap a photo to change something: how ideas look (seven looks: backgrounds and words, big words behind you, torn paper, a scrapbook, thin lines, a clean page, a drawn world), the backgrounds, the captions, the colour, how much of it, the small moments (eleven little things that can appear now and then; all are ticked, tap the ones you don't want) and the camera. "More options" has the hand-drawn marks and the sounds, which you can listen to. The eight photos change with every tap. What your assistant recommends is already picked, so you can also just press Continue. |
 | **3. The eye test** | About 6 pairs of photos: which one is more you? Before you choose, the assistant has already written down what it thinks you'll pick. At the end it tells you how many it got right. |
 | **4. Finish** | Click it. Your style is saved and you can make your first video. |
 
@@ -292,7 +292,8 @@ Everything below follows your style (fonts, colours, accent, sound) and appears 
 **Captions**
 - 1–2 words at a time on one fixed line under your chin (9:16), or whole phrases centred at the bottom (16:9);
 - key words in your accent: italic, bold, colour, a highlight box, or one of five hand-drawn markers;
-- a "punch" word: one big word in capitals.
+- a "punch" word: one big word in capitals;
+- the important word alone: large, in white italics, between short captions.
 
 **Pictures**
 - photo cards that pop in above your head (9:16) or in the free part of the frame (16:9), with you in front;
@@ -310,6 +311,13 @@ Everything below follows your style (fonts, colours, accent, sound) and appears 
 - a phone: a comment typed and posted, then the private conversation;
 - glass notifications, search bars, widgets, alerts and cards (original designs, with the moment's footage blurred behind);
 - the original elements designed for you from your reference videos.
+
+**Small moments** (now and then, one at a time)
+- around you while you talk: words that get ticked as you say them, corners around your face, an incoming call, something sent from one icon to
+  another, squares that fill up;
+- full screen for a few seconds: a number that turns or moves with a slider, names joined in a ring, two voices (the first is your real one),
+  dots that join around a big number;
+- a short flash of light when a new part of the video begins.
 
 **Movement**
 - a subtle zoom on a handful of key ideas (none, push-in, punch-in, or push-in and return), never while a picture or doodle is on

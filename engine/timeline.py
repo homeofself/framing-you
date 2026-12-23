@@ -102,7 +102,7 @@ def reset_windows():
     """for a run of edit.py (shots_lib calls it): no background / B-roll windows but the ones this run declares. The later
     steps don't call it, they read windows.json as the last run wrote it."""
     WIN.update(bg=[], broll=[]); BROLL.clear()
-    for k_ in ("push", "nocap"): WIN.pop(k_, None)
+    for k_ in ("push", "nocap", "flash"): WIN.pop(k_, None)
 def broll_at(k):
     t = k / FPS
     for a, b, path, off in BROLL:

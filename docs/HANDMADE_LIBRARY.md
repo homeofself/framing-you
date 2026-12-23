@@ -2,7 +2,7 @@
 
 Status: **first build** (21 Dec 2026). Code in `engine/handmade/`, effects in `engine/effects/`, checked by `setup/test_handmade.py`.
 Built: the motion layer (off by default), paper, grain, dust, torn edges, tape, the eight kinds of hand-drawn mark, the tear and shutter
-transitions, synthesised stand-in sounds, four textured effects, and `engine/handmade/make.py`. **Not built yet:** light leak, print and
+transitions, synthesised stand-in sounds, four textured effects, and `engine/handmade/make.py`. A flash of light on a cut is not here but with every look: `L.flash` ([LOOKS.md](LOOKS.md)). **Not built yet:** light leak, print and
 screen overlays; the instant-photo and old-screen frames; the flash, whip, projector and glitch transitions; pencil, click and mechanical
 sounds; recorded sounds. `sfx.py` plays the sounds: a mark put in a video is heard as it draws, and `H.sound(name, t)` plays any other
 (level `sound.handmade_db`; a recording in `<profile>/sfx/handmade/` replaces the stand-in of the same name). Sections below describe

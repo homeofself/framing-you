@@ -91,24 +91,29 @@ PLAIN = [{"role": None, "at": None, "title": None, "draw": []}] * 8          # e
 
 
 def board_job(state, pv, choice, idle=False, only=None):
-    """the eight photos of the board for a choice (BD.frames): them, and what the look draws. Two jobs, each rendered once and served from the
-    cache: the photos of them depend only on the captions, the four with a graphic on the look too; how much graphics, the camera and the sounds
+    """the eight photos of the board for a choice (BD.frames): them, what the look draws, and the small moments around them. Jobs rendered once and
+    served from the cache: the photos of them depend only on the captions, the four with a graphic on the look too; how much graphics, the camera and the sounds
     only decide which of them are shown. -> {state, stills: [url or None], frames}"""
     d = BD.load(state.dir); ch = BD.full(choice, True); a = state.data["answers"]; fr = BD.frames(ch)
-    still = dict(ch, amount="more", motion="still", sound="none"); st = BD.style_of(state.dir, still, a)
+    still = dict(ch, amount="more", motion="still", sound="none"); still.pop("moments", None); st = BD.style_of(state.dir, still, a); small = [f for f in fr if f.get("moment")]
     you = pv.board_request({k: v for k, v in st.items() if k in ("captions", "fonts", "marker")}, PLAIN, idle=idle)
     drawn = pv.board_request(st, BD.graphics(d, ch["graphics"]), idle=idle) if only != "you" and (any(f["draw"] for f in fr) or only) else None
-    pic = lambda i, f: (drawn if f["draw"] else you).get("stills", [None] * 8)[i // 2 if f["draw"] else i]
-    states = [x["state"] for x in (you, drawn) if x]; state_ = next((s for s in ("error", "running", "queued", "none") if s in states), "done")
-    return {"state": state_, "stills": [pic(i, f) for i, f in enumerate(fr)], "frames": fr, "drawn": drawn, "you": you, **({"error": next(x.get("error") for x in (you, drawn) if x and x["state"] == "error")} if state_ == "error" else {})}
+    said = {s["role"]: s["at"] for s in d["scenes"]}; near = pv.board_request(st, [{"role": f["role"], "at": said[f["role"]], "title": None, "draw": [BD.moment(f["moment"], d, pv.spoken())]} for f in small], idle=idle) if small and not only else None
+    pic = lambda i, f: near.get("stills", [None] * 8)[small.index(f)] if f.get("moment") and near else (drawn if f["draw"] else you).get("stills", [None] * 8)[i // 2 if f["draw"] else i]
+    states = [x["state"] for x in (you, drawn, near) if x]; state_ = next((s for s in ("error", "running", "queued", "none") if s in states), "done")
+    return {"state": state_, "stills": [pic(i, f) for i, f in enumerate(fr)], "frames": fr, "drawn": drawn, "you": you, "near": near, **({"error": next(x.get("error") for x in (you, drawn, near) if x and x["state"] == "error")} if state_ == "error" else {})}
 
 
 def option_photos(state, pv, pick):
     """a photo of every look and of every caption style on the client's own clip, rendered when the machine has nothing else to do
-    -> {"graphics": {id: {state, still}}, "text": {id: ...}}"""
-    out = {"graphics": {}, "text": {}}; one = lambda j, i: {"state": j["state"], "still": (j.get("stills") or [None] * 8)[i], **({"error": j.get("error")} if j["state"] == "error" else {})}
+    -> {"graphics": {id: {state, still}}, "text": {id: ...}, "moments": {id: ...}}"""
+    out = {"graphics": {}, "text": {}, "moments": {}}; one = lambda j, i: {"state": j["state"], "still": (j.get("stills") or [None] * 8)[i], **({"error": j.get("error")} if j["state"] == "error" else {})}
     for g in BD.looks(): out["graphics"][g] = one(board_job(state, pv, dict(pick, graphics=g), True, "drawn")["drawn"], 0)
     for t in BD.ids()["text"]: out["text"][t] = one(board_job(state, pv, dict(pick, text=t, amount="none"), True, "you")["you"], PV.ACCENT_AT)
+    d = BD.load(state.dir); st = BD.style_of(state.dir, {k: v for k, v in dict(BD.full(pick, True), amount="more", motion="still", sound="none").items() if k != "moments"}, state.data["answers"])
+    for batch in BD.moment_scenes(d, pv.spoken()):
+        j = pv.board_request(st, [s for _, s in batch], idle=True)
+        for i, (m, _) in enumerate(batch): out["moments"][m] = one(j, i)
     return out
 
 
@@ -318,10 +323,10 @@ def make_handler(state, finish_cb, pv, rf, rv):
                 os.makedirs(os.path.join(state.dir, "taste", "evidence"), exist_ok=True); pv.full_wanted = True; pv.ensure_prep()
                 return self._send(200, {"stage": TS.stage(state.dir)})
             if u.path in ("/api/taste/board/preview", "/api/taste/board/choose"):
-                pick = body.get("pick") or {}; known = BD.ids()
-                if not BD.ready(state.dir) or set(pick) != set(known) or any(pick[k] not in known[k] for k in known): return self._send(400, {"error": "pick one option in each category"})
+                pick = body.get("pick") or {}
+                if not BD.ready(state.dir) or not BD.valid_choice(pick): return self._send(400, {"error": "pick one option in each category"})
                 if u.path.endswith("/preview"):
-                    j = board_job(state, pv, pick); pv.only({x["key"] for x in (j["you"], j["drawn"]) if x and x.get("key")}); return self._send(200, j)
+                    j = board_job(state, pv, pick); pv.only({x["key"] for x in (j["you"], j["drawn"], j["near"]) if x and x.get("key")}); return self._send(200, j)
                 pv.forget_ahead(); BD.choose(state.dir, pick)
                 return self._send(200, {"ok": True, "stage": TS.stage(state.dir)})
             if u.path == "/api/taste/mix":                                # a preview of one direction with parts of another (before choosing)

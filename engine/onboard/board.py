@@ -1,13 +1,15 @@
 """The onboarding storyboard (docs/ONBOARDING.md, step V8): their next video as eight photos of their own clip, in order (four scenes: them, then
 the idea on screen), and the options of every category (board.yaml): the look, its backgrounds and marks, captions, colour, how much graphics,
-the camera, sound. The page shows photos, never videos. The AI writes <profile>/taste/storyboard.yaml (the four scenes and what it recommends);
+the camera, sound, and the small moments they keep. The page shows photos, never videos. The AI writes <profile>/taste/storyboard.yaml (the four scenes and what it recommends);
 the page adds `choice`. The choice is what goes into style.yaml and what the eye test stays inside.
 
   scenes:     [{role: hook|point|example|ending, at: "a word said in the preview window", title: "≤4 words", points: ["…"], number: "3x"}]
-  recommend:  {graphics: cards, surface: grid, text: serif, colour: brand, amount: few, marks: marker, motion: push, sound: moves}
+  recommend:  {graphics: cards, surface: grid, text: serif, colour: brand, amount: few, marks: marker, motion: push, sound: moves,
+               moments: [tags, corners, ...]}          (moments: the ones to keep; without it: all of them)
   why:        {text: "one line, in their language", ...}
+  fixes:      [[iutub, YouTube]]                          (optional: a word of the window the transcript misheard, and how it is written)
   choice:     (the page)"""
-import os
+import os, re
 import yaml
 import taste as TS
 
@@ -31,8 +33,28 @@ def table():
 def categories(): return table()["categories"]
 
 
-LATER = {"amount", "surface", "marks", "sound"}      # categories added after the first profiles were made: a storyboard without them stays valid
-UNSEEN = {"motion", "sound"}                         # a photo can't show them: they are chosen with words, and the eye test does not depend on them
+LATER = {"amount", "surface", "marks", "sound", "moments"}      # categories added after the first profiles were made: a storyboard without them stays valid
+UNSEEN = {"motion", "sound", "moments"}                         # a photo can't show them: they are chosen with words, and the eye test does not depend on them
+
+
+def _multi(cid): return any(c["id"] == cid and c.get("multi") for c in categories())
+
+
+def valid(cid, v):
+    """v is an answer of this category: one option, or a list of them where several can be chosen"""
+    known = ids()[cid]; return isinstance(v, list) and all(x in known for x in v) if _multi(cid) else isinstance(v, str) and v in known
+
+
+def named(cid, v, lang="ro"):
+    """an answer in words, for their document"""
+    if not isinstance(v, list): return TS._t((option(cid, v) or {}).get("label"), lang)
+    if len(v) == len(ids()[cid]): return "toate" if lang == "ro" else "all of them"
+    return ", ".join(TS._t((option(cid, x) or {}).get("label"), lang) for x in v) or ("niciunul" if lang == "ro" else "none")
+
+
+def valid_choice(x):
+    """a whole choice, as the page sends it"""
+    return isinstance(x, dict) and set(x) == set(ids()) and all(valid(k, v) for k, v in x.items())
 
 
 def offered(cat): return [o for o in cat["options"] if not o.get("retired")]
@@ -73,14 +95,16 @@ def validate(d, p=None):
         elif len(title.split()) > 5 or len(title) > 34: bad.append(f"{w}: title is too long to read on a phone (up to 4 words)")
         pts = s.get("points")
         if not isinstance(pts, list) or not 2 <= len(pts) <= 3 or not all(str(x).strip() and len(str(x)) <= 22 for x in pts): bad.append(f"{w}: needs `points`: 2-3 short labels (schemes and lists join them)")
+    fx = d.get("fixes") or []
+    if not isinstance(fx, list) or not all(isinstance(x, list) and len(x) == 2 and all(str(y).strip() and " " not in str(y).strip() for y in x) for x in fx): bad.append("storyboard.yaml fixes: a list of [heard, right], one word each")
     rec = d.get("recommend") or {}
     for cat, opts in known.items():
-        if rec.get(cat) not in opts and not (cat in LATER and cat not in rec):
+        if not valid(cat, rec.get(cat)) and not (cat in LATER and cat not in rec):
             bad.append(f"storyboard.yaml recommend.{cat}: one of {', '.join(o['id'] for o in next(c for c in categories() if c['id'] == cat)['options'] if not o.get('retired'))}")
     ch = d.get("choice")
     if ch:
         for cat, opts in known.items():
-            if ch.get(cat) not in opts and not (cat in LATER and cat not in ch): bad.append(f"storyboard.yaml choice.{cat}: not an option")
+            if not valid(cat, ch.get(cat)) and not (cat in LATER and cat not in ch): bad.append(f"storyboard.yaml choice.{cat}: not an option")
     return bad
 
 
@@ -104,7 +128,7 @@ def recommended(p, a=None):
 
 def full(x, ch=False):
     """a choice (or a recommendation) with the categories it was made without"""
-    d = {k: table()["default"][k] for k in LATER}
+    d = {**{k: table()["default"][k] for k in LATER if k != "moments"}, "moments": list(table()["all_moments"])}
     return {**d, **({"amount": "more"} if ch else {}), **(x or {})}
 
 
@@ -119,7 +143,7 @@ def draft(p, a=None):
     pick = lambda i: words[min(len(words) - 1, i)] if words else "cuvânt"
     n = len(words)
     scenes = [{"role": r, "at": pick(int(n * f)), "title": pick(int(n * f)), "points": [pick(int(n * f) + 1), pick(int(n * f) + 2)]} for r, f in zip(ROLES, (0.0, 0.3, 0.55, 0.8))]
-    return {"scenes": scenes, "recommend": recommended(p, a), "why": {k: "…" for k in ids()}}
+    return {"scenes": scenes, "recommend": {**recommended(p, a), "moments": list(table()["all_moments"])}, "why": {k: "…" for k in ids()}}
 
 
 def draft_pairs(p, a=None):
@@ -162,7 +186,10 @@ def option_style(cat, oid, p, a):
 
 def style_of(p, choice, a=None):
     a = TS.answers_of(p) if a is None else a; st = {}
-    for c in categories(): st = TS.merge(st, option_style(c["id"], (choice or {}).get(c["id"]), p, a))
+    for c in categories():
+        if not c.get("multi"): st = TS.merge(st, option_style(c["id"], (choice or {}).get(c["id"]), p, a))
+    kept = (choice or {}).get("moments")
+    if isinstance(kept, list) and set(kept) != set(table()["all_moments"]): st = TS.merge(st, {"graphics": {"moments": [m for m in table()["all_moments"] if m in kept]}})      # all of them: nothing to write, new ones join later
     fam, amount = option("graphics", (choice or {}).get("graphics")) or {}, option("amount", (choice or {}).get("amount")) or {}
     st = TS.merge(st, {"preferences": {"graphics_family": (choice or {}).get("graphics")}})
     if fam.get("look"): st = TS.merge(st, {"graphics": {"look": fam["look"]}})
@@ -208,19 +235,60 @@ def graphics(d, family, amount=None):
     return [{"role": s["role"], "at": s["at"], "title": s.get("title"), "draw": [_graphic(k, s) for k in fam.get(s["role"]) or []]} for s in d["scenes"]]
 
 
+T_ = {"ro": {"call": ("Un client", "te sună acum"), "slider": "cuvinte spuse în clip", "waves": ("vocea ta", "copia ei"), "network": "cadre în clipul tău"},
+      "en": {"call": ("A client", "is calling you"), "slider": "words said in the clip", "waves": ("your voice", "its copy"), "network": "frames in your clip"}}
+
+
+def moment(m, d, lang="ro"):
+    """a small moment as previews.py draws it, with their own words; the figures are true ones (this year, their clip), never made up"""
+    import datetime
+    w = T_.get(lang, T_["ro"]); pts = []
+    for s in d["scenes"]:
+        for x in [str(q) for q in s.get("points") or []]:
+            if x not in pts: pts.append(x)
+    say = lambda x: set(re.findall(r"\w+", x.lower())); short = sorted(pts, key=len); pts = [x for x in pts if not any(say(y) <= say(x) for y in short if y != x and len(y) <= len(x))]      # "planul de luni" says nothing new next to "planul"
+    g = {"kind": "moment", "do": m}
+    if m == "tags": return dict(g, items=(sorted(pts, key=len)[:2] or [str(d["scenes"][0]["title"])]))
+    if m == "call": return dict(g, text=w["call"][0], sub=w["call"][1])
+    if m == "send": return dict(g, items=["photo", "disk"])
+    if m == "fill": return dict(g, share=0.7)
+    if m == "roll": y = datetime.date.today().year; return dict(g, items=[str(y), str(y + 1)])
+    if m == "slider": return dict(g, label=w["slider"])                    # counted by previews.py
+    if m == "ring":
+        top = str(d["scenes"][0]["title"]); u = [x for x in pts if x != top]
+        for s in d["scenes"][1:]:                                    # a circle needs three names: their titles fill it up
+            if len(u) < 3 and s["title"] and str(s["title"]).lower() not in [x.lower() for x in u + [top]]: u.append(str(s["title"]))
+        return dict(g, text=top, items=(u + [w["waves"][0], w["call"][0]])[:max(3, min(4, len(u)))])
+    if m == "waves": return dict(g, items=list(w["waves"]))
+    if m == "network": return dict(g, label=w["network"])
+    return g
+
+
+def moment_scenes(d, lang="ro", batch=4):
+    """the photos of the small moments: [[(id, scene for previews.board_request)]], a few in each job so that the first ones are there soon"""
+    al = [(m, {"role": m, "at": None, "title": None, "draw": [moment(m, d, lang)]}) for m in table()["all_moments"]]; return [al[i:i + batch] for i in range(0, len(al), batch)]
+
+
+NEAR = ("tags", "corners", "send", "call", "fill")      # what stands around them while they talk, for the photos of the board
+def near(choice):
+    """{role: moment}: which photos of them talking also show a small moment they kept: one with a few graphics, two with more"""
+    kept = [m for m in NEAR if m in (choice.get("moments") if isinstance(choice.get("moments"), list) else table()["all_moments"])]; n = {"few": 1, "more": 2}.get(choice.get("amount"), 0)
+    return dict(zip(("example", "point")[:n], kept))
+
+
 def frames(choice):
     """the eight photos of the board, in order: for each scene them, then the idea on screen (or them again, when this scene holds no graphic)
-    -> [{role, kind: you | room | split | full | graphic, draw: the scene's graphic is on it}]"""
+    -> [{role, kind: you | around | room | split | full | graphic, draw: the scene's graphic is on it, moment?: a small one is}]"""
     o = option("graphics", choice.get("graphics")) or option("graphics", "depth"); on = (option("amount", choice.get("amount")) or {"scenes": ROLES})["scenes"]; out = []
-    for r in ROLES: out += [{"role": r, "kind": "you", "draw": False}, {"role": r, "kind": (o.get("places") or {}).get(r) or ("room" if o.get("look") == "depth" else "graphic"), "draw": True} if r in on else {"role": r, "kind": "you", "draw": False}]
+    small = near(choice)
+    for r in ROLES: out += [{"role": r, "kind": "around", "draw": False, "moment": small[r]} if r in small else {"role": r, "kind": "you", "draw": False}, {"role": r, "kind": (o.get("places") or {}).get(r) or ("room" if o.get("look") == "depth" else "graphic"), "draw": True} if r in on else {"role": r, "kind": "you", "draw": False}]
     return out
 
 
 def choose(p, choice):
     d = load(p)
     if not d or validate(d, p): raise ValueError("the storyboard is not ready")
-    known = ids()
-    if not isinstance(choice, dict) or set(choice) != set(known) or any(choice[k] not in known[k] for k in known): raise ValueError("pick one option in each category")
+    if not valid_choice(choice): raise ValueError("pick one option in each category")
     f = TS.tfile(p, "choices.yaml")
     seen = lambda x: {k: v for k, v in full(x, True).items() if k not in UNSEEN}
     if d.get("choice") and seen(d["choice"]) != seen(choice) and os.path.exists(f): os.remove(f)      # the eye test was taken inside the other look
@@ -237,12 +305,12 @@ def public(p, lang="ro"):
     d = load(p)
     bad = validate(d, p) if d else ["storyboard.yaml is not written yet"]
     if bad: return {"ready": False, "problems": bad}
-    why = d.get("why") or {}; ch = d.get("choice"); rec = full(d["recommend"]); kept = set((ch or {}).items())        # what is no longer offered stays for whoever chose it
+    why = d.get("why") or {}; ch = d.get("choice"); rec = full(d["recommend"]); kept = {(k, v) for k, v in (ch or {}).items() if isinstance(v, str)}        # what is no longer offered stays for whoever chose it
     for k, v in rec.items():
-        if (option(k, v) or {}).get("retired") and (k, v) not in kept: rec[k] = table()["default"][k]
+        if isinstance(v, str) and (option(k, v) or {}).get("retired") and (k, v) not in kept: rec[k] = table()["default"][k]
     return {"ready": True, "choice": full(ch, True) if ch else None, "recommend": rec,
             "scenes": [{"role": s["role"], "title": s["title"], "at": s["at"]} for s in d["scenes"]],
-            "categories": [{"id": c["id"], "label": TS._t(c["label"], lang), "why": TS._t(why.get(c["id"]), lang), "show": c.get("show") or "swatch", "only": c.get("only"), "more": bool(c.get("more")),
+            "categories": [{"id": c["id"], "label": TS._t(c["label"], lang), "why": TS._t(why.get(c["id"]), lang), "show": c.get("show") or "swatch", "only": c.get("only"), "more": bool(c.get("more")), "multi": bool(c.get("multi")), "help": TS._t(c.get("help"), lang),
                             "options": [{"id": o["id"], "label": TS._t(o["label"], lang), "note": TS._t(o.get("note"), lang), "swatch": _swatch(o, p), **_shown(c, o)} for o in c["options"]
                                         if (o.get("colour") != "images" or TS.image_accent(p)) and (not o.get("retired") or (c["id"], o["id"]) in kept)]} for c in categories()]}
 

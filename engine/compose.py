@@ -14,7 +14,7 @@ from timeline import RUNS, N, FPS, END, src_frame, zoom, bg_blur, clone_state, B
 from src import read_frames, ranges_from_frames, W, H
 from splitcomp import compose_split, refine_alpha
 from compose_io import to_yuv420, encoder
-import config
+import config, light
 NAME = config.NAME
 FINALS = config.OUT   # the MP4s (with and without captions) and the XML go to the project's output folder
 os.makedirs(FINALS, exist_ok=True)
@@ -60,6 +60,7 @@ def bg_sheet(tag, t):
         _bg.clear(); _bg[(tag, i)] = png16(f"bg_{tag}/{i:02d}.png")[0]
     return _bg[(tag, i)]
 
+KEY_IN = [(0.25, 14), (0.55, 9), (0.78, 5), (0.92, 3), (0.98, 1), (1, 0)]      # opacity, px below its place
 _cap = {}
 def cap_layer(k):
     """(rgb, a, chunk) of the caption at frame k, placed on the canvas, with a short entrance"""
@@ -74,10 +75,11 @@ def cap_layer(k):
                 sig = [9, 5, 2.5, 0][age]
                 if sig: rgb = cv2.GaussianBlur(rgb, (0, 0), sig); a = cv2.GaussianBlur(a, (0, 0), sig)[..., None]
                 a = a * [0.35, 0.65, 0.9, 1][age]
+            elif c["acc"] == "key" and age < 6 and not c.get("cont"): a = a * KEY_IN[age][0]      # the key word alone comes up in 6 frames
             elif age == 0:
                 a = a * 0.6
             cr, ca = np.zeros((H, W, 3), np.float32), np.zeros((H, W, 1), np.float32)
-            x0, y0 = c["x"], c["y"]; h, w = a.shape[:2]
+            x0, y0 = c["x"], c["y"] + (KEY_IN[age][1] if c["acc"] == "key" and age < 6 and not c.get("cont") else 0); h, w = a.shape[:2]
             xs, ys = max(0, x0), max(0, y0); xe, ye = min(W, x0 + w), min(H, y0 + h)
             cr[ys:ye, xs:xe] = rgb[ys - y0:ye - y0, xs - x0:xe - x0]; ca[ys:ye, xs:xe] = a[ys - y0:ye - y0, xs - x0:xe - x0]
             return cr, ca, c
@@ -188,8 +190,9 @@ def split_layers(k, rid, i, F, alpha):
     return base, (g[0] * g[1], g[1])
 
 def frame_layers(k, r, F, alpha):
-    i = k - r["f0"]
-    return (cam_layers if r["layout"] == "cam" else split_layers)(k, r["id"], i, F, alpha)
+    i = k - r["f0"]; foot, (gp, ga) = (cam_layers if r["layout"] == "cam" else split_layers)(k, r["id"], i, F, alpha); fl = light.at(k, TL.WIN.get("flash"))
+    if fl is not None: gp, ga = fl[0] + gp * (1 - fl[1]), fl[1] + ga * (1 - fl[1])      # a flash of light over the picture and the graphics
+    return foot, (gp, ga)
 
 def main():
     a, b = 0, N

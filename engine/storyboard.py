@@ -36,9 +36,9 @@ def set_status(project, value):
 
 
 # ---- planning (called by layers.render, after edit.py has said what appears when) ---------------------------------------
-def items(cards, notes, scenes, strokes, win):
+def items(cards, notes, scenes, strokes, win, moments=()):
     """what appears on screen, from what edit.py drew: pictures and screens (cards), titles and the client's own graphics (notes),
-    drawings (their words), background layouts and full-screen B-roll"""
+    drawings (their words), background layouts and full-screen B-roll; moments = the small ones of the looks (looks.MOMENTS) [{kind, t0, t1}]"""
     out = []
     for c in cards: out.append(dict(kind="picture", label=str(c.get("name", "")), t0=c["t0"], t1=c["t1"]))
     names = {o["label"] for o in out}
@@ -50,6 +50,7 @@ def items(cards, notes, scenes, strokes, win):
         out.append(dict(kind="drawing", label=" · ".join(said) or str(name), t0=t0, t1=t1))
     for w in win.get("bg", []): out.append(dict(kind="layout", label=str(w.get("note") if w.get("note") != w.get("mode") and not str(w.get("bg") or "").startswith("look:") else ""), t0=w["t0"], t1=w["t1"]))
     for b in win.get("broll", []): out.append(dict(kind="broll", label=os.path.basename(str(b[2])), t0=b[0], t1=b[1]))
+    for m in moments: out.append(dict(kind="moment", label=m["kind"], t0=m["t0"], t1=m["t1"]))
     return sorted(out, key=lambda o: (o["t0"], o["kind"]))
 
 
@@ -88,11 +89,16 @@ def plan(words, things, end, fps, n_frames):
     return out
 
 
+AROUND = {"tags", "corners", "call", "send", "fill"}      # small things around them: the picture is still them talking
+
+
 def shot(s, win, moves=(), sounds=(), fps=25):
     """what kind of picture a scene is, as the creator reads it: {kind: you | room | split | full | broll, background: {id, label}, camera: in | out,
-    sounds: [names]}"""
-    t = s["frame"] / fps; bg = next((w for w in win.get("bg", []) if w["t0"] - 0.05 <= t < w["t1"]), None); film = any(b[0] <= t < b[1] for b in win.get("broll", []))
-    out = {"kind": "broll" if film else bg["mode"] if bg and bg["mode"] in ("full", "split") else "split" if bg else "room" if any(i["kind"] in ("picture", "text", "drawing") for i in s["items"]) else "you"}
+    moments: [ids of looks.MOMENTS], light: True when a flash opens it, sounds: [names]}"""
+    small = {i["label"] for i in s["items"] if i["kind"] == "moment"}; t = s["frame"] / fps; bg = next((w for w in win.get("bg", []) if w["t0"] - 0.05 <= t < w["t1"]), None); film = any(b[0] <= t < b[1] for b in win.get("broll", []))
+    out = {"kind": "broll" if film else bg["mode"] if bg and bg["mode"] in ("full", "split") else "split" if bg else "room" if any(i["kind"] in ("picture", "text", "drawing") for i in s["items"]) and not (small and small <= AROUND) else "you"}
+    if small: out["moments"] = [m for m in [i["label"] for i in s["items"]] if m in small]
+    if any(s["t0"] - 0.12 <= w["t"] < s["t1"] - 0.12 for w in win.get("flash", [])): out["light"] = True
     name = str((bg or {}).get("bg") or "")
     if name.startswith("look:lib:"):
         import library; out["background"] = {"id": name[9:], "label": library.item("backgrounds", name[9:])["label"]}
@@ -108,7 +114,8 @@ def shot(s, win, moves=(), sounds=(), fps=25):
 def write_plan(S, gx, TL, legible):
     """in work/: storyboard.json + stills.json (the frames layers.render and compose.py --stills then draw)"""
     with open("words_final.json", encoding="utf-8") as fh: words = json.load(fh)
-    scenes = plan(words, items(S.CARDS, legible.NOTES, gx.SCENES, gx.SC, TL.WIN), TL.N / TL.FPS, TL.FPS, TL.N)
+    L = sys.modules.get("looks"); small = [w for w in L.WINDOWS if w["kind"] in L.MOMENTS] if L else []
+    scenes = plan(words, items(S.CARDS, legible.NOTES, gx.SCENES, gx.SC, TL.WIN, small), TL.N / TL.FPS, TL.FPS, TL.N)
     import rhythm
     with open("sfx_events.json", encoding="utf-8") as fh: heard = json.load(fh)
     for s in scenes: s["shot"] = shot(s, TL.WIN, rhythm.MOVES, heard, TL.FPS)

@@ -110,6 +110,11 @@ categories:
         label: {ro: "Mașină de scris", en: "Typewriter"}
         note: {ro: "monospace, cuvânt în chenar", en: "monospace, boxed word"}
         picks: {C1: mono, C2: geist_mono, "C3@9:16": long_line, "C3@16:9": phrase, C4: marker_box}
+      - id: keyword
+        label: {ro: "Un cuvânt mare", en: "One big word"}
+        note: {ro: "1–2 cuvinte; cel important, singur și mare", en: "1–2 words; the key one alone and large"}
+        picks: {C1: sans, C2: plus_jakarta, "C3@9:16": sans_words, "C3@16:9": lines_3_4, C4: italic}
+        style: {captions: {key_word: alone, key_scale: 2.4}, fonts: {caption_accent: InstrumentSerif-Italic.ttf}}
   - id: colour
     label: {ro: "Culoare", en: "Colour"}
     options:
@@ -127,6 +132,26 @@ categories:
       - {id: none, label: {ro: "Doar eu și subtitrările", en: "Just me and the captions"}, note: {ro: "fără grafică", en: "no graphics"}, scenes: [], amount: 0}
       - {id: few, label: {ro: "Câteva momente", en: "A few moments"}, note: {ro: "cam 20% din video", en: "about 20% of the video"}, scenes: [hook, point], amount: 0.2}
       - {id: more, label: {ro: "Mai multă", en: "More"}, note: {ro: "cam 40% din video, tu rămâi în prim-plan", en: "about 40% of the video, you stay in front"}, scenes: [hook, point, example], amount: 0.4}
+  - id: moments
+    label: {ro: "Momente mici", en: "Small moments"}
+    help: {ro: "Apar rar, câte unul, doar când se potrivesc cu ce spui. Sunt toate alese: atinge ce nu vrei să apară.", en: "They come rarely, one at a time, only when they fit what you say. All are chosen: tap the ones you don't want."}
+    only: {amount: [few, more]}
+    show: moments
+    # several can be chosen (`multi`): the ones the creator keeps go into graphics.moments (looks.MOMENTS); all of them = nothing is written.
+    # every photo is drawn on their own clip (board.moment_scenes); the numbers in it are true: this year, how many words they say in the clip
+    multi: true
+    options:
+      - {id: tags, label: {ro: "Cuvinte bifate", en: "Ticked words"}, note: {ro: "deasupra capului, când le spui", en: "above your head, as you say them"}}
+      - {id: corners, label: {ro: "Colțuri în jurul feței", en: "Corners around the face"}, note: {ro: "pe o replică puternică", en: "for one strong line"}}
+      - {id: call, label: {ro: "Un apel", en: "A call"}, note: {ro: "cineva te sună, lângă tine", en: "somebody calls, next to you"}}
+      - {id: send, label: {ro: "Ceva care pleacă", en: "Something on its way"}, note: {ro: "o pictogramă trimite puncte spre alta", en: "one icon sends dots to another"}}
+      - {id: fill, label: {ro: "Pătrățele care se umplu", en: "Squares that fill up"}, note: {ro: "cât s-a făcut dintr-un întreg", en: "how much of a whole is done"}}
+      - {id: roll, label: {ro: "Numărul care se rotește", en: "The number that turns"}, note: {ro: "un an trece în următorul", en: "a year turns into the next"}}
+      - {id: slider, label: {ro: "De la… la…", en: "From… to…"}, note: {ro: "un număr merge odată cu un cursor", en: "a number moves with a slider"}}
+      - {id: ring, label: {ro: "Cercul", en: "The ring"}, note: {ro: "numele se leagă între ele", en: "names joined to each other"}}
+      - {id: waves, label: {ro: "Două voci", en: "Two voices"}, note: {ro: "prima e chiar vocea ta", en: "the first is your real voice"}}
+      - {id: network, label: {ro: "Puncte care se unesc", en: "Dots that join"}, note: {ro: "un număr mare, din mulți oameni", en: "a big number, made of many"}}
+      - {id: flash, label: {ro: "O lumină scurtă", en: "A flash of light"}, note: {ro: "când începe o parte nouă", en: "when a new part begins"}}
   - id: marks
     label: {ro: "Semnele desenate", en: "The hand-drawn marks"}
     only: {graphics: cards}
@@ -166,4 +191,6 @@ by_recipe:
   handmade_notebook: {graphics: scrapbook, surface: desk, text: hand, colour: warm, amount: more, marks: marker, motion: push, sound: full}
   clean_interface: {graphics: cards, surface: grid, text: clean, colour: brand, amount: few, marks: marker, motion: still, sound: moves}
   warm_story: {graphics: cards, surface: crumpled, text: editorial, colour: warm, amount: few, marks: marker, motion: push, sound: moves}
+# a creator who has not seen the small moments keeps them all
+all_moments: [tags, corners, call, send, fill, roll, slider, ring, waves, network, flash]
 default: {graphics: cards, surface: grid, text: serif, colour: brand, amount: few, marks: marker, motion: push, sound: moves}

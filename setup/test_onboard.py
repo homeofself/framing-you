@@ -172,7 +172,7 @@ assert any("missing: taste/storyboard.yaml" in x for x in STG.check(P)) and any(
 DR = TS.draft_directions(P)                                                       # profiles from before the storyboard keep their three directions
 assert len(DR["directions"]) == 3 and TS.validate_directions(DR, P) == [], TS.validate_directions(DR, P)
 import board as BD
-assert {c_["id"]: len(BD.offered(c_)) for c_ in BD.categories()} == {"graphics": 7, "surface": 6, "text": 6, "colour": 6, "amount": 3, "marks": 3, "motion": 3, "sound": 3}
+assert {c_["id"]: len(BD.offered(c_)) for c_ in BD.categories()} == {"graphics": 7, "surface": 6, "text": 7, "colour": 6, "amount": 3, "moments": 11, "marks": 3, "motion": 3, "sound": 3}
 same = {"directions": [dict(DR["directions"][0], id=k) for k in ("D1", "D2", "D3")]}
 assert any("differ on 0 axes" in x for x in TS.validate_directions(same, P))
 bogus = json.loads(json.dumps(DR)); bogus["directions"][0]["style"]["type"] = {"fonts": {"caption_regular": "Nope.ttf"}, "captions": {"wobble": 3}}; bogus["directions"][1]["graphic"] = {"kind": "map"}
@@ -184,7 +184,7 @@ for c_ in BD.categories():
     for o_ in c_["options"]:
         st__ = BD.option_style(c_["id"], o_["id"], P, TS.answers_of(P))
         assert TS._style_problems({k: v for k, v in st__.items() if k != "preferences"}, P, o_["id"]) == [], (o_["id"], TS._style_problems(st__, P, o_["id"]))
-assert len({json.dumps(BD.option_style("text", o_, P, TS.answers_of(P)), sort_keys=True) for o_ in BD.ids()["text"]}) == 6, "two text looks are the same"
+assert len({json.dumps(BD.option_style("text", o_, P, TS.answers_of(P)), sort_keys=True) for o_ in BD.ids()["text"]}) == 7, "two text looks are the same"
 assert len({json.dumps(BD.option_style("motion", o_["id"], P, TS.answers_of(P)), sort_keys=True) for c_ in BD.categories() if c_["id"] == "motion" for o_ in BD.offered(c_)}) == 3, "two movements are the same"
 import previews as PV2
 for fam in BD.ids()["graphics"]:
@@ -195,6 +195,22 @@ assert [x["draw"][0]["place"] for x in BD.graphics(BDD, "cards", "more") if x["d
 fr_ = BD.frames(dict(BDD["recommend"], graphics="cards", amount="more")); assert len(fr_) == 8 and [bool(f_["draw"]) for f_ in fr_] == [False, True] * 3 + [False] * 2, "their video, them first: eight photos"
 assert BD.style_of(P, dict(BDD["recommend"], graphics="world", amount="few"), TS.answers_of(P))["graphics"].items() >= {"look": "world", "amount": 0.2}.items()
 old_ = {k: v for k, v in dict(BDD["recommend"], graphics="drawn", motion="calm").items() if k not in BD.LATER}; assert BD.validate(dict(BDD, recommend=old_, choice=old_), P) == [], "a choice made before the looks stays valid"
+# the small moments: several can be kept; all of them write nothing, fewer go into graphics.moments; every one has a photo of their clip
+import re as _re
+MO = BD.ids()["moments"]; assert MO == BD.table()["all_moments"] == BDD["recommend"]["moments"] and BD.valid("moments", MO[:2]) and BD.valid("moments", []) and not BD.valid("moments", ["nope"]) and not BD.valid("moments", "tags") and not BD.valid("text", ["serif"])
+with open(os.path.join(R, "engine", "looks", "__init__.py"), encoding="utf-8") as fh: assert MO == _re.findall(r'"(\w+)"', _re.search(r"^MOMENTS = \((.*?)\)", fh.read(), _re.M).group(1)), "the board and the looks know the same moments"
+with open(os.path.join(R, "engine", "review", "web", "app.js"), encoding="utf-8") as fh: rv_ = fh.read(); assert all(rv_.count(f" {m}: \"") >= 2 for m in MO if m != "flash"), "a moment has no name on the storyboard page"
+both_ = dict(BDD["recommend"], graphics="cards", amount="more"); assert "moments" not in BD.style_of(P, both_)["graphics"] and BD.style_of(P, dict(both_, moments=["roll", "tags"]))["graphics"]["moments"] == ["tags", "roll"] and BD.style_of(P, dict(both_, moments=[]))["graphics"]["moments"] == []
+sm = lambda **k: {f_["role"]: f_["moment"] for f_ in BD.frames(dict(both_, **k)) if f_.get("moment")}
+assert sm() == {"example": "tags", "point": "corners"} and sm(amount="few", moments=["call"]) == {"example": "call"} and sm(amount="none") == {} and sm(moments=[]) == {}
+for lg in ("ro", "en"):
+    ms = BD.moment_scenes(BDD, lg); assert [m for b_ in ms for m, _ in b_] == MO and all(len(b_) <= 4 for b_ in ms)
+    for b_ in ms: compile(PV2.edit_py({"kind": "board", "scenes": [s_ for _, s_ in b_]}, [{"w": "unu", "s": 0.2, "e": 0.6}], 12.0), "moments", "exec")
+two = lambda **k: BD.moment(k.pop("m"), dict(BDD, scenes=[dict(s_, points=["planul de luni", "planul", "caietul"]) for s_ in BDD["scenes"]]))
+assert two(m="tags")["items"] == ["planul", "caietul"] and len(two(m="ring")["items"]) >= 3 and "planul de luni" not in two(m="ring")["items"], "the same words twice"
+assert BD.validate(dict(BDD, fixes=[["iutub", "YouTube"]]), P) == [] and any("fixes" in x for x in BD.validate(dict(BDD, fixes=["iutub"]), P))
+assert BD.named("moments", MO, "en") == "all of them" and BD.named("moments", ["tags"], "ro") == "Cuvinte bifate" and BD.named("text", "keyword", "en") == "One big word"
+kw = BD.option_style("text", "keyword", P, TS.answers_of(P)); assert kw["captions"]["key_word"] == "alone" and kw["fonts"]["caption_accent"] == "InstrumentSerif-Italic.ttf"
 TS.save(BD.path(P), BDD)
 assert any("missing: taste/pairs.yaml" in x for x in STG.check(P)) and TS.stage(P)["id"] == "handoff1"
 PR = BD.draft_pairs(P); assert TS.validate_pairs(PR, P) == [] and len(PR["pairs"]) == 6, TS.validate_pairs(PR, P)
@@ -207,18 +223,20 @@ assert not call("/api/taste/eye")["ready"]
 # ---- the page: a few details, the look (previews queued), the eye test
 call("/api/answer", {"id": "A2", "value": "9:16", "current": "V5", "v": 4}); assert st_.data["current4"] == "V5" and st_.data["current"] != "V5"
 assert call("/taste/../onboarding.json", ok=False) in (403, 404)
-bv = call("/api/taste/board"); assert bv["ready"] and len(bv["categories"]) == 8 and bv["choice"] is None and bv["preview"]["state"] == "queued" and len(bv["preview"]["frames"]) == 8, bv
+bv = call("/api/taste/board"); assert bv["ready"] and len(bv["categories"]) == 9 and bv["choice"] is None and bv["preview"]["state"] == "queued" and len(bv["preview"]["frames"]) == 8, bv
 njob = lambda kind: sum(1 for q_ in list(pv_.q.queue) if q_[0] == kind)      # the clip's own preparation is queued too (not run here)
 nfull = lambda: njob("full")
-n0 = njob("board"); assert n0 in (1, 2) and nfull() == 0 and call("/api/taste/board") and njob("board") == n0            # asking again queues nothing new
+n0 = njob("board"); assert n0 in (1, 2, 3) and nfull() == 0 and call("/api/taste/board") and njob("board") == n0            # asking again queues nothing new
 PICK = dict(bv["recommend"], text="hand", colour="fresh")
-keys_ = lambda j_: [x_["key"] for x_ in (j_["you"], j_["drawn"]) if x_ and x_.get("key")]
-assert keys_(call("/api/taste/board/preview", {"pick": PICK})) != keys_(bv["preview"]) and njob("board") <= 2 and any(x_[1] in keys_(bv["preview"]) for x_ in pv_.idle), "the photos of a choice in between wait"
+keys_ = lambda j_: [x_["key"] for x_ in (j_["you"], j_["drawn"], j_["near"]) if x_ and x_.get("key")]
+assert keys_(call("/api/taste/board/preview", {"pick": PICK})) != keys_(bv["preview"]) and njob("board") <= 3 and any(x_[1] in keys_(bv["preview"]) for x_ in pv_.idle), "the photos of a choice in between wait"
 assert keys_(call("/api/taste/board/preview", {"pick": dict(PICK, motion="punchy", sound="none")})) == keys_(call("/api/taste/board/preview", {"pick": PICK})), "a photo does not show the camera or the sound"
+assert keys_(call("/api/taste/board/preview", {"pick": dict(PICK, moments=["roll"])})) == keys_(call("/api/taste/board/preview", {"pick": PICK}))[:2], "a moment they take out leaves the photos"
+call("/api/taste/board/preview", {"pick": PICK})
 assert call("/api/taste/board/play", {"pick": PICK}, ok=False) == 404 and nfull() == 0, "photos only"
-assert call("/api/taste/board/choose", {"pick": dict(PICK, text="nope")}, ok=False) == 400 and call("/api/taste/board/choose", {"pick": {"text": "hand"}}, ok=False) == 400
+assert call("/api/taste/board/choose", {"pick": dict(PICK, text="nope")}, ok=False) == 400 and call("/api/taste/board/choose", {"pick": {"text": "hand"}}, ok=False) == 400 and call("/api/taste/board/choose", {"pick": dict(PICK, moments=["nope"])}, ok=False) == 400
 # the eye test of the recommended look is drawn ahead, before the demos; what they keep is found again, what they change is dropped
-op_ = call("/api/taste/board/looks"); ah = [x for x in pv_.idle if x[1] in pv_.ahead]; assert len(ah) >= 8 and set(op_["graphics"]) == set(BD.looks()) and len(op_["text"]) == 6 and nfull() == 0
+op_ = call("/api/taste/board/looks"); ah = [x for x in pv_.idle if x[1] in pv_.ahead]; assert len(ah) >= 8 and set(op_["graphics"]) == set(BD.looks()) and len(op_["text"]) == 7 and list(op_["moments"]) == MO and nfull() == 0
 assert call("/api/taste/board/choose", {"pick": PICK})["stage"]["id"] == "eyetest" and BD.chosen(P) == PICK
 assert "nothing to write now" in STG.bundle(P) and "storyboard choice" in STG.bundle(P)
 e_ = call("/api/taste/eye"); raw = json.dumps(e_)                                 # no prediction reaches the page before the pick

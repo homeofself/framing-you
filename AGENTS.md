@@ -215,7 +215,7 @@ Every click is saved; running it again continues where they left off.
 | Step | What they do |
 |---|---|
 | Details | check the format, language, name and colour you filled in |
-| Your look | their next video as eight photos of their own clip; every option is a photo too: how ideas look, backgrounds, captions, colour, how much, the camera, marks, sounds. What you recommend is already picked |
+| Your look | their next video as eight photos of their own clip; every option is a photo too: how ideas look, backgrounds, captions, colour, how much, small moments (they tap what they don't want), the camera, marks, sounds. What you recommend is already picked |
 | Eye test | about 6 pairs of photos: which one is more you? |
 | Finish | click it. Their style is saved: they can already make videos |
 
@@ -280,6 +280,10 @@ as the move. Fix every `CAMERA CHECK` line.
 
 **Them first.** The person talking is the video. Graphics stand behind and above them, key words in front stay under the chin and never
 touch it, a full screen is a rare exception, and fix every `BUDGET CHECK` and `CHIN CHECK` line (`docs/LOOKS.md`).
+
+**Small moments** (`docs/LOOKS.md`): `L.tags / corners / call / send / fill` around them while they talk, `L.roll / slider / ring / waves / network` as a page that moves
+once, `L.flash` on the cut where a new part begins. Two or three in a video, one at a time, only the ones they kept (`graphics.moments`). Fix every `LOOK CHECK`
+and `LIGHT CHECK` line.
 
 **Pictures.** When a sentence names something real (a place, a person, a historic moment, a product), a true picture beats a drawing. Use
 theirs first: ask for it, or for a screenshot, in one sentence that says which moment it is for. For public things, `./fyem photos

@@ -51,7 +51,7 @@ the options, and a **draft** of both files.
 
 **The look (V8).** Photos only, nothing plays. At the top, **their next video as eight photos** of their own clip, in order: them, then the idea on
 half a screen, them, a full screen, them. Under it every option is a photo too: how ideas look (seven [looks](LOOKS.md)), the backgrounds, the captions, the
-colour, how much of it, the camera; behind "More options", the hand-drawn marks and the sounds (with *Listen*). [`board.yaml`](../engine/onboard/board.yaml)
+colour, how much of it, the small moments (all chosen: they tap what they don't want), the camera; behind "More options", the hand-drawn marks and the sounds (with *Listen*). [`board.yaml`](../engine/onboard/board.yaml)
 holds them. The recommended option of each is pre-picked; tapping another redraws the eight photos (a few seconds). A photo opens large. *Continue*
 writes the choice to `storyboard.yaml`. Another look later starts the eye test again, because it was taken inside the old one; another camera move or
 sound does not, since a photo can't show them. Later, `./fyem onboard --step V8` opens this page again.
