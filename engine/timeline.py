@@ -81,11 +81,7 @@ ZOOMS, ZOOMS_DROPPED = rhythm.plan(rhythm.load(os.path.join(HERE, rhythm.FILE)),
 TRANS = []   # user 28 Oct: no fast zoom-in transitions
 T_OUT, T_IN = [1.07, 1.17, 1.32], [1.30, 1.14, 1.05, 1.015]
 def _base_zoom(k):
-    t = k / FPS
-    for a, b, s0, s1 in ZOOMS:
-        if a <= t < b + 1e-9 and k < f(b):
-            return s0 + (s1 - s0) * (t - a) / max(b - a, 1e-6)
-    return 1.0
+    return rhythm.scale(ZOOMS, k, FPS)
 def trans_at(k):
     """(scale multiplier, blur strength 0..1) of a zoom transition at frame k"""
     for c in TRANS:

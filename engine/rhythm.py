@@ -78,6 +78,16 @@ def _ease(a, b, s0, s1, n=8):
     return out
 
 
+def scale(zooms, k, fps):
+    """the scale of the footage at frame k (1.0 = none). A piece owns the frames from the one its start rounds to up to the one its end rounds
+    to, as the cuts do: pieces that join in time join in frames. (Its start compared with the exact time and its end with the rounded frame
+    left a frame between two pieces to nobody, and the picture jumped back to 100 % for that frame.)"""
+    f = lambda x: int(round(x * fps))
+    for a, b, s0, s1 in zooms:
+        if f(a) <= k < f(b): return s0 + (s1 - s0) * min(1.0, max(0.0, (k / fps - a) / max(b - a, 1e-6)))
+    return 1.0
+
+
 def plan(ideas, mode, cuts=(), cfg=None, end=None):
     """-> (ZOOMS, dropped): ZOOMS as [(t0, t1, scale0, scale1)], dropped as [(idea, reason)]; end = the length of the video (a push holds to it)"""
     c = dict(DEFAULTS); c.update({k: v for k, v in (cfg or {}).items() if k in DEFAULTS})
