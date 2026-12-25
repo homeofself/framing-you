@@ -105,12 +105,18 @@ Some things are never a default, however good they look in somebody else's video
 | `until_cut` | footage that ends exactly where the shot of them is cut, never half a second before; every shot up for at least 1 s | every time there is footage. Two shots in a row show clearly different things |
 | `illustrations` | `L.photo(…, look="cards", place="split")`, or `X.background(t0, t1, bg="theirs")` and any drawing on it | above all when there is no room above the head |
 | `names` | a real photo of the person they name, a screenshot of the page about them, or a company's logo, from the name on | every name that matters. Theirs first, then `./fyem photos "<name>"`; for a screenshot, the source goes with the credits |
+| `tall_title` | `L.tall(t0, t1, "primii pași", lead="astăzi despre")`: a small line, then heavy printed letters that rise from behind them | the title of a part or of the series, in up to three words; once or twice in a video |
+| `side_number` | `L.beside(t0, t1, "6", "episodul")`: a large number beside the head, under a small word and a thin line; `side="left"` or `"right"` to choose | an episode, a step, a point. Only a number they say. A number too wide for that place rises behind them instead, and a line says so |
+| `passing_word` | `L.passing(t0, t1, "disciplină")`: one word in their accent letters glides in from a side and drifts slowly behind them | one word that carries the sentence, never two in a row |
 | `two_words` | captions of at most 2 words, with no mark between them | always, once chosen |
 | `worn` | the accent word as printed ink | always, once chosen |
 | `deeper` | `output.deeper`: the finished MP4s a little darker (curve 2.4 / 1.96) | always, once chosen: for players that show video washed out (QuickTime, Safari). Everywhere else it is darker too. Never together with a gamma correction in Premiere's export: it would be applied twice |
 | `steady_music` | `music.steady`: the parts where their track is almost silent are skipped, on a cut when one is near; a short track starts again | always, once chosen (offered only when there is a track in their `music/`) |
 
-`series`, `broll`, `until_cut`, `illustrations` and `names` are kept in `graphics.extras` (a list; `null` = never asked). A video that uses a card, footage on half the screen or a background
+The three in the middle (`engine/looks/behind.py`) go with any look, in the creator's own accent colour and fonts (letters of the room's ink when that colour can't be read there), silent, and
+the picture stays where it is when there is room enough. In 16:9 they stand beside the speaker. `.venv/bin/python setup/test_behind.py` checks them.
+
+`series`, `broll`, `until_cut`, `illustrations`, `names`, `tall_title`, `side_number` and `passing_word` are kept in `graphics.extras` (a list; `null` = never asked). A video that uses a card, footage on half the screen, one of these three or a background
 which is not there gets a `LOOK CHECK`; so does, for who chose `until_cut` or `names`, footage that ends too early and a name with nothing on screen (`engine/pictures.py`). For a
 creator who was never asked: show them one frame, and write their answer as a rule (`style: {graphics: {extras: [...]}}` in `taste/rules.yaml`), or
 open the page again with `./fyem onboard --step V8`. The dark and light backgrounds (and whether only the dark or only the light ones) and the sounds are chosen

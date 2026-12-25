@@ -114,8 +114,9 @@ def option_photos(state, pv, pick):
     for batch in BD.moment_scenes(d, pv.spoken()):
         j = pv.board_request(st, [s for _, s in batch], idle=True)
         for i, (m, _) in enumerate(batch): out["moments"][m] = one(j, i)
-    new = BD.extra_scenes(state.dir, pv.spoken()); j = pv.board_request(dict(st, graphics=dict(st["graphics"], tone="both")), [s for _, s in new], idle=True) if new else None
-    for i, (x, _) in enumerate(new): out["extras"][x] = one(j, i)
+    for batch in BD.extra_scenes(state.dir, pv.spoken()):
+        j = pv.board_request(dict(st, graphics=dict(st["graphics"], tone="both")), [s for _, s in batch], idle=True)
+        for i, (x, _) in enumerate(batch): out["extras"][x] = one(j, i)
     for o in BD._extras(state.dir):                                              # about the captions: a photo of them talking
         if BD.extra_photo(o) == "near": out["extras"][o["id"]] = one(board_job(state, pv, dict(pick, extras=[o["id"]], amount="none"), True, "you")["you"], PV.ACCENT_AT)
     return out

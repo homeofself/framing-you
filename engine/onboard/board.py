@@ -276,11 +276,13 @@ def moment_scenes(d, lang="ro", batch=4):
     al = [(m, {"role": m, "at": None, "title": None, "draw": [moment(m, d, lang)]}) for m in table()["all_moments"]]; return [al[i:i + batch] for i in range(0, len(al), batch)]
 
 
-X_ = {"ro": ("numele *seriei tale*", "episodul 1"), "en": ("the name of *your series*", "episode 1")}
-def extra_scenes(p, lang="ro"):
-    """the photos of what comes only if they like it: [(id, scene for previews.board_request)]; the captions ones are photos of them talking (server.option_photos)"""
-    t = X_.get(lang, X_["ro"])
-    return [(o["id"], {"role": o["id"], "at": None, "title": None, "draw": [{"kind": "extra", "do": o["id"], "text": t[0], "sub": t[1]}]}) for o in _extras(p) if extra_photo(o) == "scene"]
+X_ = {"ro": {"": ("numele *seriei tale*", "episodul 1"), "tall_title": ("videoului tău", "titlul"), "side_number": ("1", "episodul"), "passing_word": (None, None)},
+      "en": {"": ("the name of *your series*", "episode 1"), "tall_title": ("your video", "the title of"), "side_number": ("1", "episode"), "passing_word": (None, None)}}      # None: the word they stress in their clip
+def extra_scenes(p, lang="ro", batch=4):
+    """the photos of what comes only if they like it: [[(id, scene for previews.board_request)]], a few in each job; the captions ones are photos of them talking (server.option_photos)"""
+    x = X_.get(lang, X_["ro"]); t = lambda i: x.get(i, x[""])
+    al = [(o["id"], {"role": o["id"], "at": None, "title": None, "draw": [{"kind": "extra", "do": o["id"], "text": t(o["id"])[0], "sub": t(o["id"])[1]}]}) for o in _extras(p) if extra_photo(o) == "scene"]
+    return [al[i:i + batch] for i in range(0, len(al), batch)]
 
 
 def extra_photo(o):

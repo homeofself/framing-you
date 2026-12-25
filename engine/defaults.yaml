@@ -95,7 +95,7 @@ graphics:                       # the looks (engine/looks, docs/LOOKS.md): graph
   backgrounds: [dark_grid, light_grid]   # cards: the backgrounds taken in turn (ids in engine/library.yaml)
   moments: null                 # the small and moving graphics the creator keeps (looks.MOMENTS: tags, corners, call, send, fill, roll, slider, ring, waves, network, flash); null = all
   tone: both                    # those backgrounds: dark and light in turn (both), or only the dark | light ones
-  extras: null                  # what a creator gets only after they saw it and said yes (onboarding, "Only if you like them"): series (X.card), broll (X.half), illustrations (on a background), until_cut (footage stays until they are cut), names (who is named is shown); null = never asked
+  extras: null                  # what a creator gets only after they saw it and said yes (onboarding, "Only if you like them"): series (X.card), broll (X.half), illustrations (on a background), until_cut (footage stays until they are cut), names (who is named is shown), tall_title (L.tall), side_number (L.beside), passing_word (L.passing); null = never asked
   marks: marker                 # cards: arrows, circles, lines and highlights: marker | pen | chalk
   split_chin: 1360              # cards, half a screen: the chin is cut no lower than this
   full_screen_len: 4            # and at most this many seconds each

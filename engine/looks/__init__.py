@@ -11,6 +11,9 @@ seconds at a time and never more than the share the creator chose.
     L.word / L.letters / L.kinetic / L.push                              # the depth effects, with any look
     L.headline(T("news"), T("end"), "AI *changes* how you film", [T("changes")])      # cards, with any look: a clipping with a highlighter
     L.hub / L.versus / L.strike                                          # a word and what belongs to it · one against the other · crossed out
+    L.tall(T("first"), T("end"), "first steps", lead="today about")      # printed letters that rise from behind them      | only for who chose
+    L.beside(T("episode"), T("end"), "6", "episode")                     # a large number beside the head                   | them (graphics.extras:
+    L.passing(T("habit"), T("end"), "habit")                             # one word glides in and drifts behind them        | tall_title, side_number, passing_word)
     L.mark("circle", T("this"), T("end"), box=(300, 400, 780, 620))      # a mark of the library (arrow: tail=, head=)
     L.zoom(T("key"), 1.4)                                                # one push in (or out=True) of 1-2 s, held to the cut, with its sound
     every one takes look="paper" (another look for once) and place="auto|room|above|full"
@@ -38,7 +41,7 @@ import config
 import light
 import rhythm
 import timeline as TL
-from . import kit, depth, paper, lines, page, world, cards, around, moving
+from . import kit, depth, paper, lines, page, world, cards, around, moving, behind
 
 LOOKS = {"cards": cards, "depth": depth, "paper": paper.Paper(), "scrapbook": paper.Scrapbook(), "lines": lines, "page": page, "world": world}
 KINDS = ("title", "points", "number", "photo", "ending")
@@ -133,6 +136,12 @@ def word(t0, t1, text, **kw): WINDOWS.append(dict(t0=t0, t1=t1, kind="word", ful
 def letters(t0, t1, text, **kw): WINDOWS.append(dict(t0=t0, t1=t1, kind="word", full=False)); return depth.letters(t0, t1, text, **kw)
 def kinetic(t0, t1, top, key, **kw): WINDOWS.append(dict(t0=t0, t1=t1, kind="kinetic", full=False)); return depth.kinetic(t0, t1, top, key, **kw)
 def push(t0, t1, **kw): return depth.push(t0, t1, **kw)
+def _chosen(what, t0, t1, name):      # behind.py: only for who chose it (style graphics.extras)
+    import extras as X
+    t0 = max(0.0, t0); t1 = min(t1, TL.N / TL.FPS); X._approved(what, t0, name); WINDOWS.append(dict(t0=t0, t1=t1, kind=what, full=False)); return t0, t1
+def tall(t0, t1, text, lead="", **kw): return behind.tall(*_chosen("tall_title", t0, t1, "a tall title"), text, lead, **kw)
+def beside(t0, t1, num, label="", **kw): return behind.beside(*_chosen("side_number", t0, t1, "a number beside them"), num, label, **kw)
+def passing(t0, t1, text, **kw): return behind.passing(*_chosen("passing_word", t0, t1, "a passing word"), text, **kw)
 def compare(t0, t1, left, right, **kw): WINDOWS.append(dict(t0=t0, t1=t1, kind="compare", full=False)); return page.compare(t0, t1, left, right, **kw)
 def bubble(t0, t1, text, **kw): WINDOWS.append(dict(t0=t0, t1=t1, kind="bubble", full=False)); return page.bubble(t0, t1, text, **kw)
 def note(t0, t1, title_, items, **kw): WINDOWS.append(dict(t0=t0, t1=t1, kind="note", full=False)); return page.note(t0, t1, title_, items, **kw)

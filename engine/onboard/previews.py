@@ -261,6 +261,9 @@ def _graphic_lines(g, words, acc, first):
         if g.get("do") == "series": L += ["import library", f"looks.title(T0, T1, {_py(g.get('text'))}, {_py(g.get('sub'))}, look='cards', place='full', bg=next((b for b in library.theirs() if library.light(b)), None))"]
         elif g.get("do") == "broll": L += ["T1 = min(T1, T0 + 1.5)", f"X.half(T0, T1, {pic % '.mp4'})"]
         elif g.get("do") == "names": L.append(f"looks.photo(T0, T1, {pic % '_face.jpg'}, {_py(g.get('name') or 'Ana Pop')}, look='paper')")
+        elif g.get("do") == "tall_title": L.append(f"looks.tall(T0, T1, {_py(g.get('text'))}, {_py(g.get('sub') or '')})")
+        elif g.get("do") == "side_number": L.append(f"looks.beside(T0, T1, {_py(g.get('text'))}, {_py(g.get('sub') or '')})")
+        elif g.get("do") == "passing_word": L.append(f"looks.passing(T0, T1, {_py(str(g.get('text') or acc or first or '…').strip(' .,!?:;'))})")
         elif g.get("do") == "illustrations": L.append(f"looks.photo(T0, T1, {pic % '.jpg'}, look='cards', place='split')")
     elif k == "element":              # one of the client's own designed graphics (elements.py)
         L.append(f"X.element(min(T0, max(0.0, END - 4.0)), {_py(g['file'])}, {_py(g.get('variables') or {})}, front={bool(g.get('front'))}, note='preview graphic')")

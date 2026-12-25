@@ -7,16 +7,24 @@ import timeline as TL
 from . import kit, stage
 from .kit import K, W, H
 
+LEAD = 78                      # px, a small line that stands above a big word
 OVER = 0.30                    # how much of the letters' height goes behind the head: more, and the word can't be read
 
 
-def _lay(t0, t1, text, place, size=430, lines=2):
-    text = str(text).upper().strip(); one = kit.fit("display", text, W - 130, size)[1]; n = 1 if one >= 200 or " " not in text else lines
+def gap(lead, px):
+    """from the baseline of the small line (px high) to the top of the big letters under it: more when it has a tail (p, g, ț)"""
+    return px * (0.40 if set(str(lead)) & set("gjpqyțşșţç,;") else 0.20) + 4
+
+
+def _lay(t0, t1, text, place, size=430, lines=2, above=0, least=200):
+    """above = px kept free over the letters (a small line there); least = letters smaller than this break on two lines"""
+    text = str(text).upper().strip(); one = kit.fit("display", text, W - 130, size)[1]; n = 1 if one >= least or " " not in text else lines
     ls, s = kit.block("display", text, (W - 130) if config.PORTRAIT else 0.62 * W, size * (1 if config.PORTRAIT else 0.8), n)
-    lf = 1.24 if any(c in "ÎÂĂÁÉÍÓÚÀÈÖÜÄŐŰŞ" for l in ls[1:] for c in l) else 1.04      # room for the accents of the line below
+    lf = 1.24 if any(c in "ÎÂĂÁÉÍÓÚÀÈÖÜÄŐŰŞ" for l in ls[1:] for c in l) else 1.04; lf = kit.leading("display", ls, lf)      # room for the accents of the line below
     cap = 0.86 * s; line = lf * s; need = cap + (len(ls) - 1) * line - OVER * cap
-    z = stage.zone(t0, t1, None, int(need + 20), place)
+    z = stage.zone(t0, t1, None, int(need + above + 20), place)
     if not config.PORTRAIT: z = stage.Zone(0, kit.top(), W, max(z.hair, kit.top() + 60), "room", z.hair, z.face_x, z.chin, z.face_h)
+    z.y0 += above
     fit = lambda n: (z.hair - z.y0) / (0.86 * (1 - OVER) + (n - 1) * lf)      # the largest letters whose last line is hidden by OVER at most
     if config.PORTRAIT and z.hair - z.y0 < need:                                                     # not enough room for them: smaller, or on one line, whichever is bigger
         s2 = min(s, fit(len(ls))); s1 = min(one, fit(1))
@@ -27,12 +35,15 @@ def _lay(t0, t1, text, place, size=430, lines=2):
     return ls, s, cap, line, base, z
 
 
-def word(t0, t1, text, place="auto", size=430, name="big word"):
-    """a huge word rises from behind their body and stays behind the head"""
-    if not config.PORTRAIT and " " in str(text).strip(): return _around(t0, t1, str(text).upper().strip(), name)
-    ls, s, cap, line, base, z = _lay(t0, t1, text, place, size); ink = kit.room_ink(); n = len(ls)
+def word(t0, t1, text, place="auto", size=430, name="big word", lead=None):
+    """a huge word rises from behind their body and stays behind the head; lead = (when, a small line that stands above it)"""
+    if not config.PORTRAIT and " " in str(text).strip():
+        if lead: _lead(lead[0], t1, lead[1], stage.zone(lead[0], t1, None, 200, "room"), 0.40)
+        return _around(t0, t1, str(text).upper().strip(), name)
+    ls, s, cap, line, base, z = _lay(lead[0] if lead else t0, t1, text, place, size, above=int(gap(lead[1], LEAD * K) + LEAD * K) if lead else 0); ink = kit.room_ink(); n = len(ls)
     spr = [kit.shadow(kit.text(l, "display", s, ink), 26, 0.22, 10) for l in ls]
     ys = [base - (n - 1 - i) * line - cap / 2 for i in range(n)]; x = W / 2 if config.PORTRAIT else z.face_x
+    if lead: _lead(lead[0], t1, lead[1], z, base=ys[0] - cap / 2 - kit.hat("display", s, ls[0]) - gap(lead[1], LEAD * K) - min(20, 7 * (t1 - t0)))      # over the word, never under it
     def draw(c, t):
         o = kit.smooth((t1 - t) / 0.28)
         for i, im in enumerate(spr):
@@ -79,10 +90,7 @@ def kinetic(t0, t1, top, key, place="auto", front=True, name="kinetic"):
     """the lead-in, small, behind the top of the head; then the words that matter, large and in front, under the chin (never on it).
     The captions make way for them. front=False: the big words go behind the head too"""
     tk = t0 + min(0.9, 0.35 * (t1 - t0)) if top else t0
-    if not front:
-        word(tk, t1, key, place, 360, name)
-        if top: _lead(t0, t1, top, stage.zone(t0, t1, None, 200, "room"), 0.40)
-        return t1
+    if not front: word(tk, t1, key, place, 360, name, lead=(t0, top) if top else None); return t1
     z = stage.zone(t0, t1, None, 170, place, lowest=1390)
     if top: _lead(t0, t1, top, z)
     acc = kit.accent(); acc = acc if kit.lum(acc) > 0.25 else (255, 255, 255); y0 = z.chin + max(kit.CHIN_GAP + 12, 0.10 * z.face_h)
@@ -104,10 +112,10 @@ def _try(key, wide, n, high):
     ls, s = kit.block("display", str(key).upper(), wide, 190 * K, n); return ls, min(s, high / (1.08 * len(ls)))
 
 
-def _lead(t0, t1, text, z, up=0.0):
-    """a small italic line just above (and a little behind) the hair, word by word"""
-    ls, s = kit.block("accent", text, z.w * 0.86, 96 * K, 2, 50 * K); ink = kit.room_ink(); f = kit.font("accent", s); L = []; j = 0; x = W / 2 if config.PORTRAIT else z.face_x
-    base = max(z.y0 + s * len(ls), z.hair - 8 - up * 500 * K)
+def _lead(t0, t1, text, z, up=0.0, base=None):
+    """a small italic line just above (and a little behind) the hair, word by word; base = its baseline, over a big word: one line then"""
+    ls, s = kit.block("accent", text, z.w * 0.86, 96 * K, 2, 50 * K) if base is None else kit.block("accent", text, z.w * 0.86, LEAD * K, 1, 44); ink = kit.room_ink(); f = kit.font("accent", s); L = []; j = 0; x = W / 2 if config.PORTRAIT else z.face_x
+    if base is None: base = max(z.y0 + s * len(ls), z.hair - 8 - up * 500 * K)
     for i, l in enumerate(ls):
         cx = x - f.getlength(l) / 2
         for w in l.split(): L.append((kit.shadow(kit.text(w, "accent", s, ink), 10, 0.25, 3), cx + f.getlength(w) / 2, base - (len(ls) - 1 - i) * s * 1.0 - s * 0.36, t0 + 0.13 * j)); j += 1; cx += f.getlength(w + " ")

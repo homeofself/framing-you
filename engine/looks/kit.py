@@ -35,6 +35,17 @@ def fit(kind, text, width, size, least=12):
     return font(kind, s), int(s)
 
 
+def hat(kind, size, text):
+    """how far the accents of a text (Ă, Î, É) rise above its capitals, px"""
+    f = font(kind, size); return max(0, f.getbbox("H")[1] - min([f.getbbox(c)[1] for c in str(text) if c.strip()] or [999]))
+
+
+def leading(kind, lines, least=1.04):
+    """from line to line, as a share of the size: enough for the tails (Ț, Ș) of one line and the accents (Ă, Î) of the next"""
+    f = font(kind, 200); h = f.getbbox("H"); tail = lambda l: max([0] + [f.getbbox(c)[3] - h[3] for c in l if c.strip()])
+    return max([least] + [(h[3] - h[1] + tail(a) + hat(kind, 200, b)) / 200 + 0.06 for a, b in zip(lines, lines[1:])])
+
+
 def wrap(kind, text, width, size):
     f = font(kind, size); out, cur = [], ""
     for w in str(text).split():

@@ -52,7 +52,7 @@ the options, and a **draft** of both files.
 **The look (V8).** Photos only, nothing plays. At the top, **their next video as eight photos** of their own clip, in order: them, then the idea on
 half a screen, them, a full screen, them. Under it every option is a photo too: how ideas look (seven [looks](LOOKS.md)), the captions, the
 colour, how much of it, the small moments (all chosen: they tap what they don't want), **Only if you like them** (nothing chosen: a full-screen card, footage on half the
-screen that stays until the cut, pictures on a background, a photo of who they name, at most 2 words, letters like printed ink, a slightly darker picture; music with no gaps, when they gave a track), the backgrounds and whether they are dark, light or both, the camera, the sounds (with *Listen*);
+screen that stays until the cut, pictures on a background, a photo of who they name, a tall title, a number beside them, a passing word, at most 2 words, letters like printed ink, a slightly darker picture; music with no gaps, when they gave a track), the backgrounds and whether they are dark, light or both, the camera, the sounds (with *Listen*);
 behind "More options", the hand-drawn marks. [`board.yaml`](../engine/onboard/board.yaml) holds them. The recommended option of each is pre-picked, except in
 *Only if you like them*: a new idea that worked for one creator is offered to the others there, never switched on for them ([LOOKS.md](LOOKS.md), "Only if they like it"); tapping another redraws the eight photos (a few seconds). A photo opens large. *Continue*
 writes the choice to `storyboard.yaml`. Another look later starts the eye test again, because it was taken inside the old one; another camera move,
