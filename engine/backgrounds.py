@@ -76,7 +76,7 @@ def card(w):
 def half(w, k):
     """the upper half of X.half at frame k: the clip over the whole half, or as a card on a paper of the library (w["paper"])"""
     fr = clip(w["bg"]); im = fr[min(len(fr) - 1, max(0, k - int(round(w["t0"] * config.FPS))))]; L = int(w["cut"])
-    if not w.get("paper"): out = np.zeros((H, W, 3), np.float32); out[:L] = _cover(im, W, L); return out
+    if not w.get("paper"): out = np.zeros((H, W, 3), np.float32); out[:L] = _cover(im, W, L); out[L:L + 2] = out[L - 1]; return out      # its last row goes on under the soft edge (2 px), or black would mix in as a thin line
     P, _, x0, y0, x1, y1, m = card(w); out = P.copy(); out[y0:y1, x0:x1] = _cover(im, x1 - x0, y1 - y0) * m + out[y0:y1, x0:x1] * (1 - m); return out
 
 def frame(spec, k):

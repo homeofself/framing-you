@@ -215,7 +215,7 @@ Every click is saved; running it again continues where they left off.
 | Step | What they do |
 |---|---|
 | Details | check the format, language, name and colour you filled in |
-| Your look | their next video as eight photos of their own clip; every option is a photo too: how ideas look, captions, colour, how much, small moments (they tap what they don't want), backgrounds, the camera, sounds, marks. What you recommend is already picked. Under **Only if you like them** nothing is picked: a full-screen card for a series, footage on half the screen, pictures on a background, at most 2 words, printed letters. Never press them to choose any |
+| Your look | their next video as eight photos of their own clip; every option is a photo too: how ideas look, captions, colour, how much, small moments (they tap what they don't want), backgrounds, the camera, sounds, marks. What you recommend is already picked. Under **Only if you like them** nothing is picked: a full-screen card for a series, footage on half the screen, footage until the cut, a photo of who they name, pictures on a background, at most 2 words, printed letters, a slightly darker picture, music with no gaps. Never press them to choose any |
 | Eye test | about 6 pairs of photos: which one is more you? |
 | Finish | click it. Their style is saved: they can already make videos |
 
@@ -272,10 +272,12 @@ line it prints. Write `<project>/decisions.md`: each choice with the rule it com
 `./fyem review <project>` (in the background): they approve, or ask for changes scene by scene. For changes, read
 `work/storyboard_review.json` (scene times in `work/storyboard.json`), change `edit.py`, run `./fyem run <project> --from graphics`
 and ask them again. Once they approve, the same command renders. **Never approve for them** and never edit `storyboard.status`.
-Then deliver the MP4 with and without captions and the SRT.
+Then deliver the MP4 with and without captions and the SRT. If they go on in Premiere from the XML, tell them to turn on Loudness Normalization (−14 LUFS) when they
+export: the project is quieter than the MP4.
 
 **Only what they said yes to** (`docs/LOOKS.md`, "Only if they like it"): the full-screen card (`X.card`), footage on half the screen (`X.half`), pictures on a background, clicks on
-pictures. Fix every `LOOK CHECK` line. The card is only for a series or one very important idea, once in a video, and you **design it for this creator, from their own fonts, colours and
+pictures, footage that stays until their shot is cut (`until_cut`), a real photo, a screenshot or the logo of whoever they name (`names`), a slightly darker MP4
+(`output.deeper`), music with no silent parts (`music.steady`). Fix every `LOOK CHECK` and `MUSIC CHECK` line. The card is only for a series or one very important idea, once in a video, and you **design it for this creator, from their own fonts, colours and
 style**; they approve it before it is used. If they were never asked (`graphics.extras` is not set), show one frame and ask. When there is no room above the head, an illustration
 goes on one of the backgrounds they approved. A wish of one creator is written in their `rules.yaml`; never apply it to anybody else.
 

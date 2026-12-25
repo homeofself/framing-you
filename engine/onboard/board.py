@@ -280,10 +280,16 @@ X_ = {"ro": ("numele *seriei tale*", "episodul 1"), "en": ("the name of *your se
 def extra_scenes(p, lang="ro"):
     """the photos of what comes only if they like it: [(id, scene for previews.board_request)]; the captions ones are photos of them talking (server.option_photos)"""
     t = X_.get(lang, X_["ro"])
-    return [(o["id"], {"role": o["id"], "at": None, "title": None, "draw": [{"kind": "extra", "do": o["id"], "text": t[0], "sub": t[1]}]}) for o in _extras(p) if not o.get("style")]
+    return [(o["id"], {"role": o["id"], "at": None, "title": None, "draw": [{"kind": "extra", "do": o["id"], "text": t[0], "sub": t[1]}]}) for o in _extras(p) if extra_photo(o) == "scene"]
 
 
-def _extras(p): return [o for c in categories() if c["id"] == "extras" for o in offered(c) if not (o.get("portrait") and TS.answers_of(p).get("A2") == "16:9")]
+def extra_photo(o):
+    """how the page shows an option of `extras`: scene = a photo of their clip with it | near = their captions, from nearer | until, two, waves (board.yaml)"""
+    return o.get("photo") or ("near" if (o.get("style") or {}).get("captions") else "scene")
+
+
+def _music(p): d = os.path.join(p, "music"); return os.path.isdir(d) and any(x.lower().endswith((".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg")) for x in os.listdir(d))
+def _extras(p): return [o for c in categories() if c["id"] == "extras" for o in offered(c) if not (o.get("portrait") and TS.answers_of(p).get("A2") == "16:9") and not (o.get("needs") == "music" and not _music(p))]
 
 
 NEAR = ("tags", "corners", "send", "call", "fill")      # what stands around them while they talk, for the photos of the board
@@ -337,7 +343,7 @@ def _shown(c, o):
     """what the page needs to show an option without rendering anything"""
     if c.get("show") == "backgrounds": return {"photos": [f"/library/backgrounds/{b}.jpg" for b in o["style"]["graphics"]["backgrounds"]]}
     if c.get("show") == "tone": return {"tones": o["tones"]}
-    if c.get("show") == "extras": return {"near": bool(o.get("style"))}      # about the letters: their photo is shown from nearer
+    if c.get("show") == "extras": return {"photo": extra_photo(o), "near": extra_photo(o) == "near"}      # about the letters: their photo is shown from nearer
     if c.get("show") == "marks": return {"photos": [f"/library/marks/{o['id']}.jpg"]}
     if c.get("show") == "camera": return {"zoom": o.get("zoom") or [1.0]}
     if c.get("show") == "amount": return {"holds": [f["draw"] for f in frames({"graphics": "depth", "amount": o["id"]})]}

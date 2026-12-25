@@ -172,7 +172,7 @@ assert any("missing: taste/storyboard.yaml" in x for x in STG.check(P)) and any(
 DR = TS.draft_directions(P)                                                       # profiles from before the storyboard keep their three directions
 assert len(DR["directions"]) == 3 and TS.validate_directions(DR, P) == [], TS.validate_directions(DR, P)
 import board as BD
-assert {c_["id"]: len(BD.offered(c_)) for c_ in BD.categories()} == {"graphics": 7, "surface": 6, "text": 7, "colour": 6, "amount": 3, "moments": 11, "marks": 3, "motion": 3, "sound": 4, "extras": 5, "tone": 3}
+assert {c_["id"]: len(BD.offered(c_)) for c_ in BD.categories()} == {"graphics": 7, "surface": 6, "text": 7, "colour": 6, "amount": 3, "moments": 11, "marks": 3, "motion": 3, "sound": 4, "extras": 9, "tone": 3}
 same = {"directions": [dict(DR["directions"][0], id=k) for k in ("D1", "D2", "D3")]}
 assert any("differ on 0 axes" in x for x in TS.validate_directions(same, P))
 bogus = json.loads(json.dumps(DR)); bogus["directions"][0]["style"]["type"] = {"fonts": {"caption_regular": "Nope.ttf"}, "captions": {"wobble": 3}}; bogus["directions"][1]["graphic"] = {"kind": "map"}
@@ -213,9 +213,13 @@ assert no_["graphics"]["extras"] == [] and "break_at_marks" not in no_["captions
 assert yes_("two_words")["captions"]["max_words"] == 2 and yes_("two_words")["captions"]["break_at_marks"] is True and yes_("worn")["captions"]["accent_round"] == 2 and "extras" not in BD.style_of(P, old_).get("graphics", {})
 with open(os.path.join(R, "engine", "defaults.yaml"), encoding="utf-8") as fh: df_ = yaml.safe_load(fh)
 assert df_["graphics"]["extras"] is None and df_["graphics"]["tone"] == "both" and not df_["sound"]["pictures"] and not df_["sound"]["parts"] and not df_["captions"].get("break_at_marks") and not df_["captions"].get("accent_wear")
+assert df_["music"]["steady"] is None and df_["output"]["deeper"] is False and "deeper" not in no_.get("output", {}) and "steady" not in no_.get("music", {}), "never a default"
+assert yes_("until_cut", "names", "deeper", "steady_music")["graphics"]["extras"] == ["until_cut", "names"] and yes_("deeper")["output"] == {"deeper": True} and yes_("steady_music")["music"] == {"steady": True}
+assert {o_["id"]: BD.extra_photo(o_) for o_ in BD._extras(P)} == {"series": "scene", "broll": "scene", "until_cut": "until", "illustrations": "scene", "names": "scene", "two_words": "near", "worn": "near", "deeper": "two"}, "music only with a track of theirs"
+os.makedirs(os.path.join(P, "music"), exist_ok=True); open(os.path.join(P, "music", "a.mp3"), "w").close(); assert BD.extra_photo(BD._extras(P)[-1]) == "waves" and len(BD._extras(P)) == 9; os.remove(os.path.join(P, "music", "a.mp3"))
 assert BD.full({"text": "serif"}, True)["sound"] == "moves" and BD.full({"text": "serif"}, True)["extras"] == [], "who chose before keeps the sounds of before"
-assert not next(c_ for c_ in BD.categories() if c_["id"] == "sound").get("more") and BD.named("extras", XT, "en").count(",") == 4 and BD.named("extras", [], "ro") == "niciunul"
-for lg in ("ro", "en"): xs_ = BD.extra_scenes(P, lg); assert [i_ for i_, _ in xs_] == ["series", "broll", "illustrations"]; code_ = PV2.edit_py({"kind": "board", "scenes": [s_ for _, s_ in xs_]}, [{"w": "unu", "s": 0.2, "e": 0.6}], 12.0, "none", False); compile(code_, "extras", "exec"); assert "X.half(" in code_ and "place='split'" in code_
+assert not next(c_ for c_ in BD.categories() if c_["id"] == "sound").get("more") and BD.named("extras", XT, "en").count(",") == 8 and BD.named("extras", [], "ro") == "niciunul"
+for lg in ("ro", "en"): xs_ = BD.extra_scenes(P, lg); assert [i_ for i_, _ in xs_] == ["series", "broll", "illustrations", "names"]; code_ = PV2.edit_py({"kind": "board", "scenes": [s_ for _, s_ in xs_]}, [{"w": "unu", "s": 0.2, "e": 0.6}], 12.0, "none", False); compile(code_, "extras", "exec"); assert "X.half(" in code_ and "place='split'" in code_ and "standin_face.jpg" in code_
 two = lambda **k: BD.moment(k.pop("m"), dict(BDD, scenes=[dict(s_, points=["planul de luni", "planul", "caietul"]) for s_ in BDD["scenes"]]))
 assert two(m="tags")["items"] == ["planul", "caietul"] and len(two(m="ring")["items"]) >= 3 and "planul de luni" not in two(m="ring")["items"], "the same words twice"
 assert BD.validate(dict(BDD, fixes=[["iutub", "YouTube"]]), P) == [] and any("fixes" in x for x in BD.validate(dict(BDD, fixes=["iutub"]), P))
@@ -238,7 +242,7 @@ njob = lambda kind: sum(1 for q_ in list(pv_.q.queue) if q_[0] == kind)      # t
 nfull = lambda: njob("full")
 n0 = njob("board"); assert n0 in (1, 2, 3) and nfull() == 0 and call("/api/taste/board") and njob("board") == n0            # asking again queues nothing new
 PICK = dict(bv["recommend"], text="hand", colour="fresh")
-ex_ = next(c_ for c_ in bv["categories"] if c_["id"] == "extras"); assert ex_["opt_in"] and ex_["multi"] and [o_["id"] for o_ in ex_["options"]] == XT and bv["recommend"]["extras"] == [] and next(c_ for c_ in bv["categories"] if c_["id"] == "surface")["any"]["extras"]
+ex_ = next(c_ for c_ in bv["categories"] if c_["id"] == "extras"); assert ex_["opt_in"] and ex_["multi"] and [o_["id"] for o_ in ex_["options"]] == XT[:-1] and bv["recommend"]["extras"] == [] and next(c_ for c_ in bv["categories"] if c_["id"] == "surface")["any"]["extras"]
 TS.save(BD.path(P), dict(BDD, recommend=dict(BDD["recommend"], extras=["illustrations"]))); hb_ = call("/api/taste/board"); assert hb_["recommend"]["extras"] == [] and hb_["hint"] == {"extras": ["illustrations"]}, "recommended is not chosen"
 TS.save(BD.path(P), BDD)
 keys_ = lambda j_: [x_["key"] for x_ in (j_["you"], j_["drawn"], j_["near"]) if x_ and x_.get("key")]
@@ -249,7 +253,7 @@ call("/api/taste/board/preview", {"pick": PICK})
 assert call("/api/taste/board/play", {"pick": PICK}, ok=False) == 404 and nfull() == 0, "photos only"
 assert call("/api/taste/board/choose", {"pick": dict(PICK, text="nope")}, ok=False) == 400 and call("/api/taste/board/choose", {"pick": {"text": "hand"}}, ok=False) == 400 and call("/api/taste/board/choose", {"pick": dict(PICK, moments=["nope"])}, ok=False) == 400
 # the eye test of the recommended look is drawn ahead, before the demos; what they keep is found again, what they change is dropped
-op_ = call("/api/taste/board/looks"); ah = [x for x in pv_.idle if x[1] in pv_.ahead]; assert len(ah) >= 8 and set(op_["graphics"]) == set(BD.looks()) and len(op_["text"]) == 7 and list(op_["moments"]) == MO and sorted(op_["extras"]) == sorted(XT) and nfull() == 0
+op_ = call("/api/taste/board/looks"); ah = [x for x in pv_.idle if x[1] in pv_.ahead]; assert len(ah) >= 8 and set(op_["graphics"]) == set(BD.looks()) and len(op_["text"]) == 7 and list(op_["moments"]) == MO and sorted(op_["extras"]) == sorted(["series", "broll", "illustrations", "names", "two_words", "worn"]) and nfull() == 0
 assert call("/api/taste/board/choose", {"pick": PICK})["stage"]["id"] == "eyetest" and BD.chosen(P) == PICK
 assert "nothing to write now" in STG.bundle(P) and "storyboard choice" in STG.bundle(P)
 e_ = call("/api/taste/eye"); raw = json.dumps(e_)                                 # no prediction reaches the page before the pick

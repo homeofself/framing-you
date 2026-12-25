@@ -62,6 +62,20 @@ def check_budget():
     for p in looks.budget(ws, TL.N / TL.FPS, None if amount in ("", None) else float(amount), int(config.S("graphics.full_screen_max", 1)), float(config.S("graphics.full_screen_len", 4)),
                           float(config.S("graphics.full_screen_share", 0.25)) if config.S("graphics.look", "") == "cards" else None): print("BUDGET CHECK:", p, flush=True)
 
+def check_pictures():
+    """LOOK CHECK: footage until the cut, and a picture of whoever is named, for the creators who chose them (pictures.py)"""
+    import pictures
+    ex = config.S("graphics.extras", "")
+    if not isinstance(ex, (list, tuple)) or not {"until_cut", "names"} & set(ex): return
+    half = [w for w in TL.WIN.get("bg", []) if w.get("half")]; full = [(b[0], b[1]) for b in TL.WIN.get("broll", [])]; shots = [(a, b, "a full-screen shot") for a, b in full]
+    for w in half:
+        ps = w.get("parts") or [[w["t0"], w.get("note") or "footage"]]; ts = [w["t0"]] + [p[0] for p in ps[1:]] + [w["t1"]]; shots += [(a, b, str(p[1])) for a, b, p in zip(ts, ts[1:], ps)]
+    foot = [(w["t0"], w["t1"]) for w in half] + full; pics = foot + [(a, b) for a, b, _ in S.POPS] + [(w["t0"], w["t1"]) for w in (sys.modules["looks"].WINDOWS if "looks" in sys.modules else []) if w["kind"] == "photo"]
+    words = []
+    if os.path.exists("words_final.json"):
+        with open("words_final.json", encoding="utf-8") as fh: words = json.load(fh)
+    for p in pictures.check(ex, foot, shots, [r["end"] for r in TL.RUNS], words, pics, config.S("language", ""), TL.FPS): print("LOOK CHECK:", p, flush=True)
+
 def check_camera():
     """CAMERA CHECK: the picture moves at most once between two cuts (style camera.per_shot)"""
     moves = [(m["t0"], m["t1"], "zoom") for m in rhythm.MOVES] + [(w["t0"], w["t1"], "push") for w in TL.WIN.get("push", [])] + ([(i["t0"], i["t1"], "key idea") for i in rhythm.IDEAS] if config.S("rhythm.key_zoom") not in (None, "none") else [])
@@ -121,7 +135,7 @@ def render():
         for b0, b1, sn in gx.SCENES:
             if a0 < b1 - 0.05 and b0 < a1 - 0.05: print("  WARNING overlap picture / doodle:", _f.__qualname__, sn)
     legible.graphics(gx.SC, gx._font)                                 # text too small, too fast or under the app's buttons
-    check_budget(); check_camera()
+    check_budget(); check_camera(); check_pictures()
     if "--dry" in sys.argv: return
     only = None                                  # a storyboard draws single frames (stills.json), not the whole shot
     if os.environ.get("FYEM_STILLS") == "storyboard":

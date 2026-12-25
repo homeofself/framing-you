@@ -4,7 +4,8 @@ V1 original camera clips, the zooms as Basic Motion Scale (constant for punch-in
 split where a zoom starts or ends; each zoom-transition frame is its own clip, the transition's motion blur is only in the
 MP4) | V2 his picture moved down under the top photos, black above (fear) | V3 GRAPHICS: everything visual per run (type,
 lines, background blur, clones) | V4 captions. With half screens (X.half, export_half.py) four tracks come between V2 and the graphics:
-the paper | the B-roll and photos, a clip each | what is drawn on them | the top of the head, in front. A1 voice | A2 original camera audio (disabled) | A3 SFX | A4 riser | A5 music."""
+the paper | the B-roll and photos, a clip each | what is drawn on them | the top of the head, in front; full-screen B-roll (a film burn before a card) is
+then above them, as in the MP4, else on V2. A1 voice | A2 original camera audio (disabled) | A3 SFX | A4 riser | A5 music."""
 import os, json, urllib.parse, subprocess
 from xml.sax.saxutils import escape
 from timeline import RUNS, SEGS, N, FPS, f, ZOOMS, zoom, TRANS, BROLL
@@ -51,7 +52,7 @@ def clip(name, path, kind, start, end, src_in, audio=False, scale=None, keys=Non
 def track(items, enabled=True, audio=False):
     return f'<track><enabled>{"TRUE" if enabled else "FALSE"}</enabled><locked>FALSE</locked>{"".join(items)}{"<outputchannelindex>1</outputchannelindex>" if audio else ""}</track>'
 mp = lambda rel: os.path.join(MEDIA, rel)
-V = {i: [] for i in (1, 2, "paper", "picture", "drawing", "head", 3, 4)}; A = {i: [] for i in range(1, 6)}
+V = {i: [] for i in (1, 2, "paper", "picture", "drawing", "head", "full", 3, 4)}; A = {i: [] for i in range(1, 6)}
 cuts = sorted({f(a) for a, b, _, _ in ZOOMS} | {f(b) for a, b, _, _ in ZOOMS}
               | {f(c) + d for c in TRANS for d in range(-3, 5)})   # every zoom-transition frame is its own clip (constant Scale)
 for s in SEGS:
@@ -77,8 +78,8 @@ for h in M.get("half", []):       # X.half: every part of a half screen is a cli
     for p in h["parts"]: V["picture"].append(clip(f"B-ROLL · {p['name']}", mp(h["picture"]["file"]), "v", p["f0"], p["f1"], p["f0"] - h["f0"]))
     if h.get("drawing"): V["drawing"].append(clip(f"DRAWING · {h['note']}", mp(h["drawing"]["file"]), "v", h["f0"], h["f1"], 0))
 V[2].sort(key=lambda x: int(x.split("<start>")[1].split("<")[0]))
-for n, (a_, b_, path_, off_) in enumerate(BROLL):   # insta: the full-screen B-roll on V2 (hard cut in and out)
-    V[2].append(clip(f"B-roll {n + 1}", mp(f"broll/broll_{n + 1:02d}.mov"), "v", f(a_), f(b_), int(round(off_ * FPS))))
+for n, (a_, b_, path_, off_) in enumerate(BROLL):   # insta: the full-screen B-roll on V2 (hard cut in and out); on V2 with half screens it would lie under them
+    V["full" if M.get("half") or M.get("shifted") else 2].append(clip(f"B-roll {n + 1}", mp(f"broll/broll_{n + 1:02d}.mov"), "v", f(a_), f(b_), int(round(off_ * FPS))))
 for v in M["voice"]: A[1].append(clip(os.path.basename(v["file"]), mp(v["file"]), "a", v["start"], v["start"] + v["frames"], 0, audio=True))
 lanes = [(3, 0)]                                    # two sounds at the same time: the second one on a track of its own, right under the first
 for s in sorted(M["sfx"], key=lambda s: s["start"]):
@@ -97,4 +98,8 @@ xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version
 os.makedirs(config.OUT, exist_ok=True)
 open(os.path.join(config.OUT, f"{NAME}.xml"), "w", encoding="utf-8").write(xml)   # next to the rendered files
 import xml.dom.minidom as md; md.parseString(xml.encode())
+if os.path.exists("loudness.json"):                 # the MP4 is lifted to its loudness as a whole, the parts are not
+    trim = json.load(open("loudness.json"))["trim"]
+    if abs(trim) > 1: print(f"XML: its sound is {abs(trim):.0f} dB {'quieter' if trim > 0 else 'louder'} than the MP4's: whoever exports from it turns on Loudness Normalization, {config.S('master.lufs'):.0f} LUFS (Premiere: Export > Effects)")
+if config.S("output.deeper", False): print("XML: its clips do not have the deeper picture of the MP4 (output.deeper): add a QuickTime gamma correction when exporting from it")
 print(f"{NAME}.xml written:", sum(len(v) for v in V.values()), "video clips,", sum(len(a) for a in A.values()), "audio clips,", len(_files), "media files,", len(markers), "markers")

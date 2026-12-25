@@ -33,12 +33,14 @@ def picture(w, im):
     if not w.get("paper"): box = (0, 0, W, L); inside = 1.0
     else: x0, y0, x1, y1, inside = B.card(w)[2:]; box = (x0, y0, x1, y1)
     x0, y0, x1, y1 = box; c = B._cover(im, x1 - x0, y1 - y0); rgb[y0:y1, x0:x1] = c[..., :3]; a[y0:y1, x0:x1] = inside * (c[..., 3:4] if c.shape[2] == 4 else 1.0)
-    return rgb, a if w.get("paper") else a * edge(L)
+    if w.get("paper"): return rgb, a
+    rgb[L:L + 2], a[L:L + 2] = rgb[L - 1], a[L - 1]; return rgb, a * edge(L)      # its last row goes on under the soft edge, as in backgrounds.half
 
 
 def head(w, rgb, alpha):
-    """the speaker in front of the B-roll: only above the line, below it the picture under it is the same"""
-    return rgb, alpha * edge(int(w["cut"]))
+    """the speaker in front of the B-roll, whole down to the last row of the soft line (below it the picture under it is the same): fading out together with
+    the paper let a thin light line of it through the hair"""
+    return rgb, alpha * (edge(int(w["cut"])) > 0)
 
 
 def over(base, layer): return layer[0] * layer[1] + base * (1 - layer[1])

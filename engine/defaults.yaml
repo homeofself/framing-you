@@ -95,7 +95,7 @@ graphics:                       # the looks (engine/looks, docs/LOOKS.md): graph
   backgrounds: [dark_grid, light_grid]   # cards: the backgrounds taken in turn (ids in engine/library.yaml)
   moments: null                 # the small and moving graphics the creator keeps (looks.MOMENTS: tags, corners, call, send, fill, roll, slider, ring, waves, network, flash); null = all
   tone: both                    # those backgrounds: dark and light in turn (both), or only the dark | light ones
-  extras: null                  # what a creator gets only after they saw it and said yes (onboarding, "Only if you like them"): series (X.card), broll (X.half), illustrations (on a background); null = never asked
+  extras: null                  # what a creator gets only after they saw it and said yes (onboarding, "Only if you like them"): series (X.card), broll (X.half), illustrations (on a background), until_cut (footage stays until they are cut), names (who is named is shown); null = never asked
   marks: marker                 # cards: arrows, circles, lines and highlights: marker | pen | chalk
   split_chin: 1360              # cards, half a screen: the chin is cut no lower than this
   full_screen_len: 4            # and at most this many seconds each
@@ -145,6 +145,7 @@ music:
   lufs: -35                     # quiet bed under the untouched voice
   start: 0.0
   fade_out: 0.8
+  steady: null                  # true = the silent parts of the track are skipped, so the music never goes quiet (onboarding, "Only if you like them"); null = never asked: only a MUSIC CHECK line; false = leave it
 
 master:
   lufs: -14
@@ -169,6 +170,7 @@ camera:                         # looks.zoom: one push in or out of 1-2 s, held 
 
 output:
   suffix: _editat               # <video name><suffix>_final.mp4 / _final_no-captions.mp4 / .xml
+  deeper: false                 # true = the finished MP4s a little darker (curve 2.4 / 1.96), for players that show video washed out (QuickTime, Safari); the XML's clips stay as filmed
 
 formats:                        # per-format overrides (a profile can have its own `formats:` block too)
   "16:9":

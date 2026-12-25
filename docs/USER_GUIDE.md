@@ -136,7 +136,7 @@ onboarding"*, or double-click **Start Onboarding Process** in the `FramingYou` f
 | Step | What you do |
 |---|---|
 | **1. Details** | Check what was filled in from your files: the format (9:16, 16:9 or both), the language you speak in, your name, your colour. |
-| **2. Your look** | Only photos. At the top, your next video as **eight photos** of your own clip, shot by shot: you, half a screen with your idea on it, you, a full screen, you. Under it, tap a photo to change something: how ideas look (seven looks: backgrounds and words, big words behind you, torn paper, a scrapbook, thin lines, a clean page, a drawn world), the captions, the colour, how much of it, the small moments (eleven little things that can appear now and then; all are ticked, tap the ones you don't want), the backgrounds (dark, light or both), the camera and the sounds, which you can listen to. "More options" has the hand-drawn marks. The eight photos change with every tap. What your assistant recommends is already picked, so you can also just press Continue. One part is different: under **"Only if you like them"** nothing is picked. It has a card over the whole screen for your series, your footage on half the screen, pictures on a background, captions of at most 2 words, and letters like printed ink. They come into your videos only if you tap them. |
+| **2. Your look** | Only photos. At the top, your next video as **eight photos** of your own clip, shot by shot: you, half a screen with your idea on it, you, a full screen, you. Under it, tap a photo to change something: how ideas look (seven looks: backgrounds and words, big words behind you, torn paper, a scrapbook, thin lines, a clean page, a drawn world), the captions, the colour, how much of it, the small moments (eleven little things that can appear now and then; all are ticked, tap the ones you don't want), the backgrounds (dark, light or both), the camera and the sounds, which you can listen to. "More options" has the hand-drawn marks. The eight photos change with every tap. What your assistant recommends is already picked, so you can also just press Continue. One part is different: under **"Only if you like them"** nothing is picked. It has a card over the whole screen for your series, your footage on half the screen, pictures on a background, footage that stays until your own shot changes, a real photo when you name a person or a company, captions of at most 2 words, letters like printed ink, a slightly darker picture for Apple screens and, if you gave a track, music with no gaps. They come into your videos only if you tap them. |
 | **3. The eye test** | About 6 pairs of photos: which one is more you? Before you choose, the assistant has already written down what it thinks you'll pick. At the end it tells you how many it got right. |
 | **4. Finish** | Click it. Your style is saved and you can make your first video. |
 
@@ -336,7 +336,7 @@ Everything below follows your style (fonts, colours, accent, sound) and appears 
 - what moves is heard: a zoom, a page that comes in; if you chose "More often", also a soft click on every picture and a low hit when a new part begins;
 - a pop on what appears, if you chose sounds on words too (your own sound, or one of the built-in ones);
 - tick-tock, marker, typing, chime, paper, tape and whoosh sounds where they fit;
-- your own music quietly under your voice, if you put a track in your profile. There is no built-in music, so what plays is music
+- your own music quietly under your voice, if you put a track in your profile. If the song goes almost silent for a moment, the editor can skip that part (your choice). There is no built-in music, so what plays is music
   you have the rights to.
 
 **Rules the editor always keeps**
@@ -353,7 +353,7 @@ Everything below follows your style (fonts, colours, accent, sound) and appears 
 - **Choose from the cards:** *"Open the captions card"*. Your assistant runs `./fyem onboard --step C3`, you choose, click
   Finish, and your style is updated.
 - **Redo part of your style:** *"Continue my onboarding, I want to change my look"*.
-- **Something you didn't tick before** (a card for your series, footage on half the screen, pictures on a background, more sounds): *"Open the look page
+- **Something you didn't tick before** (a card for your series, footage on half the screen, a photo of who you name, music with no gaps, more sounds): *"Open the look page
   again"*, or ask to see one frame of it first.
 - **For one video only:** say "only for this video".
 - **New things you like:** *"Here are more screenshots of graphics I like, update my style."*
@@ -468,7 +468,11 @@ program uses them.
 **Does it cut my pauses and retakes?** Yes, and you approve the cut before anything is added (section 6.1b).
 
 **Can I edit the result myself?** Yes. Open the XML in Premiere Pro or DaVinci Resolve: every graphic, caption and sound is on its
-own track.
+own track. When you export from Premiere, turn on **Loudness Normalization** (−14 LUFS) in the Effects part of the export settings: the finished MP4 already has it,
+the project doesn't, so without it your export is quieter.
+
+**My video looks washed out on my Mac or iPhone.** QuickTime and Safari show videos lighter than other players. Ask for the *slightly darker picture*: your
+assistant shows you a before and after. If you export from Premiere with a gamma correction, don't use both.
 
 **Can it make a 16:9 version of my 9:16 video?** No. Film each format for its platform; the editor edits both.
 

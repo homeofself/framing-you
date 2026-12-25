@@ -42,12 +42,16 @@ approves them on `review` ([STORYBOARD.md](STORYBOARD.md)). `review` on a finish
 | refine | refine_matte.py | matte/<RID>_alpha.npy: the matte limited to a head shape from the face boxes; in very close videos also checked against the background (matte_plate.py) |
 | graphics | edit.py (→ layers.render) | gfx/<RID>_back/*.png, sfx_events.json |
 | captions | captions.py | cap/*.png, captions.json, <name>.srt |
-| music | music_lib.py | stems/music.wav |
+| music | music_lib.py | stems/music.wav (with `music.steady`, steady.py leaves out the silent parts of the track) |
 | sfx | sfx.py | stems/sfx.wav, riser.wav |
 | master | master.py, aac_peaks.py | master.wav (−14 LUFS, true-peak safe after AAC) |
 | render | compose.py | the two MP4s (16-bit float pipeline, BT.709, TPDF dither, x264 CRF 16) |
-| export | export_layers.py, export_half.py, export_xml.py | Media/ + FCP7 XML (V1 footage, V2 the moved picture, the graphics, the captions on top; A1 voice, A3 sfx, A5 music). With `X.half`, between V2 and the graphics: the paper, the B-roll and photos (a clip each), what is drawn on them, the head |
+| export | export_layers.py, export_half.py, export_xml.py | Media/ + FCP7 XML (V1 footage, V2 the moved picture, the graphics, the captions on top; A1 voice, A3 sfx, A5 music). With `X.half`, between V2 and the graphics: the paper, the B-roll and photos (a clip each), what is drawn on them, the head, full-screen footage |
 | qa | qa.py | qa/ contact and safe-zone sheets, frame count, loudness |
+
+**Exporting from the XML.** The XML holds the parts as they were mixed; only the MP4 gets the last step, the lift to −14 LUFS. An export from Premiere is
+therefore quieter: turn on *Loudness Normalization*, −14 LUFS, in the Effects part of the export settings (`export` prints by how much it differs). The same
+goes for `output.deeper`: it is in the MP4, not in the clips.
 
 ## The looks
 

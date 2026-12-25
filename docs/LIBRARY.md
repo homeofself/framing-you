@@ -105,7 +105,7 @@ The graphic must last at least as long as the page. In the XML the page is a cli
 ## Half a screen of B-roll, and the accent words as printed ink
 
 `X.half(t0, t1, "broll/clip.mp4")` (9:16): the B-roll fills the upper half, the speaker the lower one, the top of the head a little in front. Only for a creator who said yes to it (`graphics.extras`: `broll`). `paper="light_paper"` puts the
-B-roll as a card on a background of the library. Best from one cut to the next; the clip is about 9:8, muted, at least as long as the moment. The captions stand on the B-roll.
+B-roll as a card on a background of the library. Best from one cut to the next (always, for a creator who chose `until_cut`: a `LOOK CHECK` names what ends earlier); the clip is about 9:8, muted, at least as long as the moment. The captions stand on the B-roll.
 In the XML every part is a clip of its own. `parts=[(second, "name")]` gives every picture or shot its own clip, `clean=` a longer clip without what is drawn on it, `drawing=` the drawing apart (alpha).
 `captions.accent_round` (px at size 96) and `captions.accent_wear` (0–1) give the accent words of phrase captions rounder corners and a worn surface (off unless they chose *Letters like printed ink*); `engine/ink.py <out.png>`
 writes the same surface as a mask for the creator's own graphics. Check: `.venv/bin/python setup/test_half.py`.

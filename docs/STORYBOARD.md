@@ -14,7 +14,7 @@ between. Nine categories, defined in [`engine/onboard/board.yaml`](../engine/onb
 | colour | brand, images, warm, white, fresh, strong |
 | amount | none (only them and the captions), few (about 20% of a video), more (about 40%) |
 | moments (small ones; several can be chosen) | tags, corners, call, send, fill, roll, slider, ring, waves, network, flash ([LOOKS.md](LOOKS.md)) |
-| extras (*Only if you like them*: nothing is chosen until they choose) | series, broll, illustrations, two_words, worn ([LOOKS.md](LOOKS.md), "Only if they like it") |
+| extras (*Only if you like them*: nothing is chosen until they choose) | series, broll, until_cut, illustrations, names, two_words, worn, deeper, steady_music ([LOOKS.md](LOOKS.md), "Only if they like it") |
 | surface (for `cards`, and for illustrations and cards in the other looks) | grid, crumpled, plain, newspaper, desk, blueprint ([LIBRARY.md](LIBRARY.md)) |
 | tone | both (in turn), dark, light |
 | marks | marker, pen, chalk |

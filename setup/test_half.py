@@ -29,7 +29,25 @@ with tempfile.TemporaryDirectory() as d:
         got = F
         if paper: got = E.over(got, (E.B.card(v)[0], E.edge(L)))
         got = E.over(E.over(got, E.picture(v, B.clip(src)[0])), E.head(v, F, Az)); d = np.abs(got - want).max(2)
-        ok(f"the clips of the XML give the same frame ({paper or 'the whole half'})", d.mean() < 0.002 and np.delete(d, np.s_[L - 4:L + 4], 0).max() < 0.02)
+        ok(f"the clips of the XML give the same frame ({paper or 'the whole half'})", d.mean() < 0.002 and d.max() < 0.02)
+    hair = np.abs(got - want)[L - 3:L + 3, 320:680].max(); ok("no light line of the paper through the hair, where the half ends", hair < 0.01)
+    # the XML: a film burn (full-screen footage) on the frames before a card, while a half screen is still there: above it, as in the MP4
+    import json, runpy, xml.etree.ElementTree as ET
+    os.makedirs("Media", exist_ok=True); m_ = config.MEDIA; os.makedirs(m_, exist_ok=True); part = lambda n: dict(file=n, frames=20)
+    for n in ("a.mov", "broll/broll_01.mov", "audio/riser.wav", "audio/music.wav"): os.makedirs(os.path.dirname(os.path.join(m_, n)), exist_ok=True); open(os.path.join(m_, n), "wb").write(open(src, "rb").read())
+    TLs = types.SimpleNamespace(RUNS=[dict(id="R1", layout="cam", f0=0, f1=20)], SEGS=[dict(P=0.0, P_end=0.8, S=0.0, line="L", part=0)], N=20, FPS=25, f=lambda t: int(round(t * 25)), ZOOMS=[], zoom=lambda k: 1.0, TRANS=[], BROLL=[(0.6, 0.72, src, 0.0)]); sys.modules["timeline"] = TLs; sys.modules["src"] = types.SimpleNamespace(SRC=src)
+    half_ = dict(f0=0, f1=20, note="h", paper=None, speaker=[dict(part("a.mov"), f0=0, f1=20, start=0)], head=[dict(part("a.mov"), f0=0, f1=20, start=0)], picture=part("a.mov"), parts=[dict(f0=0, f1=20, name="p")])
+    def tracks(half):
+        with open("layers_manifest.json", "w") as fh: json.dump(dict(runs={"R1": dict(f0=0, f1=20)}, captions=[], voice=[], sfx=[], half=half, paper={}), fh)
+        os.makedirs(os.path.join(m_, "graphics"), exist_ok=True); open(os.path.join(m_, "graphics", "R1_graphics.mov"), "wb").write(open(src, "rb").read())
+        with open(os.devnull, "w") as quiet:
+            import contextlib
+            with contextlib.redirect_stdout(quiet): runpy.run_path(os.path.join(ROOT, "engine", "export_xml.py"))
+        return [[c.findtext("name").split(" ")[0] for c in t.iter("clipitem")] for t in ET.parse(os.path.join(config.OUT, "t.xml")).getroot().find(".//video").findall("track")]
+    ok("the film burn is above the half screen and under the graphics", (lambda t: t.index(["B-roll"]) > t.index(["HEAD,"]) and t.index(["B-roll"]) < t.index(["R1"]))(tracks([half_])))
+    ok("without half screens it stays on V2", tracks([])[1] == ["B-roll"])
+    wall = np.full((H, W, 3), 0.6, np.float32); keep = 1 - E.edge(L); row = (wall * keep + B.half(w, 50) * (1 - keep))[L - 3:L + 3, W // 2, 0]
+    ok("no dark line under the footage: the soft edge goes from it straight to the picture below", row.min() > 0.59 and np.all(np.diff(row) <= 0.01))
     font = config.font("caption_accent"); size = (700, 200); make = lambda r, s: np.asarray(ink.word(size, (40, 30), "sunet", font, 96, (255, 214, 0), r, s))[..., 3].astype(float)
     flat, worn = make(2, 0), make(2, 0.6)
     ok("the same word always has the same surface", np.array_equal(worn, make(2, 0.6)))

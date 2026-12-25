@@ -144,16 +144,22 @@ categories:
     label: {ro: "Doar dacă îți plac", en: "Only if you like them"}
     help: {ro: "Nimic de aici nu ajunge în videourile tale dacă nu alegi tu. Atinge ce îți place.", en: "None of this comes into your videos unless you choose it. Tap what you like."}
     # `opt_in`: nothing is chosen until they choose, whatever the AI recommends (its picks only get a small "recommended"); the ids without a `style` go into
-    # graphics.extras, and the editor warns when a video uses one that is not there. `portrait`: only for 9:16
+    # graphics.extras, and the editor warns when a video uses one that is not there. `portrait`: only for 9:16 · `needs: music`: only with a track in their music/
+    # `photo`: how the page shows it (board.extra_photo): their clip with it (nothing written here), until = the footage photo with a line under it, two = before
+    # and after, waves = the music as a line
     multi: true
     opt_in: true
     show: extras
     options:
       - {id: series, label: {ro: "Un card pe tot ecranul", en: "A card over the whole screen"}, note: {ro: "rar: numele unei serii sau o idee foarte importantă; desenat pentru tine, îl aprobi înainte", en: "rarely: the name of a series or a very important idea; drawn for you, you approve it first"}}
       - {id: broll, portrait: true, label: {ro: "Filmări pe jumătate de ecran", en: "Footage on half the screen"}, note: {ro: "filmarea ta sus, tu jos", en: "your footage above, you below"}}
+      - {id: until_cut, photo: until, label: {ro: "Filmarea rămâne până la tăietură", en: "Footage stays until the cut"}, note: {ro: "nu dispare cu puțin înainte să se schimbe cadrul cu tine; fiecare cadru se vede cel puțin o secundă", en: "it never goes away just before your own shot changes; every shot is up for at least a second"}}
       - {id: illustrations, label: {ro: "Imagini pe un fundal", en: "Pictures on a background"}, note: {ro: "mai ales când nu e loc deasupra capului", en: "above all when there is no room above your head"}}
+      - {id: names, label: {ro: "Poza celui numit", en: "A photo of who you name"}, note: {ro: "spui un nume de om sau de firmă: apare poza reală, articolul sau sigla", en: "you name a person or a company: their real photo, the article or the logo comes up"}}
       - {id: two_words, label: {ro: "Cel mult 2 cuvinte", en: "At most 2 words"}, note: {ro: "în subtitrare, fără virgulă sau punct între ele", en: "in the captions, with no comma or full stop between them"}, style: {captions: {max_words: 2, break_at_marks: true}}}
       - {id: worn, label: {ro: "Litere ca tipărite", en: "Letters like printed ink"}, note: {ro: "cuvântul important: colțuri rotunjite, puțin tocit", en: "the word that matters: rounder corners, a little worn"}, style: {captions: {accent_round: 2, accent_wear: 0.6}}}
+      - {id: deeper, photo: two, label: {ro: "Imagine puțin mai închisă", en: "A slightly darker picture"}, note: {ro: "dacă videourile tale par spălăcite pe Mac sau iPhone; pe alte ecrane se vede și acolo mai închis", en: "if your videos look washed out on a Mac or an iPhone; on other screens they are darker too"}, style: {output: {deeper: true}}}
+      - {id: steady_music, photo: waves, needs: music, label: {ro: "Muzică fără goluri", en: "Music with no gaps"}, note: {ro: "sare peste părțile în care melodia aproape tace", en: "skips the parts where the song goes almost silent"}, style: {music: {steady: true}}}
   - id: surface
     label: {ro: "Fundalurile", en: "The backgrounds"}
     help: {ro: "Una închisă și una deschisă, pe rând.", en: "A dark one and a light one, in turn."}

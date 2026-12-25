@@ -194,6 +194,8 @@ def frame_layers(k, r, F, alpha):
     if fl is not None: gp, ga = fl[0] + gp * (1 - fl[1]), fl[1] + ga * (1 - fl[1])      # a flash of light over the picture and the graphics
     return foot, (gp, ga)
 
+DEEPER, GAMMA = bool(config.S("output.deeper", False)), 2.4 / 1.96      # they chose a deeper picture: QuickTime and Safari show video with a gamma of 1.96, it was made at 2.4
+
 def main():
     a, b = 0, N
     for i_, arg in enumerate(sys.argv):
@@ -237,6 +239,7 @@ def main():
             elif preview:
                 cv2.imwrite(f"preview/{k:04d}.png", (withcap[..., ::-1] * 65535 + 0.5).astype(np.uint16))
             else:
+                if DEEPER: withcap, base = withcap ** GAMMA, base ** GAMMA
                 e1.stdin.write(to_yuv420(withcap, seed=k * 2 + 1)); e2.stdin.write(to_yuv420(base, seed=k * 2 + 1))
             if k % 100 == 0: print("frame", k, rid, r["layout"], flush=True)
     if clip:

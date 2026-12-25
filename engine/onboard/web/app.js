@@ -365,7 +365,7 @@ const U4 = {
         scene: { hook: "Începutul", point: "Ideea", example: "Exemplul", ending: "Finalul" },
         kind: { you: "tu", around: "tu, cu ceva mic", room: "text în spatele tău", split: "jumătate de ecran", full: "ecran plin", graphic: "grafică" },
         film: "Videoul tău, cadru cu cadru", tapPhoto: "Atinge o poză ca să o vezi mare.", boardWait: "Desenez pozele pe clipul tău…", drawing: "se desenează…", bigger: "Vezi mai mare",
-        moreOpts: "Mai multe opțiuni (sunt deja alese)", listen: "Ascultă", beforeAfter: ["înainte", "după"], three: ["intră", "stă", "iese"], yesN: n => n ? (n === 1 ? "o alegere" : `${n} alese`) : "nimic ales", keptN: (n, m) => n === m ? "toate" : n ? `${n} din ${m}` : "niciunul", rec: "✦ recomandat" },
+        moreOpts: "Mai multe opțiuni (sunt deja alese)", listen: "Ascultă", beforeAfter: ["înainte", "după"], rows: ["filmare", "tu"], three: ["intră", "stă", "iese"], yesN: n => n ? (n === 1 ? "o alegere" : `${n} alese`) : "nimic ales", keptN: (n, m) => n === m ? "toate" : n ? `${n} din ${m}` : "niciunul", rec: "✦ recomandat" },
   en: { waiting: "Your assistant is preparing this. It appears here by itself.", rendering: "rendering on your clip…", queued: "waiting…", err: "could not render", noClip: "Your clip is missing: tell your assistant.",
         pick: "I pick this", mix: "Or take parts of two:", axis: { type: "Type", density: "Density", motion: "Motion", sound: "Sound", colour: "Colour" }, seeMix: "See the mix", confirm: "Confirm the direction",
         chosen: "Direction chosen ✓", builtFrom: "Built from:", tap: "Tap the word that matters", hit: "I guessed it ✓", miss: "I guessed wrong",
@@ -376,7 +376,7 @@ const U4 = {
         scene: { hook: "The opening", point: "The idea", example: "The example", ending: "The ending" },
         kind: { you: "you", around: "you, something small", room: "text behind you", split: "half a screen", full: "full screen", graphic: "graphic" },
         film: "Your video, shot by shot", tapPhoto: "Tap a photo to see it big.", boardWait: "Drawing the photos on your clip…", drawing: "drawing…", bigger: "See it bigger",
-        moreOpts: "More options (already chosen for you)", listen: "Listen", beforeAfter: ["before", "after"], three: ["coming in", "on screen", "going out"], yesN: n => n ? `${n} chosen` : "none chosen", keptN: (n, m) => n === m ? "all of them" : n ? `${n} of ${m}` : "none", rec: "✦ recommended" },
+        moreOpts: "More options (already chosen for you)", listen: "Listen", beforeAfter: ["before", "after"], rows: ["footage", "you"], three: ["coming in", "on screen", "going out"], yesN: n => n ? `${n} chosen` : "none chosen", keptN: (n, m) => n === m ? "all of them" : n ? `${n} of ${m}` : "none", rec: "✦ recommended" },
 };
 const t4 = k => U4[lang][k];
 const T = { polls: [], done: false, doc: null, file: null, mix: null };
@@ -527,7 +527,12 @@ async function rBoard(s, root) {
     timers.board = setTimeout(() => { if (root.isConnected && strip.isConnected && mine === asked) load(); }, 1500);
   };
   const face = () => (P && P.stills[0]) || null;
+  const still = (cid, id) => ((photos[cid] || {})[id] || {}).still || null;
+  const img = (u, st) => u ? h("img", { src: u, alt: "", ...(st ? { style: st } : {}) }) : h("span", { class: "ph" }, t4("drawing"));
   const pictures = (c, o) => {
+    if (c.show === "extras" && o.photo === "until") return h("span", { class: "pics until" }, img(still("extras", "broll") || face()), h("span", { class: "rows", "aria-hidden": "true" }, t4("rows").map(x => h("span", {}, h("b", {}, x), h("i"), h("i")))));      // both rows are cut at the same place
+    if (c.show === "extras" && o.photo === "two") return h("span", { class: "pics two" }, [0, 1].map(i => h("span", { class: "crop", "data-n": t4("beforeAfter")[i] }, img(face(), i ? "filter:url(#deeper)" : ""))));
+    if (c.show === "extras" && o.photo === "waves") return h("span", { class: "pics waves", "aria-hidden": "true" }, [0, 1].map(i => h("span", { "data-n": t4("beforeAfter")[i] }, Array.from({ length: 34 }, (_, k) => h("i", { style: `height:${!i && k > 14 && k < 21 ? 4 : 22 + 62 * Math.abs(Math.sin(k * 1.7) * Math.cos(k * 0.6))}%` })))));
     if (["look", "text", "moments", "extras"].includes(c.show)) { const j = (photos[c.id] || {})[o.id]; return h("span", { class: "pics" }, j && j.still ? h("img", { src: j.still, alt: "" }) : h("span", { class: "ph" }, j && j.state === "error" ? t4("err") : t4("drawing"))); }
     if (o.photos) return h("span", { class: "pics" }, o.photos.map(u => h("img", { src: u, alt: "", loading: "lazy" })));
     if (c.show === "tone") { const of = D.categories.find(x => x.id === "surface").options.find(x => x.id === pick.surface); return h("span", { class: "pics" }, ((of || {}).photos || []).filter((u, i) => o.tones.includes(i)).map(u => h("img", { src: u, alt: "", loading: "lazy" }))); }      // the pair they chose just above

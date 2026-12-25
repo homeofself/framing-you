@@ -102,9 +102,9 @@ def run(project, steps):
                     print(textwrap.indent("".join(open(log).readlines()[-15:]), "    "))
                     raise SystemExit(1)
         print(f"  ok in {time.time() - t0:.0f} s", flush=True)
-        if name in ("graphics", "captions"):
+        if name in ("graphics", "captions", "music", "export"):
             for l in open(log, encoding="utf-8", errors="replace"):
-                if l.strip().startswith(("HEAD CHECK", "TEXT CHECK", "BUDGET CHECK", "CHIN CHECK", "CAMERA CHECK", "LOOK CHECK", "LIGHT CHECK")): print("  " + l.strip(), flush=True)
+                if l.strip().startswith(("HEAD CHECK", "TEXT CHECK", "BUDGET CHECK", "CHIN CHECK", "CAMERA CHECK", "LOOK CHECK", "LIGHT CHECK", "MUSIC CHECK", "XML:")): print("  " + l.strip(), flush=True)
         if name == "graphics":
             mark = os.path.join(work, ".stills_only")
             if board: open(mark, "w").close()

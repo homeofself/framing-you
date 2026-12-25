@@ -102,11 +102,16 @@ Some things are never a default, however good they look in somebody else's video
 |---|---|---|
 | `series` | `X.card`: a card over the whole screen | they announce a series, or say the one very important idea; at most once in a video. **Always designed from that creator's own image** ([ELEMENTS.md](ELEMENTS.md), "The card of a series"), shown to them, used only after their yes |
 | `broll` | `X.half`: their footage above, them below | there is footage of what they say |
+| `until_cut` | footage that ends exactly where the shot of them is cut, never half a second before; every shot up for at least 1 s | every time there is footage. Two shots in a row show clearly different things |
 | `illustrations` | `L.photo(…, look="cards", place="split")`, or `X.background(t0, t1, bg="theirs")` and any drawing on it | above all when there is no room above the head |
+| `names` | a real photo of the person they name, a screenshot of the page about them, or a company's logo, from the name on | every name that matters. Theirs first, then `./fyem photos "<name>"`; for a screenshot, the source goes with the credits |
 | `two_words` | captions of at most 2 words, with no mark between them | always, once chosen |
 | `worn` | the accent word as printed ink | always, once chosen |
+| `deeper` | `output.deeper`: the finished MP4s a little darker (curve 2.4 / 1.96) | always, once chosen: for players that show video washed out (QuickTime, Safari). Everywhere else it is darker too. Never together with a gamma correction in Premiere's export: it would be applied twice |
+| `steady_music` | `music.steady`: the parts where their track is almost silent are skipped, on a cut when one is near; a short track starts again | always, once chosen (offered only when there is a track in their `music/`) |
 
-The first three are kept in `graphics.extras` (a list; `null` = never asked), and a video that uses one which is not there gets a `LOOK CHECK`. For a
+`series`, `broll`, `until_cut`, `illustrations` and `names` are kept in `graphics.extras` (a list; `null` = never asked). A video that uses a card, footage on half the screen or a background
+which is not there gets a `LOOK CHECK`; so does, for who chose `until_cut` or `names`, footage that ends too early and a name with nothing on screen (`engine/pictures.py`). For a
 creator who was never asked: show them one frame, and write their answer as a rule (`style: {graphics: {extras: [...]}}` in `taste/rules.yaml`), or
 open the page again with `./fyem onboard --step V8`. The dark and light backgrounds (and whether only the dark or only the light ones) and the sounds are chosen
 on the same page.
@@ -121,7 +126,8 @@ Printed after the `graphics` and `captions` steps. Fix every line, then look at 
 | `CHIN CHECK` | a caption touches the chin while the picture is moved down: keep the picture where it is, or a shorter title |
 | `TEXT CHECK` | too small, gone too soon, or under the app's buttons |
 | `HEAD CHECK` | something covers the face |
-| `LOOK CHECK` | a small moment the creator took out, or no room for it above the head; something of *Only if they like it* that they did not choose; a second full-screen card |
+| `LOOK CHECK` | a small moment the creator took out, or no room for it above the head; something of *Only if they like it* that they did not choose, or that they chose and is missing (footage until the cut, a photo of who is named); a second full-screen card |
+| `MUSIC CHECK` | the track is almost silent somewhere in the video, and they were never asked about it (`music.steady`) |
 | `LIGHT CHECK` | a flash in the middle of a shot, two flashes close together, or too many |
 | `CAMERA CHECK` | the picture moves more than once between two cuts, or a zoom shorter than 1 s or longer than 2 s |
 

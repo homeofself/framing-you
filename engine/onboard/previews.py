@@ -257,10 +257,11 @@ def _graphic_lines(g, words, acc, first):
         d = min(4.0, float(g.get("dur") or 3.0)); own = "".join(f", {x}={_py(g[x])}" for x in ("surface", "light", "vignette", "caption_base") if g.get(x) is not None)
         L.append(f"T0 = min(T0, max(0.0, END - {d} - 0.3)); X.card(T0, T0 + {d}, {_py(g['file'])}, {_py(g.get('variables') or {})}{own}, note='preview graphic')")
     elif k == "extra":                # what comes only if they like it (board.py, extras): the place of it on their clip, with a drawn landscape instead of their own footage
-        pic = "__import__('os').path.abspath('../standin.%s')"
+        pic = "__import__('os').path.abspath('../standin%s')"
         if g.get("do") == "series": L += ["import library", f"looks.title(T0, T1, {_py(g.get('text'))}, {_py(g.get('sub'))}, look='cards', place='full', bg=next((b for b in library.theirs() if library.light(b)), None))"]
-        elif g.get("do") == "broll": L += ["T1 = min(T1, T0 + 1.5)", f"X.half(T0, T1, {pic % 'mp4'})"]
-        elif g.get("do") == "illustrations": L.append(f"looks.photo(T0, T1, {pic % 'jpg'}, look='cards', place='split')")
+        elif g.get("do") == "broll": L += ["T1 = min(T1, T0 + 1.5)", f"X.half(T0, T1, {pic % '.mp4'})"]
+        elif g.get("do") == "names": L.append(f"looks.photo(T0, T1, {pic % '_face.jpg'}, {_py(g.get('name') or 'Ana Pop')}, look='paper')")
+        elif g.get("do") == "illustrations": L.append(f"looks.photo(T0, T1, {pic % '.jpg'}, look='cards', place='split')")
     elif k == "element":              # one of the client's own designed graphics (elements.py)
         L.append(f"X.element(min(T0, max(0.0, END - 4.0)), {_py(g['file'])}, {_py(g.get('variables') or {})}, front={bool(g.get('front'))}, note='preview graphic')")
     elif k == "look":                 # one of the looks (engine/looks): in their room, or above the moved-down picture

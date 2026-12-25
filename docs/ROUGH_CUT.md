@@ -85,6 +85,8 @@ The cutting policy:
 - **Cut what doesn't earn its place:** rambling, a point said twice in different words, a tangent. Delete the item from `keep`,
   or trim its `t0` / `t1` to a word's `s` / `e` (from `work/cut/src<n>/words.json`).
 - **Keep the personality:** a joke, a laugh, a reaction. To bring something back, add an item to `keep` (in time order).
+- **Listen to every join.** Nothing of what was cut may be left: no breath, no half syllable before the first word or after the last one. Two frames
+  (0.08 s) are enough to be heard; move `t0` or `t1` past them. No cut inside a sentence when one whole take exists.
 - **`"hold": 0.6`** on an item keeps more air after it, for a punchline. It never runs into the next word.
 - **Order:** items render in list order. Reordering is possible, but say so to the creator.
 - Then `./fyem cut <project> --render`, and give the creator `./fyem review <project>`. Tell them in one sentence what you cut and
