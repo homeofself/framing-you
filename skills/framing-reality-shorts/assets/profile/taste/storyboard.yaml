@@ -1,0 +1,57 @@
+# hand-off 1 (AI): the four scenes of the client's storyboard and the recommended looks. The page adds `choice`.
+scenes:
+- role: hook
+  at: Bine
+  title: Bine ai venit
+  points:
+  - la părțile bune
+  - ale AI-ului
+- role: point
+  at: părțile
+  title: Părțile bune
+  points:
+  - părțile bune
+  - AI-ului
+- role: example
+  at: AI-ului
+  title: ale AI-ului
+  points:
+  - părțile bune
+  - episodul 6
+- role: ending
+  at: episodul
+  title: episodul 6
+  number: '6'
+  points:
+  - părțile bune
+  - AI-ului
+recommend:
+  graphics: cards
+  surface: grid
+  text: serif
+  colour: brand
+  amount: few
+  marks: marker
+  motion: push
+  sound: moves
+why:
+  graphics: 'The video you sent goes back and forth: you, then 2-4 seconds of a background
+    with the idea written on it, then you again.'
+  surface: The same black grid and maths paper as in the video you sent, taken by
+    turns.
+  text: Your screenshots keep captions small, in serif, with an italic word for emphasis.
+  colour: Yellow is the colour that repeats most in your screenshots.
+  amount: A few strong moments, and the rest of the time it is you talking.
+  marks: One underline or circle on the word that matters, like in the video you sent.
+  motion: 'You asked for at most one camera move until the next cut: it moves in once,
+    then it holds.'
+  sound: 'A zoom sound as long as the zoom, a swoosh when the background changes,
+    nothing on words: you chose silence there.'
+choice:
+  amount: few
+  text: serif
+  graphics: depth
+  motion: still
+  colour: brand
+fixes:
+- [EI-ului, AI-ului]

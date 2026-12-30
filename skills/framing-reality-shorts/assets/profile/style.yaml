@@ -1,0 +1,122 @@
+# Written by `./fyem onboard`. Edit by hand or re-run `./fyem onboard --step <id>`. Keys not set here fall back to engine/defaults.yaml.
+name: Framing Reality
+handle: Framing Reality
+language: ro
+languages:
+- ro
+- en
+content_formats:
+- '9:16'
+fonts:
+  dir: fonts
+  caption_regular: InstrumentSerif-Regular.ttf
+  caption_accent: InstrumentSerif-Italic.ttf
+  doodle_regular: InstrumentSerif-Regular.ttf
+  doodle_italic: InstrumentSerif-Italic.ttf
+  ui: PlusJakartaSans-{weight}.ttf
+transcribe:
+  force_language: false
+captions:
+  color:
+  - 255
+  - 255
+  - 255
+  accent_color:
+  - 255
+  - 214
+  - 0
+  mode: phrase
+  break_by: meaning
+  max_chars: 24
+  max_words: 2
+  size: 96
+  min_size: 60
+  max_width: 940
+  accent_style: color
+  accent_round: 2
+  accent_wear: 0.6
+  break_at_marks: true
+marker:
+  color:
+  - 255
+  - 214
+  - 0
+doodles:
+  accent:
+  - 255
+  - 214
+  - 0
+titles:
+  sub_size: 42
+sound:
+  sfx_dir: sfx
+  pop: pop_a.wav
+  moves: true
+  pictures: true
+  parts: true
+music:
+  dir: music
+  file: null
+  lufs: -35
+  steady: true
+rhythm:
+  key_zoom: none
+preferences:
+  photos:
+    '9:16': {}
+  doodles_motion: boil
+  pop_density: none
+  music_choice: none
+  title_style: title_above
+  cutout: behind_head
+  deliverables:
+  - mp4_captions
+  - mp4_clean
+  - xml
+  - srt
+  layouts: {}
+  interface: {}
+  doodles: {}
+  mockups: {}
+  effects: {}
+  custom_elements:
+  - name: Tall title
+    file: elements/titlu_inalt.html
+    why: Big condensed yellow words behind the head, which you chose as your look
+    variables:
+      lead: bine ai venit la
+      word: părțile bune
+  - name: Side number
+    file: elements/numar_lateral.html
+    why: A short title with one thin yellow line under it, for episodes and numbered
+      points
+    variables:
+      label: episodul
+      number: '6'
+  - name: Passing word
+    file: elements/serif_dezvaluit.html
+    why: One huge soft word in the room, the way your screenshots let a single word
+      carry the moment
+    variables:
+      key: AI-ului
+  graphics_family: depth
+photos:
+  enter: pop
+camera:
+  move: none
+  sound: false
+graphics:
+  look: depth
+  amount: 0.2
+  lowest_chin: 0
+  extras:
+  - series
+  - broll
+  - until_cut
+  - illustrations
+  - names
+cut:
+  pad_before: 0.1
+  pad_after: 0.02
+  pad_sentence: 0.02
+  max_pause: 0.4

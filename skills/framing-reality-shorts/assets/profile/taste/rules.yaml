@@ -1,0 +1,209 @@
+signature:
+  - {text: "One big word stands in the room, behind my head, at the moment that matters", evidence: [eye_test:P02, storyboard:graphics, image:S03]}
+  - {text: "Big serif captions, two words at a time, the key word in textured yellow italic", evidence: [eye_test:P05, eye_test:P07, storyboard:text, "review:elefantii@5"]}
+  - {text: "The picture stays still; only the words move, behind me", evidence: [eye_test:P03, storyboard:motion]}
+never:
+  - {text: "Never push the camera in and back, and never slide the picture up or down to make room for words", evidence: [eye_test:P03]}
+  - {text: "No pop sounds on graphics or words", evidence: [eye_test:P04]}
+  - {text: "No highlight box behind a caption word", evidence: [eye_test:P07]}
+  - {text: "No logos, signature layouts or exact words taken from the screenshots, and no realistic AI-made pictures", evidence: [image:S01]}
+rules:
+  - id: still-picture
+    when: "editing any shot"
+    do: "leave the framing as filmed; if a key line really needs it, one slow move that lasts until the next cut, never a move there and back"
+    because: "they picked the still picture (P03) and asked that text move behind them, with at most one camera move until the next cut"
+    status: confirmed
+    evidence: [eye_test:P03, storyboard:motion]
+    style: {rhythm: {key_zoom: none}, graphics: {lowest_chin: 0}}
+  - id: words-behind-me
+    when: "a graphic shows words"
+    do: "animate the words and keep them behind the speaker (L.word rises from behind them); if there is little room above the head, make the words smaller instead of moving the picture"
+    because: "they asked for the text to move behind the subject, and chose the Depth look"
+    status: confirmed
+    evidence: [storyboard:graphics, eye_test:P02]
+  - id: one-big-word
+    when: "a sentence names the subject of the video or its main idea"
+    do: "set that one word big behind the head, at most about a fifth of the video"
+    because: "they picked the side with a big word (P02) and chose a few moments"
+    status: confirmed
+    evidence: [eye_test:P02, storyboard:amount]
+  - id: big-captions
+    when: "captioning speech"
+    do: "serif, size 96; how many words: rule two-words"
+    because: "they picked the bigger captions (P05)"
+    status: confirmed
+    evidence: [eye_test:P05, storyboard:text]
+    style: {captions: {size: 96}}
+  - id: accent-colour
+    when: "one word in a phrase carries the meaning"
+    do: "yellow italic, no box or underline"
+    because: "they picked the coloured word over the highlight box (P07)"
+    status: confirmed
+    evidence: [eye_test:P07]
+    style: {captions: {accent_style: color}}
+  - id: subject-word
+    when: "choosing which word to stress"
+    do: "prefer the word that names the subject (AI-ului) over a describing word"
+    because: "they tapped AI-ului in the word question"
+    status: confirmed
+    evidence: [eye_test:P06]
+  - id: quiet-graphics
+    when: "a word or graphic appears"
+    do: "no sound on words and small graphics; photos and new parts are heard (rules picture-click, sounds-more-often)"
+    because: "they picked silence (P04), later asked for a click on pictures only"
+    status: confirmed
+    evidence: [eye_test:P04]
+    style: {preferences: {pop_density: none}}
+  - id: half-screen-broll
+    when: "there is b-roll for what I say"
+    do: "half a screen: the b-roll above, me below (X.half), by turns over the whole half and as a card on a light paper (paper: light_paper); captions on the b-roll, just above my head; it comes and goes as a cut, best on a cut of the talking head, and the picture never slides"
+    because: "they asked for a split screen with b-roll above and the talking head below, or a light background with the b-roll on it, approved both in the storyboard and asked to keep them"
+    status: confirmed
+    evidence: ["review:elefantii@13"]
+  - id: textured-yellow
+    when: "any word or number is yellow: captions, titles, my own graphics"
+    do: "printed ink: a worn, grainy surface and the corners of the letters about 1 pt rounder; new graphics use the same mask (elements/assets/ink_wear.png) and rounding filter as titlu_inalt.html"
+    because: "they asked for the yellow text textured, with the corners 1 pt rounder, approved it and asked to keep it"
+    status: confirmed
+    evidence: ["review:elefantii@5"]
+    style: {captions: {accent_round: 2, accent_wear: 0.6}}
+  - id: two-words
+    when: "captioning speech"
+    do: "at most 2 words on screen; never a comma, a full stop or another mark between them; where the marks split a sentence, one word may stand alone. Names stay together (project.yaml groups)"
+    because: "they asked for it after the first finished video"
+    status: confirmed
+    evidence: ["review:elefantii@0"]
+    style: {captions: {max_words: 2, break_at_marks: true}}
+  - id: picture-click
+    when: "a photo or a screenshot appears"
+    do: "one of the three clicks of their Edit Kit in turn (sfx/handmade/click_01..03.wav), softly, on the frame it appears: gx.snd(t, 'handmade', note, name='click', take=1..3). A shot of the b-roll that only pans over a photo (old photographs, scans, a facade) is a photo too: shot(..., pic=True) in serie_ai/kit.py; moving b-roll stays silent"
+    because: "they added the clicks and asked for one on every photo or screenshot, at a low volume"
+    status: confirmed
+    evidence: ["review:elefantii@1"]
+  - id: picture-in-the-hook
+    when: "the first 3 seconds"
+    do: "a picture of the subject (a still of their b-roll, a photo or a screenshot), rather than a big word"
+    because: "they asked for a picture in the first 3 seconds, in place of the word Elefanții"
+    status: confirmed
+    evidence: ["review:elefantii@2"]
+  - id: new-subject-new-picture
+    when: "a new subject begins, or something is hard to imagine (what a sound means)"
+    do: "a picture, b-roll or an own graphic from its first sentence; transitions, words and pictures all through the video. Pictures: their b-roll first, then ./fyem photos (free, with credits)"
+    because: "the first two sentences about bats had no picture, and they asked for one every time"
+    status: confirmed
+    evidence: ["review:elefantii@10", "review:elefantii@19"]
+  - id: series-card
+    when: "only in the series „Părțile bune ale AI-ului”, when they announce it: „Bine ai venit la părțile bune ale AI-ului, episodul X”"
+    do: "a full-screen card, without them: X.card(<the cut before Bine>, T('AI-ului', end=True) + 0.10, 'elements/card_serie.html', {of: 'ale AI-ului', episode: 'episodul X'}, vignette=0.62, caption_base=1270, sound=False), entered as in rule card-entrance. The lettering grows from a point, passes its size a little and stands still, then the tail of the p is written through BUNE; hard cut in and out; no pop. Never in a video outside this series, nor for another series: not the card, its lettering or its film burn"
+    because: "they asked for a full-screen background with a visual like the title card they sent, moving and sounding the way it does; they saw it, like it and want it kept only for this series"
+    status: confirmed
+    evidence: ["review:elefantii@4"]
+  - id: illustrations-on-backgrounds
+    when: "an illustration, a photo or a drawing needs room and there is not enough above my head"
+    do: "put it on one of the dark or light backgrounds, half a screen above me (L.photo(..., look='cards', place='split') or X.background(t0, t1, bg='theirs')), in and out as a cut; my picture is cut lower, it never slides"
+    because: "they asked to use those backgrounds for illustrations, above all when there is no room above the head"
+    status: confirmed
+    evidence: ["review:elefantii@0"]
+    style: {graphics: {extras: [series, broll, until_cut, illustrations, names]}}
+  - id: sounds-more-often
+    when: "something on screen changes: a picture comes in, a page or a background, a new part begins"
+    do: "let it be heard, softly: the click on every picture (gx.click), a whoosh with a low hit where a new part begins (L.part), a whoosh on a page, a soft one on a flash of light; still no pops, and nothing on words"
+    because: "they said the sound effects can come more often"
+    status: confirmed
+    evidence: ["review:elefantii@0"]
+    style: {sound: {moves: true, pictures: true, parts: true}}
+  - id: cut-rhythm
+    when: "the rough cut of every video"
+    do: "cut like their own elefantii.mp4: a sentence ends on the last frame of its last word (0-1 frame of air) and the next one starts 2-3 frames before its first word, so about 0.1 s between sentences; inside a sentence their pauses up to 0.40 s stay, longer hesitations shrink to 0.14 s. No breath at the end of a sentence. About 45-60 s in all"
+    because: "measured on the version they finished themselves: every sentence end was 3-11 frames shorter than in my cut"
+    status: confirmed
+    evidence: ["review:elefantii@9", "review:elefantii@33"]
+    style: {cut: {pad_before: 0.10, pad_after: 0.02, pad_sentence: 0.02, max_pause: 0.40}}
+  - id: slow-push-in
+    when: "the hook, and the first sentence after the card of the series"
+    do: "a slow push in on them, about 10 % over the whole shot (1.00 to 1.10 on the hook, up to 1.15 after the card), ended by the cut; everywhere else the picture stands still. The push is silent"
+    because: "they added exactly these two moves in their own version"
+    status: confirmed
+    evidence: ["review:elefantii@0", "review:elefantii@8"]
+    style: {camera: {sound: false}}
+  - id: card-entrance
+    when: "right before the card of the series"
+    do: "3 frames of film burn (Edit Kit/04 Flare/AG X AL_film burns_05.mp4, frames 25-27) on the cut, heard with FightWhipWhoosh at -14 dB, in every episode; the burn covers the whole picture, on a track above the b-roll, and the last caption leaves when it begins; no captions while the card is on"
+    because: "they replaced my whoosh and low hit with this transition, and took the captions off the card; on 2026-12-30 they chose it again for every new episode ('film burn with the effect'). In episodes 2-9 it lay under the pictures in the XML, so only its sound was left"
+    status: confirmed
+    evidence: ["review:elefantii@4"]
+  - id: music-by-subject
+    when: "music under the voice"
+    do: "one calm track, about 17 dB under the voice, from the first second to the end; on a funny or different part it changes to another track exactly on the cut, then the first one starts again from its beginning at the next subject"
+    because: "measured on their own version: track A 0-26.6 s, track B 26.7-34.3 s (the bats who argue), track A again from its start"
+    status: confirmed
+    evidence: ["review:elefantii@26", "review:elefantii@34"]
+  - id: real-sound-of-the-subject
+    when: "the sentence is about a sound that can be heard (an animal, a voice, a machine)"
+    do: "let the real sound be heard under the words, short and quiet, two or three times, while its picture is on screen"
+    because: "they added the animal's own cry under 'ce inseamna un anumit sunet'"
+    status: confirmed
+    evidence: ["review:elefantii@11"]
+  - id: name-means-photo
+    when: "a person (or a company) is named"
+    do: "a real photo of them from the net, or a screenshot of the article about them, on screen from the name on; for a company its logo; the author and the page go in the credits file"
+    because: "they asked for it for Casey Harrell, Morfo and Sam Noonan: 'in general, acolo unde spui nume de oameni'"
+    status: confirmed
+    evidence: ["review:video1@8", "review:video2@18", "review:video5@6"]
+  - id: broll-until-the-cut
+    when: "a picture or b-roll is over them"
+    do: "it stays until the shot of them talking is cut; never end it a few frames or half a second before the cut"
+    because: "they asked for it in videos 4, 5, 7 and 8, and said to apply it as a general rule"
+    status: confirmed
+    evidence: ["review:video4@37", "review:video5@17", "review:video7@18", "review:video7@36", "review:video8@11", "review:video8@19"]
+  - id: one-second-per-shot
+    when: "several b-roll shots one after another"
+    do: "every shot at least 1 s on screen; when there is no time, take one out and use it elsewhere"
+    because: "the last shot of a row was 'mult prea scurt, e foarte bun, dar nu au timp oamenii sa il vada'"
+    status: confirmed
+    evidence: ["review:video8@25"]
+  - id: different-shots
+    when: "two b-roll shots follow each other"
+    do: "they show clearly different things (subject, size, light), never two views of the same object"
+    because: "two similar shots of the burnt scroll opened video 4"
+    status: confirmed
+    evidence: ["review:video4@1"]
+  - id: broll-to-the-end
+    when: "the last third of a video"
+    do: "pictures go on until the end: at least 2 in the last 10-15 s before the follow line"
+    because: "videos 6 and 7 had none in the last part"
+    status: confirmed
+    evidence: ["review:video6@30", "review:video7@37"]
+  - id: clean-takes
+    when: "the rough cut"
+    do: "no cut inside a sentence: use one whole take, listen to every join, and check that no words are said twice"
+    because: "they heard joins inside sentences and one repeated sentence in videos 1-5"
+    status: confirmed
+    evidence: ["review:video1@18", "review:video2@10", "review:video2@46", "review:video3@49", "review:video4@42", "review:video5@11", "review:video5@13"]
+  - id: series-music
+    when: "the videos of the series 'Părțile bune ale AI-ului'"
+    do: "Echo Sax Feeling Blue (Caleb Arredondo) from the first second to the end at -19 dB, in the MP4 and as their own file in the XML"
+    because: "they put the file in the folder and gave the level; for this series it replaces the change of track in music-by-subject"
+    status: confirmed
+    evidence: ["review:video6@0", "review:video7@0", "review:video8@0"]
+  - id: music-never-quiet
+    when: "their track falls almost silent in the middle of a video, or begins with silence"
+    do: "the music is heard from the first second and never goes quiet: cut it where it falls away, on the cut of the talking head when one is near, and go back to a full part of the same track; skip a silent beginning. In 'Echo Sax Feeling Blue' the hole is at 26.0-27.5 s and the first 0.9 s are silent"
+    because: "they did it by hand in 6 of the 8 videos (jumps back of 21-26 s, at 26-27 s of the video)"
+    status: confirmed
+    evidence: ["review:video1@27", "review:video2@27", "review:video3@26", "review:video4@26", "review:video5@26", "review:video7@27", "review:video6@0"]
+    style: {music: {steady: true}}
+  - id: no-leftover-sound
+    when: "every join of the rough cut"
+    do: "nothing of the sentence that was cut out may be heard before the first word or after the last one, not even 2 frames of a breath or a syllable"
+    because: "the only cuts they still changed in 8 videos: 2 frames before 'din incendiile' (video 6) and 2 frames after 'complexa' (video 7)"
+    status: confirmed
+    evidence: ["review:video6@33", "review:video7@19"]
+  - id: deeper-export
+    when: "comparing with their exports, or making an MP4 they will post as it is"
+    do: "they export from Premiere with Adobe's QuickTime gamma correction, so their files are darker than mine (curve 2.4/1.96). Never build it into the clips of the XML, or it is applied twice; for an MP4 of mine ask first (output.deeper)"
+    because: "measured in all eight exports"
+    status: inferred
+    evidence: ["review:video1@0", "review:video8@0"]
+look: "Calm and cinematic: me in my room, one big word behind my head when it matters, b-roll on the upper half of the screen, serif captions two words at a time with a textured yellow italic word."
+sound: "My voice, a soft click on every photo, a whoosh with a low hit where a new part begins, a film burn with a whip whoosh before the card of the series „Părțile bune ale AI-ului”, their own calm music far under the voice. No pops, nothing on words."

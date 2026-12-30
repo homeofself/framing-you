@@ -1,0 +1,63 @@
+<!doctype html>
+<html data-composition-variables='[{"id": "of", "type": "string", "label": "After the name", "default": "ale AI-ului"}, {"id": "episode", "type": "string", "label": "Episode", "default": "episodul 1"}]'>
+<head>
+<meta charset="UTF-8" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+/* The name of the series on a full paper page (the page itself is the editor's: X.card). The lettering is drawn by assets/serie/make_lettering.py.
+   0.00 it grows out of a point, blurred while it is fast, a little too large, then its size | 0.52 the tail of the p is written through BUNE |
+   0.95 „ale AI-ului" | 1.15 the episode. Then it stands still: the video cuts away from it. */
+@font-face { font-family: "Serif"; font-style: italic; src: url(assets/fonts/InstrumentSerif-Italic.ttf); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; }
+#root { position: relative; width: 1080px; height: 1920px; }
+.box { position: absolute; left: 0; top: 262px; width: 1080px; height: 700px; }
+#fast { isolation: isolate; }
+.ink { position: absolute; inset: 0; background: #fcc80c; -webkit-mask-size: 1080px 700px; mask-size: 1080px 700px; }
+.one { -webkit-mask-image: url(assets/serie/partile_bune_1.png); mask-image: url(assets/serie/partile_bune_1.png); }
+.two { -webkit-mask-image: url(assets/serie/partile_bune_2.png); mask-image: url(assets/serie/partile_bune_2.png); }
+#fast .ink { mix-blend-mode: plus-lighter; transform-origin: 540px 400px; }
+@font-face { font-family: "Upright"; src: url(assets/fonts/InstrumentSerif-Regular.ttf); }
+.row b { font: normal 400 84px/1 "Upright", serif; }
+.row { position: absolute; top: 858px; font: italic 400 78px/1.2 "Serif", serif; color: #2d2a22; white-space: nowrap; }
+#of { left: 106px; }
+#episode { right: 106px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="card_serie" data-start="0" data-width="1080" data-height="1920" data-duration="5">
+<div id="fast" class="box"></div>
+<div id="still" class="box"><div id="a" class="ink one"></div><div id="b" class="ink two"></div></div>
+<div id="of" class="row">ale AI-ului</div>
+<div id="episode" class="row">episodul 1</div>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+var tl = gsap.timeline({ paused: true });
+var V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {}, ep = document.getElementById("episode");
+ep.innerHTML = ""; String(V.episode || "episodul 1").split(/(\d+)/).forEach(function (s) { if (!s) return; var n = document.createElement(/\d/.test(s) ? "b" : "span"); n.textContent = s; ep.appendChild(n); });   /* an upright number: a slanted 1 reads as an l */
+document.getElementById("of").textContent = V.of || "ale AI-ului";
+/* the size at time t (s): out of a point, 4 % too large at 0.20 s, then it settles */
+function size(t) { if (t <= 0) return 0.10; var u = Math.min(1, t / 0.20), o = 1 - Math.pow(1 - u, 3);
+  if (t < 0.20) return 0.10 + 0.94 * o; var v = t - 0.20; return 1 + 0.04 * Math.exp(-v * 9) * Math.cos(v * 17); }
+/* motion blur: 14 copies spread over half a frame before and after, added up to one */
+var N = 14, fast = document.getElementById("fast"), copies = [];
+for (var i = 0; i < N; i++) { var d = document.createElement("div"); d.className = "ink one"; d.style.opacity = 1 / N; fast.appendChild(d); copies.push(d); }
+var clock = { t: 0 };
+function draw() { for (var i = 0; i < N; i++) copies[i].style.transform = "scale(" + size(clock.t + 0.02 + ((i + 0.5) / N - 0.5) * 0.034).toFixed(5) + ")"; }
+draw();
+tl.fromTo(clock, { t: 0 }, { t: 0.52, duration: 0.52, ease: "none", onUpdate: draw }, 0);
+tl.set("#fast", { opacity: 0 }, 0.52); tl.set("#still", { opacity: 0 }, 0); tl.set("#still", { opacity: 1 }, 0.52);
+/* the tail is written from left to right: the drawing with it takes the place of the one without */
+var pen = { x: 40 };
+function write() { var on = "linear-gradient(90deg,#000 " + (pen.x - 14) + "px,transparent " + (pen.x + 14) + "px)", off = "linear-gradient(90deg,transparent " + (pen.x - 14) + "px,#000 " + (pen.x + 14) + "px)";
+  [["a", off, 1], ["b", on, 2]].forEach(function (q) { var s = document.getElementById(q[0]).style, m = "url(assets/serie/partile_bune_" + q[2] + ".png)," + q[1];
+    s.webkitMaskImage = m; s.maskImage = m; s.webkitMaskComposite = "source-in"; s.maskComposite = "intersect"; }); }
+write();
+tl.fromTo(pen, { x: 40 }, { x: 1040, duration: 0.56, ease: "power1.inOut", onUpdate: write }, 0.52);
+tl.fromTo("#of", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.32, ease: "power3.out" }, 0.95);
+tl.fromTo("#episode", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.32, ease: "power3.out" }, 1.15);
+window.__timelines["card_serie"] = tl;
+</script>
+</body>
+</html>

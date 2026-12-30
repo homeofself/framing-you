@@ -1,0 +1,38 @@
+<!doctype html>
+<html data-composition-variables='[{"id": "key", "type": "string", "label": "Key word", "default": "AI-ului"}]'>
+<head>
+<meta charset="UTF-8" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Serif"; src: url(assets/fonts/InstrumentSerif-Regular.ttf); }
+@font-face { font-family: "Serif"; font-style: italic; src: url(assets/fonts/InstrumentSerif-Italic.ttf); }
+@font-face { font-family: "Tall"; src: url(assets/fonts/Anton-Regular.ttf); }
+@font-face { font-family: "KeyItalic"; src: url(assets/fonts/InstrumentSerif-Italic.ttf); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; }
+#root { position: relative; width: 1080px; height: 1920px; color: #fff; }
+.line { position: absolute; white-space: nowrap; line-height: 1.15; text-shadow: 0 4px 22px rgba(0,0,0,.35); }
+#key { left: 0; width: 1080px; text-align: center; top: 200px; font: 400 320px/1.15 'KeyItalic', serif; color: #fff; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="serif_dezvaluit" data-start="0" data-width="1080" data-height="1920" data-duration="3.6">
+<div id="key" class="line" data-var-text="key">AI-ului</div>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+var V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+/* the longer the words, the smaller the letters, so they never leave the frame */
+function fit(id, key, most, width, em) { var el = document.getElementById(id), s = String(V[key] || el.textContent);
+  el.style.fontSize = Math.round(Math.min(most, width / (Math.max(1, s.length) * em))) + "px"; }
+var tl = gsap.timeline({ paused: true });
+fit("key", "key", 320, 850, 0.38);
+/* one giant word glides in from the side, keeps drifting slowly behind them, and leaves the way it was going */
+tl.fromTo("#key", { x: 620, opacity: 0 }, { x: 30, opacity: 1, duration: 0.8, ease: "power3.out" }, 0);
+tl.to("#key", { x: -24, duration: 2.4, ease: "none" }, 0.8);
+tl.to("#key", { x: -220, opacity: 0, duration: 0.4, ease: "power2.in" }, 3.2);
+window.__timelines["serif_dezvaluit"] = tl;
+</script>
+</body>
+</html>
+<!-- key word in the italic face -->

@@ -14,6 +14,8 @@ on 21 Dec 2026 on the project's own page (PyPI, Hugging Face, GitHub or npm).
   `engine/looks/fonts/`.
 - **The backgrounds, marks and sounds** in `library/` are included with permission and keep their owners' rights. Use them in the videos you
   make with this editor. Don't pass them on, sell them or publish them on their own or in another library.
+- **The style in `skills/framing-reality-shorts/`** is the founder's own. The MIT licence covers its scripts; the series card, its lettering,
+  and its sounds and backgrounds are not yours to reuse or pass on. Its fonts are under the SIL Open Font License, next to each font.
 - **YuNet face detection**, `models/face_detection_yunet_2023mar.onnx`, from OpenCV Zoo: MIT licence,
   Copyright (c) 2020 Shiqi Yu.
 

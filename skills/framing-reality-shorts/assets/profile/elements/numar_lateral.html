@@ -1,0 +1,43 @@
+<!doctype html>
+<html data-composition-variables='[{"id": "label", "type": "string", "label": "Small word", "default": "episodul"}, {"id": "number", "type": "string", "label": "Number", "default": "6"}]'>
+<head>
+<meta charset="UTF-8" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Serif"; src: url(assets/fonts/InstrumentSerif-Regular.ttf); }
+@font-face { font-family: "Serif"; font-style: italic; src: url(assets/fonts/InstrumentSerif-Italic.ttf); }
+@font-face { font-family: "Tall"; src: url(assets/fonts/Anton-Regular.ttf); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; }
+#root { position: relative; width: 1080px; height: 1920px; color: #fff; }
+.line { position: absolute; white-space: nowrap; line-height: 1.15; text-shadow: 0 4px 22px rgba(0,0,0,.35); }
+#label { left: 90px; top: 214px; font: italic 400 92px/1.1 'Serif', serif; }
+#rule { position: absolute; left: 90px; top: 326px; width: 280px; height: 5px; border-radius: 3px; background: #ffd600; transform-origin: left center; }
+#number { left: 50px; top: 296px; padding: 40px 40px 60px; font-family: 'Tall', sans-serif; font-size: 330px; color: #ffd600; line-height: 1.1; text-shadow: none; filter: url(#ink); -webkit-mask-image: url(assets/ink_wear.png); mask-image: url(assets/ink_wear.png); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="numar_lateral" data-start="0" data-width="1080" data-height="1920" data-duration="3.6">
+<svg width="0" height="0" style="position:absolute"><filter id="ink" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceGraphic" stdDeviation="2.4"/><feComponentTransfer result="r"><feFuncA type="linear" slope="7" intercept="-3"/></feComponentTransfer><feFlood flood-color="#ffd600"/><feComposite in2="r" operator="in" result="t"/>
+<feGaussianBlur in="r" stdDeviation="11"/><feOffset dy="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .4 0"/><feMerge><feMergeNode/><feMergeNode in="t"/></feMerge></filter></svg>
+<div id="label" class="line" data-var-text="label">episodul</div>
+<div id="rule"></div>
+<div id="number" class="line" data-var-text="number">6</div>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+var V = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+/* the longer the words, the smaller the letters, so they never leave the frame */
+function fit(id, key, most, width, em) { var el = document.getElementById(id), s = String(V[key] || el.textContent);
+  el.style.fontSize = Math.round(Math.min(most, width / (Math.max(1, s.length) * em))) + "px"; }
+var tl = gsap.timeline({ paused: true });
+fit("number", "number", 330, 330, 0.5);
+tl.fromTo("#label", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 0);
+tl.fromTo("#rule", { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: "power2.inOut" }, 0.15);
+tl.fromTo("#number", { opacity: 0, x: 140 }, { opacity: 1, x: 0, duration: 0.7, ease: "power3.out" }, 0.3);
+tl.to(["#label", "#rule", "#number"], { opacity: 0, duration: 0.35, ease: "power2.in" }, 3.25);
+window.__timelines["numar_lateral"] = tl;
+</script>
+</body>
+</html>

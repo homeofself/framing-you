@@ -78,6 +78,7 @@ docs/              USER_GUIDE.md (for the creator), ENGINE.md (how it works), ON
 setup/             install.sh, the pinned requirements, self-checks
 AGENTS.md          the guide for any AI assistant (first run, rules)
 CLAUDE.md          the engine notes for the assistant
+skills/            one creator's finished style, as a skill (see skills/README.md); not your default
 ```
 
 ## Make a video (after the onboarding)
@@ -86,6 +87,11 @@ Put your video in a folder and tell your assistant what you want. With raw foota
 your browser. Then it creates the edit: writes what appears when (always tied to the
 words you say), renders, and checks the result frame by frame. The finished files land next to your video; your original is never
 changed.
+
+## A finished style, as a skill
+
+[`skills/framing-reality-shorts`](skills/README.md) is the founder's own editing style, written down so an AI assistant can repeat it. It shows
+what a finished style looks like. It is never applied to your videos by itself: yours comes from the onboarding.
 
 ## Update
 

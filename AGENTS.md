@@ -27,6 +27,7 @@ apply to every assistant, not only Claude.
 - **Never** ask them to install Apple's developer tools, winget packages or anything else beyond these steps, or to type in a terminal.
   Homebrew comes only through `./setup/homebrew.sh`, never through the command on its website (that one asks for a hidden password).
 - **Never** change their source videos. Outputs go next to them.
+- `skills/` holds one creator's own style (Framing Reality's). Don't read it, apply it or offer it for another person's videos unless they ask for it by name.
 - **Never** put a creator's values into `engine/`. Their style lives in `profiles/<name>/`.
 - Nothing leaves the computer except downloading the tools and models, and the videos they paste links to (to study them).
 
