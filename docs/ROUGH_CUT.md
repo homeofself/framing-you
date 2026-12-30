@@ -39,7 +39,11 @@ then come the graphics, captions and sound. Nothing about a video that was alrea
    ```
    - The page runs on this computer only (127.0.0.1). The cut plays next to everything that was filmed. Removed pieces are
      crossed out with their reason; ▶ plays the piece from the raw file; **Bring back** restores it.
-   - To cut kept words: click the first word, then Shift + click the last word, then **Cut the chosen words**.
+   - Every word can be chosen, cut or not: click it, drag over several, or Shift + click. Then **Cut the chosen words** or
+     **Bring back the chosen words** (so one word of a removed piece can come back without the rest).
+   - From the keyboard: arrows move word by word and line by line, Shift + arrows choose more, Delete or Backspace cuts and goes
+     to the next or previous word, Enter brings back, Space plays the choice, Esc lets go, Ctrl/Cmd + Z undoes the last action
+     (with Shift, or Ctrl + Y: does it again).
    - A note can be left at any moment.
    - **Apply my changes** re-renders. **Approve the cut** sets `source:` to the rough cut and `cut: {status: approved}`.
    - Everything is saved in `work/cut/review.json`. The notes are there for the assistant.

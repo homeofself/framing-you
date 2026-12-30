@@ -1,7 +1,7 @@
 """./fyem review <project>: a page on this computer only (127.0.0.1) where the creator reviews a video.
 
 Rough-cut mode (a project made from raw footage): the cut plays next to the transcript of everything that was filmed; removed
-pieces are greyed with the reason, can be heard and brought back; kept words can be cut; notes go to a moment. "Apply my changes"
+pieces are greyed with the reason, can be heard and brought back, whole or word by word; kept words can be cut (mouse or keyboard); notes go to a moment. "Apply my changes"
 re-renders the cut; "Approve the cut" makes it the video's source (project.yaml) so the assistant can go on to the graphics.
 Everything is saved in work/cut/review.json.
 
@@ -96,14 +96,22 @@ class Review:
                 "video": "/media/cut.mp4?v=" + str(rendered.get("at", "")).replace(" ", "_"),
                 "edits": d["edits"], "notes": d["notes"]}
 
-    def edit(self, e):
-        if e.get("op") not in ("restore", "remove"): raise ValueError("unknown change")
-        d = self.data(); d["edits"].append({"op": e["op"], "file": int(e["file"]), "t0": float(e["t0"]), "t1": float(e["t1"]), "text": str(e.get("text", ""))[:300]})
-        self.save(d)
+    def edit(self, body):
+        """one change, or {"edits": [...]}: the pieces of one action, undone together (`g`)"""
+        new = body.get("edits") or [body]
+        if any(e.get("op") not in ("restore", "remove") for e in new): raise ValueError("unknown change")
+        with self.lock:
+            d = self.data(); g = max([e.get("g", 0) for e in d["edits"]], default=0) + 1
+            d["edits"] += [{"op": e["op"], "file": int(e["file"]), "t0": float(e["t0"]), "t1": float(e["t1"]), "text": str(e.get("text", ""))[:300], "g": g} for e in new]
+            self.save(d)
 
     def undo(self):
-        d = self.data()
-        if d["edits"]: d["edits"].pop(); self.save(d)
+        with self.lock:
+            d = self.data()
+            if not d["edits"]: return
+            g = d["edits"].pop().get("g")
+            if g is not None: d["edits"] = [e for e in d["edits"] if e.get("g") != g]
+            self.save(d)
 
     def apply(self):
         with self.lock:

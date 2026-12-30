@@ -209,7 +209,8 @@ approve it before anything else happens. If you prefer to cut yourself (CapCut, 
 2. It transcribes every word, then cuts the fillers ("um", "ăăă"), the false starts, the repeated takes and the long pauses, and
    reads the result like an editor would.
 3. **The review page opens.** The cut plays next to everything you filmed. Removed pieces are crossed out with the reason. You can
-   play any of them, **bring it back**, cut more, or leave a note.
+   play any of them, **bring it back**, cut more, or leave a note. To cut, drag over the words and press **Delete**. From the keyboard:
+   arrows move, Shift + arrows choose several, Enter brings words back, Space plays, Ctrl/Cmd + Z undoes. Then **Apply my changes**.
 4. Click **Approve the cut**. Only then are graphics, captions and sound added.
 
 ### 6.2 Gather what should appear

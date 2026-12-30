@@ -132,7 +132,12 @@ try:
     code, s = call("/api/state")
     check(code == 200 and s["mode"] == "cut" and s["render"]["current"] and s["words"][0][0]["why"] == "filler", "the page shows the cut, current, with reasons")
     with urllib.request.urlopen(base + "/") as h: check(b"app.js" in h.read(), "the page loads")
-    call("/api/edit", {"op": "restore", "file": 0, "t0": words[0]["s"], "t1": words[0]["e"], "text": "Um"})
+    ed = lambda op, i, j: {"op": op, "file": 0, "t0": words[i]["s"], "t1": words[j]["e"], "text": " ".join(w["w"] for w in words[i:j + 1])}
+    call("/api/edit", ed("restore", 0, 0))
+    call("/api/edit", {"edits": [ed("remove", 9, 10), ed("remove", 12, 12)]})
+    code, s = call("/api/undo", {})
+    check([e["text"] for e in s["state"]["edits"]] == ["Um"], "undo takes back a whole action, even when it cut several pieces")
+    call("/api/edit", {"edits": [ed("remove", 9, 10), ed("restore", 14, 14)]}); call("/api/edit", ed("restore", 10, 10))
     code, _ = call("/api/approve", {})
     check(code == 409, "approval waits while a change is not applied")
     call("/api/apply", {})
@@ -140,6 +145,9 @@ try:
         time.sleep(0.5); code, s = call("/api/state")
         if s["render"]["state"] != "running": break
     check(s["render"]["state"] == "done" and s["render"]["current"] and s["words"][0][0]["k"], "apply re-renders the cut with the word brought back")
+    k = [w["k"] for w in s["words"][0]]
+    check(k[8] and not k[9] and k[10] and k[11], "a word cut and then brought back stays, the one beside it is cut")
+    check(not k[13] and k[14] and not k[15], "one word of a removed piece comes back without the rest")
     call("/api/note", {"t": 1.0, "text": "a bit fast here"})
     code, j = call("/api/approve", {})
     pj = open(os.path.join(proj, "project.yaml"), encoding="utf-8").read()
