@@ -16,7 +16,7 @@ for r in rows:
 T = tempfile.mkdtemp()
 if sys.platform == "darwin":
     ED = os.path.join(T, "My Editor"); os.makedirs(os.path.join(ED, "setup")); SRC = os.path.join(T, "src"); os.makedirs(SRC)     # a space in the path
-    for f in ("setup/install.sh", "setup/homebrew.sh", "setup/storage.txt", "fyem"): shutil.copy2(os.path.join(R, f), os.path.join(ED, f))
+    for f in ("setup/install.sh", "setup/homebrew.sh", "setup/storage.txt", "setup/what.ro.txt", "setup/what.en.txt", "fyem"): shutil.copy2(os.path.join(R, f), os.path.join(ED, f))
 
     def script(p, body):
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -41,13 +41,17 @@ if sys.platform == "darwin":
             for n, q in lines: f.write(f"mac {n} {'0' * 64 if n == broken else hashlib.sha256(open(q, 'rb').read()).hexdigest()} 1 file://{q}\n")
         return p
 
-    def install(broken=None, folder=ED):
+    def install(broken=None, folder=ED, say=("--yes",)):
         env = {"HOME": T, "FYEM_FREE_GB": "80", "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_TOOLS_LIST": listing(broken), "FYEM_TOOLS_ONLY": "1", "FYEM_OWN_TOOLS": "1"}
-        r = subprocess.run(["/bin/zsh", os.path.join(folder, "setup", "install.sh")], env=env, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
+        r = subprocess.run(["/bin/zsh", os.path.join(folder, "setup", "install.sh"), *say], env=env, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
     def space(gb): r = subprocess.run(["/bin/zsh", os.path.join(ED, "setup", "install.sh"), "--space"], env={"HOME": T, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_FREE_GB": str(gb)}, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
     code, out = space(6); assert code and "6 GB free" in out and "Nothing was downloaded" in out and "at least 15 GB" in out, out            # the space is said and checked before any download
     code, out = space(18); assert not code and "It fits" in out and "Downloading" not in out, out
     code, out = space(80); assert not code and "enough space" in out and "takes about 12 GB" in out, out
+    # a first install only says what each program does and asks; the same programs in both languages, nothing downloaded
+    for say, words in (((), "SAY THIS TO THE PERSON"), (("--what", "ro"), "Ești de acord"), (("--what", "en"), "Do you agree")):
+        code, out = install(say=say); assert code == 3 and words in out and "NOTHING IS INSTALLED YET" in out and "Downloading" not in out and "{" not in out and "|" not in out and not os.path.exists(os.path.join(ED, ".tools")) and not os.path.exists(os.path.join(ED, ".venv")), out
+        for n in ("Homebrew", "Python", "Node.js", "ffmpeg", "yt-dlp", "Whisper", "MMS", "OpenCV", "HyperFrames"): assert f"• {n}" in out, n
     code, out = install("node"); assert code and "not the expected file" in out and not os.path.exists(os.path.join(ED, ".tools", "node")), out
     code, out = install(); assert not code and "Downloading ffmpeg" in out and "Downloading python" not in out, out        # python was already there
     assert os.path.exists(os.path.join(ED, ".venv", "bin", "python")) and not os.path.exists(os.path.join(ED, ".tools", "download")), out
@@ -55,18 +59,19 @@ if sys.platform == "darwin":
     for word in ("brew", "sudo", "password", "xcode"): assert word not in out.lower(), out
     # Homebrew: its window is opened for them, only when the download is the right file; then the missing programs come from it
     PKG = os.path.join(T, "Homebrew.pkg"); open(PKG, "w").write("pkg"); BIN = os.path.join(T, "hb", "bin"); BREW = os.path.join(BIN, "brew")
-    def homebrew(sha=None, macos="15.2"):
+    def homebrew(sha=None, macos="15.2", say=("--yes",)):
         p = os.path.join(T, "hb.txt"); open(p, "w").write(f"mac homebrew {sha or hashlib.sha256(b'pkg').hexdigest()} 1 file://{PKG}\n")
-        r = subprocess.run(["/bin/zsh", os.path.join(ED, "setup", "homebrew.sh")], capture_output=True, text=True,
+        r = subprocess.run(["/bin/zsh", os.path.join(ED, "setup", "homebrew.sh"), *say], capture_output=True, text=True,
                            env={"HOME": T, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_TOOLS_LIST": p, "FYEM_BREW": BREW, "FYEM_OPEN": "echo OPENED", "FYEM_MACOS": macos}); return r.returncode, r.stdout + r.stderr
     code, out = homebrew("0" * 64); assert code == 1 and "OPENED" not in out and "not the expected file" in out, out
     code, out = homebrew(macos="14.6"); assert code == 0 and "OPENED" not in out, out
+    code, out = homebrew(say=()); assert code == 4 and "OPENED" not in out and "--what" in out, out             # not before they agreed
     code, out = homebrew(); assert code == 3 and "OPENED" in out and "WAITING FOR THE PERSON" in out, out
     script(BREW, f"""case "$1" in --version) echo Homebrew;; install) echo "$3" >> "{T}/asked"; [ "$3" = ffmpeg ] || exit 1
 for n in ffmpeg ffprobe; do printf '#!/bin/sh\\necho libx264\\n' > "{BIN}/$n"; chmod +x "{BIN}/$n"; done;; esac""")
     code, out = homebrew(); assert code == 0 and "OPENED" not in out and not os.path.exists(os.path.join(ED, ".tools", "download")), out
     shutil.rmtree(os.path.join(ED, ".tools"))
-    r = subprocess.run(["/bin/zsh", os.path.join(ED, "setup", "install.sh")], capture_output=True, text=True, env={"HOME": T, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_TOOLS_LIST": listing(), "FYEM_TOOLS_ONLY": "1", "FYEM_BREW": BREW}); out = r.stdout + r.stderr
+    r = subprocess.run(["/bin/zsh", os.path.join(ED, "setup", "install.sh"), "--yes"], capture_output=True, text=True, env={"HOME": T, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "FYEM_TOOLS_LIST": listing(), "FYEM_TOOLS_ONLY": "1", "FYEM_BREW": BREW}); out = r.stdout + r.stderr
     assert not r.returncode and "Homebrew could not install node" in out and "Downloading node" in out and "Downloading ffmpeg" not in out and "ffmpeg (already on this Mac)" in out, out
     code, out = install(); assert not code, out
     MOVED = os.path.join(T, "Moved"); shutil.move(ED, MOVED); shutil.rmtree(os.path.join(MOVED, ".venv", "lib"))

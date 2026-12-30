@@ -25,11 +25,13 @@ Open your AI assistant (Claude Code, Codex, Cursor or Gemini CLI) and write:
 
 You don't need an account and you never have to log in anywhere. What happens, one thing at a time:
 
-1. **Your assistant installs the editor** (10–20 minutes). On a Mac it first opens the installer of Homebrew, a free tool that brings the
+1. **Your assistant tells you which free programs it needs and what each one does**, and asks if you agree. Nothing is installed before your yes.
+2. **It installs the editor** (10–20 minutes). On a Mac it first opens the installer of Homebrew, a free tool that brings the
    video programs: you click through a normal window and type your Mac's password there, once. Never type it in the chat.
-2. **It asks for three things, one at a time**, and tells you how to get each: a 20–60 s clip of you talking to the camera (a phone is
+3. **It asks for three things, one at a time**, and tells you how to get each: a 20–60 s clip of you talking to the camera (a phone is
    perfect), 5 screenshots of videos you like, your logo or colours. You put them in a folder called **Framing You** on your Desktop.
-3. **Then a page opens in your browser.** You see your next video as eight photos of your own clip: you, a background with your idea on it, you again.
+   Then it tells you what it will draw on your clip, and asks before it starts.
+4. **Then a page opens in your browser.** You see your next video as eight photos of your own clip: you, a background with your idea on it, you again.
    Tap another photo and they change. Only photos, four short steps, about 10 minutes, once.
 
 **Where it lives:** in one folder, `FramingYou`, in your home folder. You never have to open it; your own files are behind the Desktop
@@ -53,9 +55,11 @@ repository and follow "First run" step by step.** In short:
    `mkdir -p ~/FramingYou && curl -fsSL https://github.com/homeofself/framing-you/archive/refs/heads/main.tar.gz | tar xz --strip-components 1 -C ~/FramingYou`
    (Windows: the PowerShell line in `AGENTS.md`, step 2).
 3. In `~/FramingYou`, read `AGENTS.md` and `CLAUDE.md` before running anything.
-4. On a Mac run `./setup/homebrew.sh` and follow what it prints (the person types their password in the window it opens). Then
-   `./setup/install.sh` (Windows: only `setup\install.ps1`). It brings the programs that are missing.
-5. Run `./fyem materials` and ask the person for **the one thing it names**. Repeat until it says everything is in.
+4. Run `./setup/install.sh --what ro` (or `en`; Windows: `setup\install.ps1 -What ro`): it prints what each program does. Tell the person **all of it and
+   wait for their yes**. Then on a Mac run `./setup/homebrew.sh --yes` and follow what it prints (the person types their password in the window it opens), then
+   `./setup/install.sh --yes` (Windows: only `setup\install.ps1 -Yes`). It brings the programs that are missing.
+5. Run `./fyem materials` and ask the person for **the one thing it names**. Repeat until it says everything is in, tell them what it prints about the
+   visuals, wait for their yes, and run `./fyem materials --yes`.
 6. Run `./fyem strategy`, study what it lists and write the two short files it asks for.
 7. **Only then** start `./fyem onboard` in the background and guide the person through the page.
 

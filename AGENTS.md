@@ -9,7 +9,12 @@ apply to every assistant, not only Claude.
 - Use their language (Romanian or English, or whatever they write in). Plain words, short messages, one step at a time.
 - Their questions about what the editor does, the onboarding, privacy or files: answer from `docs/USER_GUIDE.md`, which is
   written for them. Don't promise what it lists as not built yet.
-- Before each step, say what you are about to do and how long it takes. After it, say what happened.
+- **They are beginners: explain, then ask.** Before each step say, in plain words, what you are about to do, why, and how long it takes. After
+  it, say what happened. A word they may not know (caption, cutout, render) gets a short explanation the first time.
+- **Three times you wait for their yes:** before the programs are installed (step 3), before anything is drawn on their clip (step 4), before their own
+  graphics are drawn (step 7). The commands print the words: say them **all, as they are**, in their language, and don't shorten the list. Pass `--yes` only
+  after they really agreed; "ok, start my onboarding" from before is not a yes to these. A question is not a yes: answer it, then ask again. If they say no,
+  do nothing, ask what worries them, and never press. In between, don't ask permission for every command: just say what you are doing.
 - When they must do something themselves (a click, a file to find), say exactly what they will see and what to do.
 - **One thing at a time.** Never ask for the next thing, open a page or start a step while they are still busy with the one before.
 
@@ -56,7 +61,7 @@ above all on Windows:
 | What you see | Cause | Fix (you do it) |
 |---|---|---|
 | a window offers to install "command line developer tools" | you ran `git`, `python3` or `make` on a Mac that doesn't have them | tell them to click **Cancel**; nothing here needs it. Use `curl`, `./setup/install.sh` and `./fyem` only |
-| "Could not download …" | the connection dropped, or a company network blocks the address | run `./setup/install.sh` again (what is there is kept). Twice in a row: try another network, for example the phone's hotspot |
+| "Could not download …" | the connection dropped, or a company network blocks the address | run `./setup/install.sh --yes` again (what is there is kept). Twice in a row: try another network, for example the phone's hotspot |
 | "is not the expected file, so it was deleted" | the download was cut or changed on the way | run the installer again. Twice in a row: stop, don't work around it, and write the support report |
 | the Homebrew window says the installation failed, asks for an administrator's name, or they don't want it | a work Mac, an account without administrator rights, or simply their choice | go on with `./setup/install.sh`: it brings its own copies of the tools and the editor works the same |
 | "needs macOS 14 or newer" | an older system | the creator updates it: System Settings > General > Software Update. It can take an hour; continue after |
@@ -67,7 +72,7 @@ above all on Windows:
 | What you see | Cause | Fix (you do it unless it says *creator*) |
 |---|---|---|
 | `ffmpeg`, `node` or `python` "is not recognized" | your own terminal doesn't see the editor's copies in `.tools\` | run things through `.\fyem.cmd` and `.venv\Scripts\python`, which do; or run the installer again |
-| "running scripts is disabled on this system" | the PowerShell execution policy | run `powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1` (that one run only). Don't change the policy |
+| "running scripts is disabled on this system" | the PowerShell execution policy | run `powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1 -Yes` (that one run only). Don't change the policy |
 | "Python was not found; run without arguments to install from the Microsoft Store" | Windows answers for a Python that isn't installed | don't open the Store: run the installer, which brings its own |
 | "DLL load failed" or "The specified module could not be found" when importing torch, onnxruntime, cv2 or ctranslate2 | the Microsoft Visual C++ runtime is missing | *creator* runs `winget install -e --id Microsoft.VCRedist.2015+.x64` and clicks Yes. Then repeat the step |
 | `pip` can't find a version of a package | Python is not 3.11 64-bit, or the network dropped | delete `.venv` and run the installer again |
@@ -133,12 +138,21 @@ videos. If `~/FramingYou` already has the editor, run `./fyem update` in it inst
 
 ### 3. Install (10–20 minutes the first time)
 
-**Mac, first Homebrew** (about 3 minutes, with the creator). It is the free tool that installs and updates the video programs the editor
-needs. Say: *"First I'm opening the installer of Homebrew, a free and well-known tool. A normal window will ask for the password you
+**First say what each program does, and ask.** They should know what comes onto their computer, and why. This prints the words and installs nothing:
+
+```bash
+cd ~/FramingYou && ./setup/install.sh --what ro      # or: --what en
+```
+
+(Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1 -What ro`.) Tell them all of it and **wait for their yes**. No to one
+program: Homebrew can be skipped, the editor needs all the others; say so kindly. No to all: stop here, nothing was installed.
+
+**Mac, then Homebrew** (about 3 minutes, with the creator). It is the free tool that installs and updates the video programs the editor
+needs. Say: *"First I'm opening the installer of Homebrew. A normal window will ask for the password you
 unlock this Mac with. Type it there, never here in the chat. This is the only time."* Then:
 
 ```bash
-cd ~/FramingYou && ./setup/homebrew.sh
+cd ~/FramingYou && ./setup/homebrew.sh --yes
 ```
 
 - "Homebrew is on this Mac", or "Nothing to do": go on, without mentioning it.
@@ -148,13 +162,13 @@ cd ~/FramingYou && ./setup/homebrew.sh
 Then say: *"I'm installing the editor now. It takes about 15 minutes and you don't have to do anything."*
 
 ```bash
-cd ~/FramingYou && ./setup/install.sh
+cd ~/FramingYou && ./setup/install.sh --yes
 ```
 
 On Windows, in `~\FramingYou`:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1 -Yes
 ```
 
 On a Mac with Homebrew, the missing programs (Python, Node, ffmpeg) come from it. Without it, and on Windows, they are downloaded into
@@ -176,7 +190,8 @@ next**, in words you can use as they are. So:
 1. Show them the progress line it prints ("1 of 3 done"), say that one thing, and wait.
 2. When they say it's done (or paste something in the chat: save it into that folder), run `./fyem materials` again.
 3. Not enough? It says how many are missing. If they have no more, or none: `./fyem materials --enough <item>`. Only the clip is required.
-4. Repeat until it says everything is in.
+4. Repeat until it says everything is in. Then it prints what you will do with the visuals: tell them all of it, **wait for their yes**, and run
+   `./fyem materials --yes`. Until then `./fyem strategy` refuses to start.
 
 Three things, in this order: a clip of 20–60 seconds of them talking (the only one that is required), 5 screenshots of videos whose
 captions, titles or graphics they like, and their logo or colours. If they write their colour or name in the chat:
@@ -228,10 +243,17 @@ of only them talking, with good captions, is a complete choice.
 Run `./fyem strategy --profile profiles/me` again. It prints their choices, where your predictions were wrong, and what to write:
 
 1. `taste/rules.yaml`: what you learned, as rules (signature, never, rules).
-2. **Their own graphics**, only if they gave screenshots: design 3–5 original elements inspired by them (`docs/ELEMENTS.md`), then:
+2. **Their own graphics**, only if they gave screenshots: 3–5 original elements inspired by them (`docs/ELEMENTS.md`). First list the ideas in
+   `proposal/proposal.json`, each with a `what`: one sentence a beginner understands, what it looks like and when it appears. Then tell them, and **wait for their yes**:
 
 ```bash
-cd ~/FramingYou && ./fyem elements --profile profiles/me   # renders each on their clip; look at every still it names
+cd ~/FramingYou && ./fyem elements --plan --profile profiles/me   # prints what to say; draws nothing
+```
+
+   They can take any of them off the list, or all. Then design the pages and run:
+
+```bash
+cd ~/FramingYou && ./fyem elements --yes --profile profiles/me   # renders each on their clip; look at every still it names
 ```
 
 Fix what is small, crowded or plain before they see it. `./fyem onboard` then shows only these: they keep, change or drop each one. It takes
@@ -245,6 +267,9 @@ The page with video examples of every option (layouts, interface graphics, mocku
 same server; `./fyem onboard --step C7` opens one card.
 
 ### 8. Their first video
+
+Before you make it, say in 3–4 short sentences what will happen: you cut the pauses and they approve the cut, you say which graphics you want to put and at
+which words, they approve one picture per scene, then you make the finished video.
 
 Ask for it: *"Put your raw video in the Raw videos folder and tell me it's there."*
 

@@ -81,6 +81,23 @@ Open your AI assistant and write one sentence, with the link you were given:
 That's it. Your assistant reads the instructions in the repository (`AGENTS.md`), checks your computer, downloads the editor into a
 folder called `FramingYou` in your home folder, installs everything. Then it asks for your files, and only then opens the onboarding in your browser.
 
+### First, what will be installed
+
+Before anything is installed, your assistant tells you what each program does and asks if you agree. Say yes, ask about any of them, or say no: then nothing
+is installed. All are free, and most are open source (their code is public).
+
+| Program | What it does for you |
+|---|---|
+| **Homebrew** (Mac only) | Brings the other programs and keeps them up to date. You can skip it. |
+| **Python** | Runs the editor. |
+| **Node.js** | Runs the program that draws the graphics. |
+| **ffmpeg** | Cuts, joins and saves your videos. |
+| **yt-dlp** | Downloads a video you like, when you give its link, so its style can be studied. |
+| **Whisper** | Listens to what you say and writes the text for the captions. |
+| **MMS**, by Meta | Finds the second at which you say each word. Free for non-commercial use only. |
+| **OpenCV** | Sees where your face is, so that nothing covers it. |
+| **HyperFrames** | Draws the titles and graphics, and cuts you out from the background so they can stand behind you. It comes with a small browser only the editor uses. |
+
 ### What you'll be asked to do yourself
 
 **On a Mac: one window, about 3 minutes.** Your assistant opens the installer of **Homebrew**, a free tool that installs the video programs
@@ -128,7 +145,10 @@ It is only about how your videos look and sound: captions, titles, graphics, mov
 clip, screenshots of videos you like, your logo or colours. Only the clip is required; for the others "I don't have any" is a fine answer. It
 tells you how many of the three are done.
 
-**Then it studies them**, for a few minutes: how you speak, where you pause, what your screenshots have in common. When it is ready, a page
+**Then it tells you what it will do with the visuals** (everything on the screen besides you: captions, titles, backgrounds, drawings, pictures) and asks
+if it may start. Your original clip is never changed.
+
+**Then it studies your files**, for a few minutes: how you speak, where you pause, what your screenshots have in common. When it is ready, a page
 opens in your browser. The bar at the top shows the step you are on and how many are left. The page runs only on your computer (its address starts with
 `http://127.0.0.1`). Every click is saved, so you can close it at any time and continue later: ask your assistant to *"continue my
 onboarding"*, or double-click **Start Onboarding Process** in the `FramingYou` folder.
@@ -152,7 +172,8 @@ still there: ask your assistant to *"open the style cards"*, or to reopen one of
 When you click Finish, your assistant goes on by itself:
 
 1. **Your rules.** It writes down what it learned from your choices: your signature moves, what never to do, and when to do what.
-2. **Your own graphics** (if you gave screenshots). It designs 3–5 graphics that are only yours: inspired by what you liked, never
+2. **Your own graphics** (if you gave screenshots). First it tells you what it wants to draw, in plain words, and asks if you agree; you can take off
+   any of them. Then it designs those 3–5 graphics that are only yours: inspired by what you liked, never
    copied, shown on your own clip. When they are ready the page opens once more, with only those: keep them, ask for something else, or
    drop them. Drawing them takes your assistant 10–30 minutes, and you don't have to wait for it: start your first video.
    If you said yes to a **card over the whole screen**, it is drawn here too, from your own fonts, colours and style, and you approve it first. It appears
@@ -523,7 +544,8 @@ You never need these, but here they are. On Windows, write `.\fyem.cmd` instead 
 
 | Command | What it does |
 |---|---|
-| `./setup/install.sh` (Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1`) | Install or repair. Safe to run again. |
+| `./setup/install.sh --what en` (Windows: `… -File setup\install.ps1 -What en`) | What will be installed and what each program does. Installs nothing. |
+| `./setup/install.sh --yes` (Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1 -Yes`) | Install or repair. Safe to run again. |
 | `./fyem onboard` | Open the onboarding (continues where you left off). |
 | `./fyem onboard --step C3` | Open one of the style cards. |
 | `./fyem doctor` | Check the computer and say how to fix what's missing. |

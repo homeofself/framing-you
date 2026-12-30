@@ -1081,7 +1081,8 @@ def _handoff2(p):
 
 SCHEMA_E = """```json
 {"items": [
-  {"step": null, "label": "Bilet lipit", "element": "elements/bilet.html", "from": ["S03", "S07"],
+  {"step": null, "label": "Bilet lipit", "what": "un bilețel de hârtie care apare deasupra capului când spui ideea principală",
+   "element": "elements/bilet.html", "from": ["S03", "S07"],
    "why": "S03 and S07 put one idea on one small object; you picked «a graphic here» 4 of 5 times",
    "changed": "S03 is a phone notification: here a paper slip, your font, tilted 2 degrees, it settles instead of sliding",
    "variables": {"title": "o idee pe zi"}, "at": "idee", "front": false}
@@ -1095,12 +1096,14 @@ def _elements_brief(p):
             f"They were promised graphics inspired by their screenshots ({', '.join(src)}), never copies. Open every screenshot at full size, then:", "",
             f"1. Write `{os.path.join(p, 'references.md')}`: per screenshot, what makes it work (type and its size against the frame, colour, shape, where it",
             "   sits, how much it says, how it would move); then what they share; then a **do not copy** list (logos, characters, signature layouts, exact words).",
-            f"2. Design **3–5 original elements** as HyperFrames pages in `{os.path.join(p, 'elements')}/` (contract and a skeleton: docs/ELEMENTS.md): transparent page,",
+            f"2. **Say what you want to draw, and wait for their yes.** List 3–5 ideas in `{os.path.join(p, 'proposal', 'proposal.json')}` (below; `label` and `what` are enough now),",
+            f"   run `./fyem elements --plan --profile {p}` and tell them exactly what it prints. Draw nothing before they agree; take off what they don't want.",
+            f"3. Design **those original elements** as HyperFrames pages in `{os.path.join(p, 'elements')}/` (contract and a skeleton: docs/ELEMENTS.md): transparent page,",
             "   every text a variable, their fonts and colours, text at least 40 px, inside the safe area. At least one is a way to show *words* (a title, a",
             "   key phrase, a label): the text on screen is what most clients notice first. Follow the rules and the never list you just wrote.",
-            f"3. List them in `{os.path.join(p, 'proposal', 'proposal.json')}` (below), then render them on their clip, with their captions and cutout:",
-            f"   `./fyem elements --profile {p}`. **Look at each still it names** and fix what is unreadable, crowded, too plain or too close to the original.",
-            "4. Open the page again (`./fyem onboard`): it shows only these; the client keeps, changes or drops each. Only what they keep is used in their videos (`X.element`).", "",
+            "4. Fill in the rest of the list, then render them on their clip, with their captions and cutout:",
+            f"   `./fyem elements --yes --profile {p}` (--yes = they agreed). **Look at each still it names** and fix what is unreadable, crowded, too plain or too close to the original.",
+            "5. Open the page again (`./fyem onboard`): it shows only these; the client keeps, changes or drops each. Only what they keep is used in their videos (`X.element`).", "",
             "`at` = a word they say in the clip (when it appears); `front` = in front of them, only for something below the chin. If HyperFrames can't run on",
             "this computer after `./fyem doctor`, write `{\"items\": [], \"skip\": \"<why>\"}` and tell the client in one sentence.", "", SCHEMA_E, ""]
 
@@ -1111,10 +1114,10 @@ def _card_brief(p):
             "the captions they chose, their fonts and colours, one of the backgrounds they approved, what their screenshots share. Never reuse a card made for",
             "another creator and never fall back on a ready-made one (docs/ELEMENTS.md, \"The card of a series\").", "",
             f"1. `{os.path.join(p, 'elements', 'card_serie.html')}`: a transparent page; the name of the series and the episode are variables; nothing but them and one mark.",
-            f"2. In `{os.path.join(p, 'proposal', 'proposal.json')}` one item with `\"card\": true` (and, if it needs them, `surface`: `lib:<id>`, `light`, `vignette`, `caption_base`), then",
-            f"   `./fyem elements --profile {p}`, look at the still, and the page shows it for their yes. If they drop it, no video gets one.",
+            f"2. In `{os.path.join(p, 'proposal', 'proposal.json')}` one item with `\"card\": true` and a `what` they understand (say it to them before you draw: `./fyem elements --plan`; and, if it needs them, `surface`: `lib:<id>`, `light`, `vignette`, `caption_base`), then",
+            f"   `./fyem elements --yes --profile {p}` after their yes, look at the still, and the page shows it for their yes. If they drop it, no video gets one.",
             "3. In a video: `X.card`, only when they announce a series or say the one idea the video is about, at most once.", "",
-            "```json", '{"step": null, "card": true, "label": "Cardul seriei", "element": "elements/card_serie.html", "from": [], "why": "their serif, their colour, the paper they chose",',
+            "```json", '{"step": null, "card": true, "label": "Cardul seriei", "what": "un ecran cu numele seriei, când anunți un episod nou", "element": "elements/card_serie.html", "from": [], "why": "their serif, their colour, the paper they chose",',
             ' "variables": {"name": "numele seriei", "episode": "episodul 1"}, "at": "idee", "surface": "lib:light_paper"}', "```", ""]
 
 

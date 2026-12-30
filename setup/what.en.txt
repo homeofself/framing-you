@@ -1,0 +1,15 @@
+I'm about to install the programs I edit your videos with. All of them are free, and most are open source: their code is public and anyone can check it. This is what each one does:
+
+mac|• Homebrew: brings the other programs to your Mac and keeps them up to date. It is the only one that asks for your password, in its own window.
+• Python: runs the editor. It is the language the editor is written in.
+• Node.js: runs the program that draws the graphics.
+• ffmpeg: cuts, joins and saves your videos.
+• yt-dlp: when you give me the link of a video you like, it downloads it to your computer so I can study its style.
+• Whisper: listens to what you say and writes the text for the captions.
+• MMS, by Meta: finds the second at which you say each word, so that titles appear exactly then. It is free for non-commercial use only.
+• OpenCV: sees where your face is, so that I never put anything over it.
+• HyperFrames: draws the titles and graphics, and cuts you out from the background so that they can stand behind you. It comes with a small browser, used only by the editor.
+
+It takes 10–20 minutes. It needs about {now} GB now and about {later} GB more with your first clip, when Whisper and MMS are downloaded. You don't need any account, and the editor sends your videos nowhere.
+
+ask|Do you agree that I install them? If you want to know more about any of them, just ask.

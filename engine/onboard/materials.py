@@ -11,7 +11,8 @@ One folder holds everything that is theirs, inside the editor's folder, with a s
   ./fyem materials [--lang ro|en]       makes the folders, takes in what is new, says which ONE thing to ask for next (exit code 3)
   ./fyem materials --enough <item>      the creator has no more of it (or none at all): go on
   ./fyem materials --set accent=#e8a15a name="Ana Pop"      what they say in the chat (also speaks=ro|en|both, format=9:16|16:9|both)
-  exit code 0: everything is in; next comes ./fyem strategy, then the page (./fyem onboard refuses to open before both)
+  ./fyem materials --yes                they know what will be drawn on their clip, and agreed (VISUALS; ./fyem strategy waits for it; exit code 4 = ask them)
+  exit code 0: everything is in and they agreed; next comes ./fyem strategy, then the page (./fyem onboard refuses to open before both)
 
 What is found is copied into the profile (the originals stay where the creator put them). State: <profile>/materials.json. As soon as the clip
 is in, it is prepared in the background (previews.prepare), so that the page has less to wait for."""
@@ -31,6 +32,24 @@ ITEMS = [
          en=("3 Your brand", "Last one: do you have a logo or a brand book? Put it in “3 Your brand”. If you only know your colours, tell me here. If you have nothing yet, say “I don't have any” and we go on.")),
 ]
 BY_ID = {i["id"]: i for i in ITEMS}
+# said once, when everything is in and before anything is drawn: what the visuals are, what happens to their clip, and may I start
+VISUALS = dict(ro="""Am tot ce îmi trebuie. Urmează vizualurile, adică tot ce apare pe ecran în afară de tine: subtitrările (textul cu ce spui), titlurile, fundalurile, desenele și imaginile. Iată ce fac:
+
+1. Citesc ce spui în clip și mă uit la câteva cadre din el și la capturile tale, ca să înțeleg ce îți place. Pe acestea le văd eu, asistentul tău AI, care lucrez online.
+2. Desenez câteva variante peste cadre din clipul tău, ca să le vezi pe fața ta, nu pe a altcuiva.
+3. Deschid o pagină în browser, iar tu atingi pozele care îți plac. Nu trebuie să știi nimic despre montaj.
+
+Clipul tău original rămâne neatins și nu public nimic. Pregătirea durează câteva minute, iar pagina, cam 10.
+
+Pot să încep?""", en="""I have everything I need. Next come the visuals: everything on the screen besides you. That is the captions (the text of what you say), titles, backgrounds, drawings and pictures. This is what I do:
+
+1. I read what you say in the clip and look at a few frames of it and at your screenshots, to understand what you like. I see these myself: I am your AI assistant, and I work online.
+2. I draw a few versions over frames of your clip, so you see them on your own face, not on somebody else's.
+3. I open a page in your browser and you tap the photos you like. You don't need to know anything about editing.
+
+Your original clip stays untouched and I publish nothing. Getting ready takes a few minutes, and the page about 10.
+
+May I start?""")
 VIDEOS = {"ro": ("Videoclipuri brute", "Videoclipuri gata"), "en": ("Raw videos", "Finished videos")}
 
 
@@ -103,6 +122,14 @@ def left(p, st=None):
 
 
 def enough(p, kind): return kind in ((state(p) or {}).get("enough") or [])
+
+
+def agreed(p): return bool((state(p) or {}).get("visuals"))      # they know what will be drawn, and said yes
+
+
+def ask_visuals(p):
+    """what to say before anything is drawn on their clip"""
+    return f"SAY THIS TO THE PERSON, then wait for their yes:\n\n{VISUALS[state(p)['lang']]}\n\nNOTHING IS DRAWN YET. They said yes:  ./fyem materials --yes --profile {p}"
 
 
 def ready(p): return state(p) is not None and not left(p)
@@ -192,7 +219,7 @@ def finished_dir(source):
     return None
 
 
-def cli(p, lang=None, done=None, open_folder=True, said=None, background=True):
+def cli(p, lang=None, done=None, open_folder=True, said=None, background=True, yes=False):
     if not os.path.isdir(p): shutil.copytree(os.path.join(ROOT, "profiles", "_template"), p)
     first = state(p) is None; st = make(p, lang)
     if done:
@@ -201,7 +228,8 @@ def cli(p, lang=None, done=None, open_folder=True, said=None, background=True):
         if done == "clip" and not count(p, BY_ID["clip"]): raise SystemExit("the clip is the one thing that can't be skipped: every choice is shown on it")
         if done not in st["enough"]: st["enough"].append(done); save(p, st)
     notes = take_in(p, st); save_answers(p, said); todo = left(p, st)
-    if background: prepare_in_background(p)
+    if yes and not todo: st["visuals"] = True; save(p, st)
+    busy = background and prepare_in_background(p)
     link = shortcut(st["dir"]) if first and os.path.basename(p) == "me" else None
     print(f"their folder: {st['dir']}" + (f"\nshortcut on the Desktop: {link}" if link else ""))
     for it in ITEMS:
@@ -210,10 +238,13 @@ def cli(p, lang=None, done=None, open_folder=True, said=None, background=True):
     k = len(ITEMS); have = k - len(todo); bar = "■" * have + "□" * (k - have); ro = st["lang"] == "ro"
     print("\nPROGRESS (show them this line):  " + bar + "  " + (f"{have} din {k} gata" if ro else f"{have} of {k} done"))
     if not todo:
-        print("\nEVERYTHING IS IN. Tell them you are studying their files now and that a short page comes next (about 10 minutes). Then:"
+        if not agreed(p): print("\nEVERYTHING IS IN. " + ask_visuals(p)); return 4
+        print("\nEVERYTHING IS IN, and they agreed. Now:"
               f"\n  ./fyem strategy --profile {p}\nand write what it asks for. The page opens after that."); return 0
     it, n = todo[0]
     if open_folder: reveal(folder(st, it) if not first else st["dir"])
+    if busy: print("\nALSO SAY, once: " + ("Am primit clipul. Cât cauți următorul lucru, pregătesc o copie a lui aici, pe calculatorul tău: scriu ce spui și te decupez de pe fundal." if ro else
+                                           "I have your clip. While you look for the next thing, I prepare a copy of it here, on your computer: I write down what you say and cut you out from the background."))
     print(f"\nASK FOR ONE THING ONLY, then wait for their answer: {it['id']} ({n} of {it['want']})\nSAY: {it[st['lang']][1]}"
           f"\nTHEN: ./fyem materials" + ("" if it["id"] == "clip" else f"   (they have no more, or none:  ./fyem materials --enough {it['id']})") + "\nDo not open the onboarding page yet." + ("" if it["id"] != "brand" else "\nColours or a name said in the chat:  ./fyem materials --set accent=#e8a15a name=\"Ana Pop\""))
     return 3

@@ -30,10 +30,17 @@ except SystemExit as e: assert "can't be skipped" in str(e)
 def video(name, s): subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=gray:s=108x192:d={s}:r=5", os.path.join(D, "1 Your clip", name)], check=True)
 video("short.mp4", 3); code, out = ask(); assert "only 3 s long" in out and "clip (0 of 1)" in out, out
 video("me talking.mp4", 24); open(os.path.join(D, "1 Your clip", "notes.xyz"), "w").close()
+code, out = ask(yes=True); assert code == 3 and not MA.agreed(P), out      # a yes before everything is in counts for nothing
 code, out = ask(); assert code == 3 and "screenshot (0 of 5)" in out and "notes.xyz" in out and "1 of 3 done" in out, out
 for k in range(5): Image.new("RGB", (60, 90), (40 * k, 50, 90)).save(os.path.join(D, "2 Videos you like", f"s{k}.png"))
 code, out = ask(); assert code == 3 and "brand (0 of 1)" in out and "--set accent=" in out, out
-code, out = ask(done="brand", said=["accent=E8A15A", "name=Ana Pop"]); assert code == 0 and "EVERYTHING IS IN" in out and "./fyem strategy" in out and MA.ready(P), out
+code, out = ask(done="brand", said=["accent=E8A15A", "name=Ana Pop"]); assert code == 4 and "EVERYTHING IS IN" in out and "May I start?" in out and "Your original clip stays untouched" in out and MA.ready(P) and not MA.agreed(P), out
+import strategy as STG                                   # nothing is studied or drawn before they said yes
+b = io.StringIO()
+with contextlib.redirect_stdout(b): assert STG.cli(P) == 3
+assert "NOTHING IS DRAWN YET" in b.getvalue() and not MA.agreed(P)
+code, out = ask(yes=True); assert code == 0 and "./fyem strategy" in out and "SAY" not in out and MA.agreed(P), out
+code, out = ask(); assert code == 0 and "SAY" not in out, out      # asked once
 assert not TS.files_missing(P) and {it["kind"] for it in TS.index(P, False)["items"]} == {"clip", "screenshot"} and len(MA.ITEMS) == 3
 for bad in ("accent=red", "speaks=xx", "nope=1", "name="):
     try: ask(said=[bad]); raise AssertionError(bad)

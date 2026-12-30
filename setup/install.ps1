@@ -1,5 +1,6 @@
 # Framing You Editing Machine: the install on Windows 10/11, 64-bit. Safe to run again.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1
+#   powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1 -What ro|en   what each program does, to say to the person; installs nothing
+#   powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1 -Yes          installs, after they agreed. Without -Yes, a first install only asks (exit 3)
 # It asks for no administrator rights and no "Yes" prompt: a program that is missing is downloaded into .tools\ in this folder
 # (setup\tools.txt: fixed versions, checksums). Then it makes .venv; setup\install.py does the rest.
 $ErrorActionPreference = "Continue"   # PowerShell 5.1 turns a native tool's stderr into a fatal error under Stop; every step checks its exit code instead
@@ -44,6 +45,20 @@ function Have($name) {
     "ffmpeg"  { if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { return $false }; return [bool]((& ffmpeg -hide_banner -encoders 2>$null) -match "libx264") }
     "ffprobe" { return [bool](Get-Command ffprobe -ErrorAction SilentlyContinue) }
   }
+}
+# the first install starts only after the person knows what each program does and says yes (the words: setup\what.ro.txt, setup\what.en.txt)
+if (($args -contains "-What") -or (($args -notcontains "-Yes") -and -not (Test-Path .venv))) {
+  try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch { }
+  $lang = "en"
+  if ((Get-Culture).TwoLetterISOLanguageName -eq "ro") { $lang = "ro" }
+  if ($args -contains "ro") { $lang = "ro" } elseif ($args -contains "en") { $lang = "en" }
+  Write-Host "`nSAY THIS TO THE PERSON, then wait for their yes:`n"
+  Get-Content "setup\what.$lang.txt" -Encoding UTF8 | Where-Object { $_ -notmatch "^(mac|ask)\|" } | ForEach-Object { Write-Host ($_.Replace("{now}", "$now").Replace("{later}", "$first")) }
+  $here = @(); if (Have "python") { $here += "Python" }; if (Have "node") { $here += "Node.js" }; if ((Have "ffmpeg") -and (Have "ffprobe")) { $here += "ffmpeg" }
+  if ($here.Count) { if ($lang -eq "ro") { Write-Host "Ai deja: $($here -join ', '). Pe acestea nu le mai instalez.`n" } else { Write-Host "You already have: $($here -join ', '). I won't install those again.`n" } }
+  Get-Content "setup\what.$lang.txt" -Encoding UTF8 | Where-Object { $_ -match "^ask\|" } | ForEach-Object { Write-Host $_.Substring(4) }
+  Write-Host "`nNOTHING IS INSTALLED YET. They said yes: run this again with -Yes"
+  exit 3
 }
 function Get-Tool($name) {
   $row = Get-Content setup\tools.txt | Where-Object { $_ -match "^win\s+$name\s" } | Select-Object -First 1

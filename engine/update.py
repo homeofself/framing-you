@@ -57,5 +57,5 @@ def main():
         replace(os.path.join(tmp, "new", top[0]) if len(top) == 1 else os.path.join(tmp, "new"))
         shutil.rmtree(tmp, ignore_errors=True)
     print("updated; checking the install ...", flush=True)
-    cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(ROOT, "setup", "install.ps1")] if os.name == "nt" else ["/bin/zsh", os.path.join(ROOT, "setup", "install.sh")]
+    cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(ROOT, "setup", "install.ps1"), "-Yes"] if os.name == "nt" else ["/bin/zsh", os.path.join(ROOT, "setup", "install.sh"), "--yes"]
     return subprocess.run(cmd, cwd=ROOT).returncode

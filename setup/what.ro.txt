@@ -1,0 +1,15 @@
+Urmează să instalez programele cu care îți montez videoclipurile. Toate sunt gratuite, iar cele mai multe sunt open source: codul lor e public și oricine îl poate verifica. Iată ce face fiecare:
+
+mac|• Homebrew: aduce celelalte programe pe Mac și le ține la zi. E singurul care îți cere parola, într-o fereastră a lui.
+• Python: pornește editorul. E limbajul în care e scris.
+• Node.js: pornește programul care desenează grafica.
+• ffmpeg: taie, lipește și salvează videoclipurile.
+• yt-dlp: dacă îmi dai linkul unui videoclip care îți place, îl descarcă pe calculatorul tău ca să-i studiez stilul.
+• Whisper: ascultă ce spui și scrie textul pentru subtitrări.
+• MMS, de la Meta: află secunda în care spui fiecare cuvânt, ca titlurile să apară exact atunci. E gratuit doar pentru uz necomercial.
+• OpenCV: vede unde îți e fața, ca să nu pun nimic peste ea.
+• HyperFrames: desenează titlurile și grafica și te decupează de pe fundal, ca ele să stea în spatele tău. Vine cu un browser mic, folosit doar de editor.
+
+Durează 10–20 de minute. Ocupă cam {now} GB acum și încă vreo {later} GB la primul tău clip, când se descarcă Whisper și MMS. Nu ai nevoie de niciun cont, iar editorul nu trimite videoclipurile tale nicăieri.
+
+ask|Ești de acord să le instalez? Dacă vrei să știi mai multe despre vreunul, întreabă-mă.

@@ -1,6 +1,8 @@
 #!/bin/zsh
 # Framing You Editing Machine: the install (macOS 14 or newer, Apple Silicon). Safe to run again.
-#   ./setup/install.sh            (./setup/install.sh --space: only says how much space it needs and how much is free)
+#   ./setup/install.sh --what ro|en   what will be installed and what each program does, to say to the person; installs nothing
+#   ./setup/install.sh --yes          installs, after they agreed. Without --yes, a first install only asks (exit 3)
+#   ./setup/install.sh --space        only says how much space it needs and how much is free
 # It never asks for a password. A program that is missing comes from Homebrew when this Mac has it (setup/homebrew.sh, the step before);
 # without Homebrew, or when that fails, it is downloaded into .tools/ in this folder (setup/tools.txt: fixed versions, checksums).
 # Then it makes .venv; setup/install.py does the rest.
@@ -38,6 +40,19 @@ have() {
     ffprobe) "$p" -version >/dev/null 2>&1 ;;
   esac
 }
+# the first install starts only after the person knows what each program does and says yes (the words: setup/what.ro.txt, setup/what.en.txt)
+if [[ "$1" == "--what" || ( "$1" != "--yes" && ! -d .venv ) ]]; then
+  lang="${2:l}"; [[ -n "$lang" ]] || { [[ "$(defaults read -g AppleLocale 2>/dev/null)" == ro* ]] && lang=ro || lang=en }
+  [[ -f "setup/what.$lang.txt" ]] || lang=en
+  print "\nSAY THIS TO THE PERSON, then wait for their yes:\n"
+  sed -e '/^ask|/d' -e 's/^mac|//' -e "s/{now}/$installs/" -e "s/{later}/$first/" "setup/what.$lang.txt"
+  here=(); [[ -x "$BREW" ]] && here+=Homebrew
+  have python python3.11 && here+=Python; have node node && here+=Node.js; have ffmpeg ffmpeg && have ffprobe ffprobe && here+=ffmpeg
+  [[ ${#here} -gt 0 ]] && { [[ $lang == ro ]] && print "Ai deja: ${(j:, :)here}. Pe acestea nu le mai instalez.\n" || print "You already have: ${(j:, :)here}. I won't install those again.\n" }
+  sed -n 's/^ask|//p' "setup/what.$lang.txt"
+  print "\nNOTHING IS INSTALLED YET. They said yes:  ./setup/homebrew.sh --yes  and then  ./setup/install.sh --yes"
+  exit 3
+fi
 get() {
   local name=$1 row sha mb url f
   row=$(awk -v n="$name" '$1 == "mac" && $2 == n' "$LIST"); [[ -n "$row" ]] || fail "$name is not in $LIST"

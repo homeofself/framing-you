@@ -266,10 +266,10 @@ def main():
     sub.add_parser("steps")
     e = sub.add_parser("strategy"); e.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); e.add_argument("--check", action="store_true")
     d = sub.add_parser("refs"); d.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); d.add_argument("--add", nargs="*", default=[])
-    n = sub.add_parser("elements"); n.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me"))
+    n = sub.add_parser("elements"); n.add_argument("--plan", action="store_true"); n.add_argument("--yes", action="store_true"); n.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me"))
     ph = sub.add_parser("photos"); ph.add_argument("query"); ph.add_argument("--project"); ph.add_argument("--n", default="8"); ph.add_argument("--source")
     lb = sub.add_parser("library"); lb.add_argument("--add", metavar="FOLDER")
-    m = sub.add_parser("materials"); m.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); m.add_argument("--lang", choices=["ro", "en"]); m.add_argument("--enough", metavar="ITEM"); m.add_argument("--set", nargs="+", metavar="KEY=VALUE"); m.add_argument("--no-open", action="store_true")
+    m = sub.add_parser("materials"); m.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); m.add_argument("--lang", choices=["ro", "en"]); m.add_argument("--enough", metavar="ITEM"); m.add_argument("--set", nargs="+", metavar="KEY=VALUE"); m.add_argument("--no-open", action="store_true"); m.add_argument("--yes", action="store_true")
     c = sub.add_parser("onboard"); c.add_argument("--profile", default=os.path.join(ROOT, "profiles", "me")); c.add_argument("--step"); c.add_argument("--no-open", action="store_true")
     args = ap.parse_args()
     if args.cmd == "steps":
@@ -289,7 +289,7 @@ def main():
     elif args.cmd == "strategy":
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import strategy; raise SystemExit(strategy.cli(os.path.abspath(args.profile), args.check))
     elif args.cmd == "elements":                  # the client's own designed graphics, rendered on their clip for approval
-        sys.path.insert(0, os.path.join(ENGINE, "onboard")); import elements; raise SystemExit(elements.cli(os.path.abspath(args.profile)))
+        sys.path.insert(0, os.path.join(ENGINE, "onboard")); import elements; raise SystemExit(elements.cli(os.path.abspath(args.profile), args.plan, args.yes))
     elif args.cmd == "refs":
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import refs; raise SystemExit(refs.cli(os.path.abspath(args.profile), args.add))
     elif args.cmd == "photos":
@@ -297,7 +297,7 @@ def main():
     elif args.cmd == "library":                   # the backgrounds, marks and sounds every creator can use (engine/library.yaml)
         import library; raise SystemExit(library.main(args.add))
     elif args.cmd == "materials":                 # before the page: the creator's files, one thing at a time
-        sys.path.insert(0, os.path.join(ENGINE, "onboard")); import materials; raise SystemExit(materials.cli(os.path.abspath(args.profile), args.lang, args.enough, not args.no_open, args.set))
+        sys.path.insert(0, os.path.join(ENGINE, "onboard")); import materials; raise SystemExit(materials.cli(os.path.abspath(args.profile), args.lang, args.enough, not args.no_open, args.set, yes=args.yes))
     elif args.cmd == "onboard":
         sys.path.insert(0, os.path.join(ENGINE, "onboard")); import server; raise SystemExit(server.main(args.profile, args.step, not args.no_open))
     else:

@@ -92,5 +92,8 @@ def cli(profile, do_check=False):
         print({"look": "NEXT: open the page, in the background:  ./fyem onboard", "elements": "NEXT: show them their graphics:  ./fyem onboard",
                "done": "NEXT: their first video."}.get(st, ""))
         return 0
-    if v4 and TS.stage(profile)["id"] == "handoff1": _prepare(profile)
+    if v4 and TS.stage(profile)["id"] == "handoff1":
+        import materials as MA
+        if MA.ready(profile) and not MA.agreed(profile): print(MA.ask_visuals(profile)); return 3        # first they hear what will be drawn on their clip
+        _prepare(profile)
     print(bundle(profile)); return 0

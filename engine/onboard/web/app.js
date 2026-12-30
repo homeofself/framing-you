@@ -547,7 +547,7 @@ async function rBoard(s, root) {
   const paintCats = () => {
     const open = more.open; cats.innerHTML = ""; more.innerHTML = ""; more.append(h("summary", {}, t4("moreOpts"))); more.open = open;
     D.categories.filter(c => shown(c, pick)).forEach(c => (c.more ? more : cats).append(h("section", { class: "cat", "aria-label": c.label },
-      h("div", { class: "cat-h" }, h("b", {}, c.label, c.multi ? h("i", {}, " · " + chosenN(c, (pick[c.id] || []).length)) : null), c.help || c.why ? h("small", {}, c.help || c.why) : null), h("div", { class: "optgrid " + c.show }, c.options.map(o => card(c, o))))));
+      h("div", { class: "cat-h" }, h("b", {}, c.label, c.multi ? h("i", {}, " · " + chosenN(c, (pick[c.id] || []).length)) : null), c.what ? h("small", {}, c.what) : null, c.help ? h("small", {}, c.help) : c.why ? h("small", { class: "why" }, "✦ " + c.why) : null), h("div", { class: "optgrid " + c.show }, c.options.map(o => card(c, o))))));
   };
   const optionPhotos = () => poll(async () => {
     if (!cats.isConnected) return false;

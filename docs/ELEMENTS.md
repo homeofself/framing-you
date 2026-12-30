@@ -6,9 +6,10 @@ how the assistant keeps that promise: 3–5 **elements**, designed once after th
 | Step | Who | What |
 |---|---|---|
 | Study | assistant | opens every screenshot at full size, writes `profiles/<name>/references.md`, with a **do not copy** list |
+| List | assistant | `profiles/<name>/proposal/proposal.json` (the shape is in the hand-off); `what` = one sentence a beginner understands |
+| Ask | assistant, then the creator | `./fyem elements --plan --profile profiles/<name>` prints what to say; **nothing is drawn before their yes** |
 | Design | assistant | `profiles/<name>/elements/<name>.html`, one page per element |
-| List | assistant | `profiles/<name>/proposal/proposal.json` (the shape is in the hand-off) |
-| Render | `./fyem elements --profile profiles/<name>` | each one on the creator's clip, with their style, captions and cutout; `proposal/<name>.mp4` + a still |
+| Render | `./fyem elements --yes --profile profiles/<name>` (`--yes`: they agreed; needed once) | each one on the creator's clip, with their style, captions and cutout; `proposal/<name>.mp4` + a still |
 | Look | assistant | reads every still, fixes what is weak, renders again (only what changed is rendered) |
 | Choose | creator | step V14: "I like it", "something else" (with a note) or "drop it" |
 | Use | assistant | in `edit.py`: `X.element(T("word"), "elements/<name>.html", {"title": "…"})` |

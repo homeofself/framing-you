@@ -8,7 +8,7 @@ with the example cards stays at `/v3` on the same server.
 
 | Stage | Who | What |
 |---|---|---|
-| `files` | creator | `./fyem materials` asks for three things, one at a time (`engine/onboard/materials.py`) |
+| `files` | creator | `./fyem materials` asks for three things, one at a time (`engine/onboard/materials.py`); then it prints what will be drawn on their clip, and `./fyem materials --yes` records that they agreed (exit code 4 = ask them; `./fyem strategy` waits for it) |
 | `handoff1` | AI | `./fyem strategy` prints what to study; it writes `storyboard.yaml` and `pairs.yaml`. The page refuses to open before |
 | `look`, `eyetest`, `finish` | creator | the page: details, the look, the eye test, Finish (about 10 minutes) |
 | `handoff2` | AI | `rules.yaml`, then their own graphics |

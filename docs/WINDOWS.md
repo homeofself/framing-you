@@ -36,7 +36,8 @@ Use a mid-range laptop **without** an NVIDIA card first (the common case), then 
 1. Fresh Windows user, no Python or Node. Give an AI assistant the public link and the sentence from the README. Does it follow
    `AGENTS.md`, install without any "Yes" prompt, ask for the materials one at a time, and repair errors itself ("When something fails") with
    one plain sentence to the creator, never switching off a security check?
-2. `install.ps1`: every line OK? How long? Disk used (`.venv`, `%USERPROFILE%\.cache\huggingface`, the npm cache)?
+2. `install.ps1 -What ro`: are the diacritics right, does it end with exit code 3 with nothing installed, and does double-clicking `Start Onboarding Process.cmd` ask before installing?
+   Then `install.ps1 -Yes`: every line OK? How long? Disk used (`.venv`, `%USERPROFILE%\.cache\huggingface`, the npm cache)?
 3. `.\fyem.cmd steps` prints the steps, and `./fyem steps` in Git Bash does too. In a terminal opened **before** the install,
    `.\fyem.cmd doctor` still finds ffmpeg and node.
 4. `.\fyem.cmd onboard`: the v4 page opens; with a 30–60 s clip in Romanian with diacritics in what is said, and 5 screenshots; the two hand-offs through `.\fyem.cmd strategy`; the full previews render with sound and play in

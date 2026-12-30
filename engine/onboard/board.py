@@ -336,7 +336,7 @@ def public(p, lang="ro"):
         if isinstance(v, str) and (option(k, v) or {}).get("retired") and (k, v) not in kept: rec[k] = table()["default"][k]
     return {"ready": True, "choice": full(ch, True) if ch else None, "recommend": rec, "hint": hint,
             "scenes": [{"role": s["role"], "title": s["title"], "at": s["at"]} for s in d["scenes"]],
-            "categories": [{"id": c["id"], "label": TS._t(c["label"], lang), "why": TS._t(why.get(c["id"]), lang), "show": c.get("show") or "swatch", "only": c.get("only"), "any": c.get("any"), "opt_in": bool(c.get("opt_in")), "more": bool(c.get("more")), "multi": bool(c.get("multi")), "help": TS._t(c.get("help"), lang),
+            "categories": [{"id": c["id"], "label": TS._t(c["label"], lang), "what": TS._t(c.get("what"), lang), "why": TS._t(why.get(c["id"]), lang), "show": c.get("show") or "swatch", "only": c.get("only"), "any": c.get("any"), "opt_in": bool(c.get("opt_in")), "more": bool(c.get("more")), "multi": bool(c.get("multi")), "help": TS._t(c.get("help"), lang),
                             "options": [{"id": o["id"], "label": TS._t(o["label"], lang), "note": TS._t(o.get("note"), lang), "swatch": _swatch(o, p), **_shown(c, o)} for o in c["options"]
                                         if (o.get("colour") != "images" or TS.image_accent(p)) and (c["id"] != "extras" or o["id"] in shown) and (not o.get("retired") or (c["id"], o["id"]) in kept)]} for c in categories()]}
 

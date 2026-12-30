@@ -317,6 +317,16 @@ for i in range(3):
     open(os.path.join(P, "elements", f"e{i}.html"), "w", encoding="utf-8").write(page)
     els.append({"step": None, "label": f"Element {i}", "element": f"elements/e{i}.html", "from": ["S01"], "why": "o idee pe rând", "changed": "altă formă, alt font", "variables": {"title": "da"}, "front": i == 2})
 EL.save(P, {"items": [dict(els[0], changed="", **{"from": ["S99"]}), dict(els[1], element="../x.html"), dict(els[2], variables={"nope": 1})]})
+# they hear what will be drawn, in plain words, and nothing is drawn before their yes
+import contextlib, io
+def el(*a_):
+    b_ = io.StringIO()
+    with contextlib.redirect_stdout(b_): return EL.cli(P, *a_), b_.getvalue()
+keep_ = EL.load(P); r_ = el(True); assert r_[0] == 1 and "needs `what`" in r_[1], r_
+EL.save(P, {"items": [{"step": None, "label": f"Bilet {i}", "what": "o hârtie mică deasupra capului"} for i in range(3)]})
+for a_ in ((True,), ()): r_ = el(*a_); assert r_[0] == 3 and "• Bilet 2: o hârtie mică" in r_[1] and "NOTHING IS DRAWN YET" in r_[1] and not EL.agreed(EL.load(P)), r_
+assert not any("want 1-" in x for x in EL.validate(P, {"items": []}, {"S01"})) and any("want 1-" in x for x in EL.validate(P, {"agreed": True, "items": []}, {"S01"}))      # they may take some off the list
+EL.save(P, keep_)
 be = TS.element_problems(P); assert all(any(k in x for x in be) for k in ("needs `changed`", "`from` must list", "inside elements/", "does not have")), be
 EL.save(P, {"items": els}); assert all("./fyem elements" in x for x in STG.check(P)) and len(STG.check(P)) == 3, STG.check(P)
 def rendered(only=range(3)):                                                      # what `./fyem elements` leaves behind

@@ -1,10 +1,12 @@
 # The onboarding storyboard (step V8): the look, the text, colour, how much graphics, small moments, what comes only if they like it, backgrounds, the camera, sound, marks. Every client
 # gets the same table; the AI only writes the four scenes and which option it recommends (<profile>/taste/storyboard.yaml). `picks` use the v3
 # card vocabulary (compiled by compile.py); `style` is plain style.yaml keys. The page shows every option as a photo (`show`: which one).
+#   `what`: one plain sentence for somebody who has never edited a video: what this category is
 #   only / any: shown when the other categories have these answers (all of them / one of them) · more: behind "more options" · retired: valid for who chose it, no longer offered
 categories:
   - id: graphics
     label: {ro: "Cum arată ideile", en: "How ideas look"}
+    what: {ro: "Ce apare pe ecran când spui o idee importantă: un titlu, o listă, un desen.", en: "What comes on the screen when you say something important: a title, a list, a drawing."}
     show: look
     # `look` = a look of engine/looks (docs/LOOKS.md); it draws the scenes that `amount` below allows.
     # `retired`: the first six, kept so that a profile which chose one still works; the page does not offer them.
@@ -72,6 +74,7 @@ categories:
         scenes: {hook: [layout, banner], point: [points], example: [layout, number], ending: [banner]}
   - id: text
     label: {ro: "Subtitrările", en: "The captions"}
+    what: {ro: "Textul cu ce spui, scris jos în videoclip. Mulți se uită fără sunet.", en: "The text of what you say, low in the video. Many people watch without sound."}
     show: text
     options:
       - id: serif
@@ -105,6 +108,7 @@ categories:
         style: {captions: {key_word: alone, key_scale: 2.4}, fonts: {caption_accent: InstrumentSerif-Italic.ttf}}
   - id: colour
     label: {ro: "Culoare", en: "Colour"}
+    what: {ro: "Culoarea cuvintelor importante.", en: "The colour of the words that matter."}
     options:
       - {id: brand, label: {ro: "Brandul tău", en: "Your brand"}, note: {ro: "culorile pe care le-ai dat", en: "the colours you gave"}, colour: brand}
       - {id: images, label: {ro: "Din imaginile tale", en: "From your images"}, note: {ro: "accent din ce iubești", en: "an accent from what you love"}, colour: images}
@@ -114,6 +118,7 @@ categories:
       - {id: strong, label: {ro: "Puternic", en: "Strong"}, note: {ro: "coral aprins", en: "bright coral"}, colour: {accent: "#ff6a4d"}}
   - id: amount
     label: {ro: "Cât de multă grafică", en: "How much of it"}
+    what: {ro: "Cât din videoclip are ceva desenat pe lângă tine.", en: "How much of the video has something drawn besides you."}
     show: amount
     # `scenes`: which of the four scenes hold a graphic; `amount`: the share of a real video (graphics.amount, the BUDGET CHECK)
     options:
@@ -179,6 +184,7 @@ categories:
       - {id: blueprint, label: {ro: "Plan tehnic", en: "Blueprint"}, note: {ro: "albastru și hârtie", en: "blue and paper"}, style: {graphics: {backgrounds: [blueprint, light_grid_paper]}}}
   - id: tone
     label: {ro: "Închise sau deschise", en: "Dark or light"}
+    what: {ro: "Cât de luminos e fundalul din spatele cuvintelor.", en: "How bright the background behind the words is."}
     any: {graphics: [cards], extras: [illustrations, series]}
     show: tone
     # which of the two backgrounds above are used (graphics.tone); the page shows the pair they chose
@@ -188,6 +194,7 @@ categories:
       - {id: light, label: {ro: "Doar deschise", en: "Only light"}, tones: [1], style: {graphics: {tone: light}}}
   - id: marks
     label: {ro: "Semnele desenate", en: "The hand-drawn marks"}
+    what: {ro: "Cercuri, săgeți și sublinieri, ca făcute de mână, la cuvintele importante.", en: "Circles, arrows and underlines, as if made by hand, at the words that matter."}
     only: {graphics: cards}
     more: true
     show: marks
@@ -198,6 +205,7 @@ categories:
       - {id: chalk, label: {ro: "Cretă", en: "Chalk"}, note: {ro: "aspru, ca pe tablă", en: "rough, like on a board"}, photos: [circle_chalk, arrow_thin, line], style: {graphics: {marks: chalk}}}
   - id: motion
     label: {ro: "Camera", en: "The camera"}
+    what: {ro: "Dacă imaginea cu tine se apropie puțin când spui ceva important.", en: "Whether the picture of you moves a little closer when you say something important."}
     show: camera
     # `zoom`: what the page draws on their photo, before and after. One move at most between two cuts (camera.per_shot)
     options:
