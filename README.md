@@ -23,6 +23,8 @@ Open your AI assistant (Claude Code, Codex, Cursor or Gemini CLI) and write:
 
 > Set this up on my computer and start my Framing You onboarding: https://github.com/homeofself/framing-you
 
+In Romanian, with every step and check written out: [docs/PROMPT_INSTALARE.md](docs/PROMPT_INSTALARE.md).
+
 You don't need an account and you never have to log in anywhere. What happens, one thing at a time:
 
 1. **Your assistant tells you which free programs it needs and what each one does**, and asks if you agree. Nothing is installed before your yes.
