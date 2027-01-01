@@ -57,6 +57,8 @@ The full-screen card, the number of the next episode beside them and the track "
 
 **The card comes in with a film burn and its whip sound**: 3 frames of orange light, full screen, on the cut before "Bine ai venit". The creator chose it for every new episode. In episodes 2 to 9 only the whip was left, because the burn lay under the pictures in the Premiere file. So look at those 3 frames before you hand over, in the MP4 and in the XML: the burn covers everything, and no caption lies on it.
 
+**On a video that is already finished**, `scripts/film_burn.py video.mp4` puts the burn right after the hook: before "Bine ai venit", else after the first sentence, on the cut of the picture. Run it with the Framing You editor's `.venv/bin/python` (it has the speech model); `--at SECONDS` names the moment yourself. It writes `<name>_burn.mp4` next to the video, never over it, and adds the sound only when it is not there yet. The effect is 3 frames (0.12 s), full screen, above everything: warm orange light that blooms to white, then a straight cut. Without the creator's clip and whip the script draws its own burn and uses `assets/sounds/whoosh.flac`.
+
 ## 5. Check before you show it
 
 ```bash
@@ -85,4 +87,4 @@ When they correct something, fix it in the video first. If it is a wish for ever
 
 This is one creator's personal style. Never apply it, or any part of it, to another person's videos unless they ask for it by name. The series card and its lettering belong to their series; anyone else designs their own.
 
-Two files are not in the published copy, because they come from other people's packs: the film burn (`assets/profile/serie_ai/film_burn.mp4`, 3 frames of orange light) and its whip (`assets/profile/sfx/handmade/card_whip_01.wav`). Put your own there before an episode with the series card. Music is not included.
+Two files are not in the published copy, because they come from other people's packs: the film burn (`assets/profile/serie_ai/film_burn.mp4`, 3 frames of orange light) and its whip (`assets/profile/sfx/handmade/card_whip_01.wav`). Put your own there before an episode with the series card; `scripts/film_burn.py` works without them. Music is not included.
