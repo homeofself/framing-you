@@ -3,6 +3,7 @@
 The shape of a timeline: references/other-tools.md. Broken rules first (exit code 1), then notes: unusual next to the nine finished episodes, for you to judge."""
 import json, re, sys
 F = 1 / 25
+WRITING = re.compile(r"(marker|pen|pencil|chalk|brush|highlighter)_(line|scribble|stroke)|typing")          # what is heard when something is written, typed, underlined or crossed out
 
 
 def near(t, ts, k=1.6): return any(abs(t - x) <= k * F for x in ts)
@@ -30,6 +31,12 @@ def failures(e):
         for m in e.get("camera", []): need(1.0 == m["scale"][0] < m["scale"][1] <= 1.15, f"camera at {m['t0']:.2f} s: only inwards, at most 1.15")
         for t in e.get("flash", []): need(near(t, J), f"the flash at {t:.2f} s is not on a cut")
         need(len(e.get("flash", [])) <= 1, "more than one flash")
+    for s in e.get("sounds", []):
+        where = f"{s['sound']} at {s['t']:.2f} s"
+        if WRITING.fullmatch(s["sound"]):
+            need("d" in s, f"{where}: as long as its drawing, no longer (kit: fit)")
+            need(s.get("under", 0) >= (34 if s["sound"] == "typing" else 26), f"{where}: barely heard, 28 LU under the voice, the keyboard 36 (kit: fit)")
+        if "d" in s and "drawn" in s: need(s["d"] <= s["drawn"] + F, f"{where}: heard for {s['d']:.2f} s, its movement takes {s['drawn']:.2f} s")
     for a, b, text in e.get("captions", []):
         need(len(text.split()) <= 2, f"caption of more than 2 words: {text}")
         need(len(text) <= 24, f"caption of more than 24 characters: {text}")

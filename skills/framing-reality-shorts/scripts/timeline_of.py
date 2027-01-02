@@ -20,7 +20,7 @@ def timeline(project):
     d["big_words"] = [dict(t0=sn(w["t0"]), t1=sn(w["t1"]), text=w["text"]) for w in load("onscreen", [])]
     d["camera"] = [dict(t0=sn(k["t0"]), t1=sn(k["t1"]), scale=[1.0, k["to"]], hold_to=sn(k["shot"][1])) for k in load("key_ideas", []) if k.get("move")]
     d["flash"] = [sn(x["t"]) for x in win.get("flash", [])]
-    d["sounds"] = [dict(t=sn(s["t"]), sound={"card_whip": "whip", "whoosh_4": "whoosh"}.get(s.get("name"), s.get("name") or s.get("type"))) for s in sorted(load("sfx_events", []), key=lambda s: s["t"])]
+    d["sounds"] = [dict(t=sn(s["t"]), sound={"card_whip": "whip", "whoosh_4": "whoosh"}.get(s.get("name"), s.get("name") or s.get("type")), **({"d": round(float(s.get("d") or s["hold"]), 2)} if s.get("d") or s.get("hold") else {}), **{k: s[k] for k in ("drawn", "under") if k in s}) for s in sorted(load("sfx_events", []), key=lambda s: s["t"])]
     d["captions"] = [[round(c["f0"] / F, 2), round(c["f1"] / F, 2), c["text"]] for c in load("captions", [])]
     return d
 

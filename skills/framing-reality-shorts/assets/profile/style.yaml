@@ -54,6 +54,7 @@ sound:
   moves: true
   pictures: true
   parts: true
+  marker_db: -32
 music:
   dir: music
   file: null

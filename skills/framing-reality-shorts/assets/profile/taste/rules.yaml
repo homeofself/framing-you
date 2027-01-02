@@ -205,5 +205,18 @@ rules:
     because: "measured in all eight exports"
     status: inferred
     evidence: ["review:video1@0", "review:video8@0"]
+  - id: quiet-writing
+    when: "something is written, typed, underlined, crossed out or circled on screen, or a handwritten note is put down, and it is heard"
+    do: "barely: 28 LU under the voice (the keyboard 36), the quietest effects of the video. fit(t0, t1, 'marker_line', note) in serie_ai/kit.py does it"
+    because: "in three videos these sounds were 10 to 18 LU under the voice: 'efectele de sunet de scris si subliniat sunt mult prea tari, vreau sa le dai volumul foarte jos'; on 2027-01-02 they made it a rule for all their videos"
+    status: confirmed
+    evidence: ["review:2027-01-02"]
+    style: {sound: {marker_db: -32}}
+  - id: sound-as-long-as-its-movement
+    when: "any sound effect goes with a movement on screen"
+    do: "it stops with the movement, with a soft end: a pen stroke, a note, a page, a whoosh after its peak, a bell. A click belongs to its picture, which stays; the whip of the film burn may ring 1-2 frames longer"
+    because: "'sa ai grija ca fiecare sunet sa nu depaseasca lungimea animatiei': a pen was heard for 0.68 s over a line drawn in 0.26 s; on 2027-01-02 they made it a rule for all their videos"
+    status: confirmed
+    evidence: ["review:2027-01-02"]
 look: "Calm and cinematic: me in my room, one big word behind my head when it matters, b-roll on the upper half of the screen, serif captions two words at a time with a textured yellow italic word."
-sound: "My voice, a soft click on every photo, a whoosh with a low hit where a new part begins, a film burn with a whip whoosh before the card of the series „Părțile bune ale AI-ului”, their own calm music far under the voice. No pops, nothing on words."
+sound: "My voice, a soft click on every photo, a whoosh with a low hit where a new part begins, a film burn with a whip whoosh before the card of the series „Părțile bune ale AI-ului”, their own calm music far under the voice. No pops, nothing on words. When something is written or underlined it is barely heard, and every sound stops with its movement."

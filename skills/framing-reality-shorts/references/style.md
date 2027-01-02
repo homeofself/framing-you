@@ -97,6 +97,8 @@ rhythm:                                 # episodes 2-9 unless noted
 11. **A soft click on every still picture,** on its first frame. Moving b-roll is silent. No pops, and no sound on words.
 12. **Music from the first second to the last,** never silent in between.
 13. **Real pictures only.** No AI-made realistic images. Free or press pictures keep author and page in a credits file.
+14. **Writing is barely heard.** When something is written, typed, underlined, crossed out or circled on screen and makes a sound, or a handwritten note is put down, that sound is 28 LU under the voice (the keyboard 36): the quietest effects of the video. The creator found them "mult prea tari" at 10 to 18.
+15. **A sound never lasts longer than its movement.** A line drawn in 0.26 s has 0.26 s of pen, with a soft end; a bell fades out with what it accompanies. A click belongs to its picture, which stays.
 
 ### SHOULD
 - Use the two picture layouts by turns: over the whole upper half, then as a card on paper (seen at 53 of 65 changes).
@@ -185,6 +187,7 @@ music: {under_voice_db: 17, from: 0, to: T, fade_out_s: 0.8, holes: "cut around 
 click: {takes: 3, order: "1, 2, 3, 1, ...", on: "first frame of a photo, screenshot, logo or pan over a photo", peak_under_voice_peak_db: [17, 20]}
 whip:  {series_only: true, at: "3 frames before the card", peak_under_voice_peak_db: [15, 17]}
 whoosh: {at: flash, peak_under_voice_peak_db: [15, 18]}
+writing: {sounds: [marker, pen, typing, handwritten notes], loudest_200ms_under_voice_LU: {pen_and_paper: 28, typing: 36}, length: "the drawing it goes with, never longer; last third fades out"}
 real_sound_of_the_subject: "short and quiet, 2 or 3 times, while its picture is on screen"
 events_per_min: {mean: 12.5, seen: [6.5, 17.6]}
 loudness: {ready_to_post: -14 LUFS, true_peak: -1.3 dBTP, creators_exports_seen: [-19.9, -16.2]}
@@ -251,5 +254,6 @@ exact:     "episodes 2-9: every picture edge was compared with the exports, 120 
 measured:  "episode 1: read from the export's picture; its shots, captions and sounds are not listed"
 two_frame_differences: "the creator removed 2 frames in episode 7 (after 32.9 s) and changed 2 in episode 8; the data shows the timeline before that"
 estimated: "music level in the exports: what is left after taking the voice out, so it includes the effects"
+decided_2: "2027-01-02, by the creator, for all their videos: rules 14 and 15 (the nine episodes have no writing sounds, so nothing was measured there)"
 decided:   "2026-12-30, by the creator: film burn with its whip before the card in every new episode. Episodes 2-9 only have the whip: in their Premiere files the burn lay under the pictures"
 ```

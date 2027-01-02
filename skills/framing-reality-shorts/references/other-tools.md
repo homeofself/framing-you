@@ -44,6 +44,8 @@ All times in seconds, on whole frames (multiples of 0.04).
 }]}
 ```
 
+A sound of writing (`marker_line`, `pen_line`, `pen_scribble`, `typing`, `paper_slide`) also has its length and the length of its drawing in seconds, and how far under the voice it is in LU: `{"t": 22.84, "sound": "marker_line", "d": 0.2, "drawn": 0.2, "under": 28}` (`style.md`, section 9).
+
 `layout`: `half_screen` or `card_on_paper`. `kind`: `photo`, `photo_pan` (a clip that only pans over a photo), `broll`, `dark_page`. `series_card` and `film_burn`: leave them out when the video is not an episode.
 
 ### What is in assets/

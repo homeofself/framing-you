@@ -19,6 +19,8 @@ show(T("subject"), stop(T("subject")), [photo("01_*", (0.5, 0.45, 1.0), name="th
 # show(J(T("word")), stop(T("figure")), [photo("03_*", name="...")], draw=number("256", T("figure") - 0.05, (40, 70), 210))
 # word(J(T("word")), stop(T("word")), "ideea")            # 0-2 in a video
 
+# t = T("word"); fit(t, t + 0.3, "marker_line", "underlined")      # only when something is written or underlined on screen: its sound, very quiet and as long as the drawing
+
 # --- the end: 2 pictures or more in the last 15 s, then them alone ---
 # next_episode(T("follow"), END, 11)                      # only in the series
 finish()

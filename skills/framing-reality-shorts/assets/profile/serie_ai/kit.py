@@ -7,6 +7,7 @@ A project's edit.py holds only the tables of that video:
     push(t0, t1, 1.15)               the slow push of the sentence after the card
     word(t0, t1, "PESTE 50%")        one big word behind the head
     next_episode(t0, t1, 5)          the approved side number
+    fit(t0, t1, "marker_line", "..")  the sound of something written or underlined: very quiet, as long as its drawing
 
 A half screen stays until the talking head itself is cut (show moves its end to the next join), and every picture is seen for at least a second (rules.yaml: broll-until-the-cut, one-second-each).
 Photos click (three clicks in turn), also a b-roll shot that is only a photo (pic=True); moving b-roll is silent. Every picture settles into place in 9 frames, the next one pushes it out in 8; b-roll shots of one
@@ -298,6 +299,31 @@ def next_episode(t0, t1, n):
     import config, extras as X, hf, legible
     m = hf.render(os.path.join(config.PROFILE_DIR, "elements/numar_lateral.html"), {"label": "episodul", "number": str(n)}, "elements"); t1 = min(t1, t0 + m["dur"])
     X.alpha_clip(t0, t1, m["mov"], "next episode", m["x"], m["y"], note=f"episodul {n}", pop=False); legible.note("next episode", 999, t0, t0 + 99, tuple(m["solid"]))
+
+
+PEN, KEYS, _voice = 28, 36, {}                     # LU under the voice: what is written, underlined, crossed out, circled, or put down with handwriting on it; the keyboard (its clicks are sharper)
+def fit(t0, t1, name, note, take=1, peak=None, under=None, best=False, library_=False):
+    """a sound exactly as long as the movement it goes with (t0-t1), with soft ends: fit(t, t + 0.3, "marker_line", "underlined"). Writing is barely heard (rule quiet-writing): `under` LU below
+    the voice. Any other effect: peak = dB against the voice's typical peak. best: the fullest part of the recording (a slide, a whoosh), else from its beginning (a pen that touches the paper);
+    library_: a sound of engine/library.yaml ("typing", "whoosh_4"), else one of sfx/handmade"""
+    if CLIPS_ONLY: return
+    import config, gx, library, pyloudnorm, soundfile as sf
+    SR = 48000; M = pyloudnorm.Meter(SR); d = t1 - t0; n = int(round(d * SR)); under = under if under is not None else KEYS if name == "typing" else PEN
+    if not _voice:
+        v, _ = sf.read(os.path.join(PROJECT, "stems", "voice.wav"), dtype="float64"); w = np.abs(v).max(1); w = w[:len(w) // 480 * 480].reshape(-1, 480).max(1); _voice.update(lufs=M.integrated_loudness(v), peak=float(np.percentile(w[w > 10 ** (-30 / 20)], 95)))      # the same typical peak as engine/sfx.py
+    if library_: x = library.sound(name)
+    else: fn = f"handmade/{name}_{take:02d}.wav"; q = config.sfx_path(fn); x = sf.read(q if os.path.exists(q) else os.path.join(ROOT, "profiles", "_template", "sfx", fn), dtype="float64", always_2d=True)[0]
+    if x is None: return                                                                                             # a sound of the library that is not on this computer
+    x = np.repeat(x, 2, 1) if x.shape[1] == 1 else x; a = 0
+    if best and len(x) > n: e = np.cumsum(np.r_[0, (x ** 2).sum(1)]); a = int(np.argmax(e[n:] - e[:-n]))
+    x = x[a:a + n].copy(); n = len(x); i, o = int((0.03 if a else 0.004) * SR), int(min(0.08, 0.35 * d) * SR); x[:i] *= np.linspace(0, 1, i)[:, None]; x[-o:] *= (np.cos(np.linspace(0, np.pi / 2, o)) ** 2)[:, None]
+    if peak is not None: x *= _voice["peak"] * 10 ** (peak / 20) / np.abs(x).max()
+    else:
+        k = np.pad(x, ((9600, 9600), (0, 0)))
+        for f_ in M._filters.values(): k = f_.apply_filter(k)
+        e = np.cumsum(np.r_[0, (k ** 2).sum(1)]); x *= 10 ** ((_voice["lufs"] - under - (-0.691 + 10 * np.log10((e[9600:] - e[:-9600]).max() / 9600))) / 20)      # the loudest 200 ms, as the ear weighs it
+    D = os.path.join(PROJECT, "raw", "sounds"); os.makedirs(D, exist_ok=True); out = os.path.join(D, f"{name}_{hashlib.md5(x.tobytes()).hexdigest()[:8]}.wav"); sf.write(out, x.astype(np.float32), SR, subtype="FLOAT")
+    gx.snd(t0, "broll", note, name=name, file=out, d=round(n / SR, 4), drawn=round(d, 4), gain_db=0.0, **({} if peak is not None else {"under": under}))                                   # "broll" = the engine plays a file as it is, at the level it has
 
 
 def finish():

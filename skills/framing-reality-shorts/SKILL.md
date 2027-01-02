@@ -48,6 +48,7 @@ The full list is in `style.md`, section 4. These are the ones that get lost most
 - **One camera move at most until the next cut**, slowly inwards, then it holds. Words move, the picture does not.
 - **Captions of at most 2 words**, without punctuation between them.
 - **A click on still pictures only.** B-roll and words are silent, and there are no pops.
+- **Writing is barely heard, and a sound stops with its movement.** Marker, pen and keyboard were "mult prea tari" in three videos, and went on after the line was drawn. Use `fit` from the kit, in every video.
 - **Different neighbours.** Two views of the same object in a row read as one long picture.
 - **Pictures until the end**, at least 2 in the last 15 seconds.
 

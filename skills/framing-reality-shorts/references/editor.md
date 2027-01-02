@@ -61,6 +61,7 @@ What goes on screen:
 | `light(t)` | the flash, on a cut |
 | `card(t0, t1, 10)` | series only: the film burn with its whip, then the card with the episode number; end the hook's `show` at `t0 - BURN` |
 | `next_episode(T("follow"), END, 11)` | series only: the number of the next episode |
+| `fit(t0, t1, "marker_line", "underlined")` | the sound of writing: very quiet, exactly as long as its drawing. Also `pen_line`, `pen_scribble`, `paper_slide` (`best=True`), `"typing"` (`library_=True`); another effect: `peak=-14`. Never `gx.snd` for these |
 | `finish()` | the last line, always |
 
 Items of `show`. The first one comes in with the half screen, each of the others needs `at=T("word")`:
